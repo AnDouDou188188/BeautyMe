@@ -99,7 +99,7 @@ export struct OcrResultPopup {
             .fontSize(13).fontColor('#3E3A33').fontWeight(FontWeight.Bold)
             .width('100%').textAlign(TextAlign.Center)
           Text(this.stamp)
-            .fontSize(10).fontColor('#8A8375')
+            .fontSize(10).fontColor('#6B6355')
             .width('100%').textAlign(TextAlign.Center)
             .margin({ top: 3 })
 
@@ -107,7 +107,7 @@ export struct OcrResultPopup {
 
           if (this.text.length === 0) {
             Text('暂无识别内容')
-              .fontSize(13).fontColor('#8A8375')
+              .fontSize(13).fontColor('#6B6355')
               .padding({ top: 20, bottom: 20 })
               .width('100%').textAlign(TextAlign.Center)
           } else {
@@ -126,7 +126,7 @@ export struct OcrResultPopup {
 
           // 票尾：行数落款
           Text(this.text.length > 0 ? `共 ${this.text.split('\n').length} 行 · — 完 —` : '— 完 —')
-            .fontSize(10).fontColor('#8A8375')
+            .fontSize(10).fontColor('#6B6355')
             .width('100%').textAlign(TextAlign.Center)
         }
         .width('100%')

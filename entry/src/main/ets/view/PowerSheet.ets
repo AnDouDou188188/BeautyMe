@@ -246,7 +246,7 @@ export struct PowerSheet {
       .margin({ top: 16, bottom: 8 })
 
       Row({ space: 10 }) {
-        Text(`${min}`).fontSize(10).fontColor('#6E7681')
+        Text(`${min}`).fontSize(10).fontColor('#8E97A3')
         Slider({ value: this.localVals[idx], min: min, max: max, step: step })
           .layoutWeight(1)
           .selectedColor('#00E5FF')
@@ -260,7 +260,7 @@ export struct PowerSheet {
               onChange(v);
             }
           })
-        Text(`${max}`).fontSize(10).fontColor('#6E7681')
+        Text(`${max}`).fontSize(10).fontColor('#8E97A3')
       }
       .width('100%')
     }

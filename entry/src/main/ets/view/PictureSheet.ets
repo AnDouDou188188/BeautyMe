@@ -250,7 +250,7 @@ export struct PictureSheet {
               .margin({ top: 14, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('调暗').fontSize(10).fontColor('#6E7681')
+                Text('调暗').fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localUsbBright, min: -50, max: 50, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -263,7 +263,7 @@ export struct PictureSheet {
                       this.onUsbBrightnessChange?.(v);
                     }
                   })
-                Text('调亮').fontSize(10).fontColor('#6E7681')
+                Text('调亮').fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
 
@@ -279,7 +279,7 @@ export struct PictureSheet {
               .margin({ top: 16, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('柔和').fontSize(10).fontColor('#6E7681')
+                Text('柔和').fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localUsbSharp, min: 0, max: 100, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -291,7 +291,7 @@ export struct PictureSheet {
                       this.onUsbSharpnessChange?.(v);
                     }
                   })
-                Text('锐利').fontSize(10).fontColor('#6E7681')
+                Text('锐利').fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
 
@@ -308,7 +308,7 @@ export struct PictureSheet {
               .margin({ top: 16, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('低').fontSize(10).fontColor('#6E7681')
+                Text('低').fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localUsbContrast, min: -50, max: 50, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -320,7 +320,7 @@ export struct PictureSheet {
                       this.onUsbContrastChange?.(v);
                     }
                   })
-                Text('高').fontSize(10).fontColor('#6E7681')
+                Text('高').fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
 
@@ -337,7 +337,7 @@ export struct PictureSheet {
               .margin({ top: 16, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('素').fontSize(10).fontColor('#6E7681')
+                Text('素').fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localUsbSaturation, min: -50, max: 50, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -349,7 +349,7 @@ export struct PictureSheet {
                       this.onUsbSaturationChange?.(v);
                     }
                   })
-                Text('艳').fontSize(10).fontColor('#6E7681')
+                Text('艳').fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
             } else {
@@ -370,7 +370,7 @@ export struct PictureSheet {
               .margin({ top: 14, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('关闭').fontSize(10).fontColor('#6E7681')
+                Text('关闭').fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localSrStrength, min: 0, max: 100, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -382,7 +382,7 @@ export struct PictureSheet {
                       this.onUsbSrStrengthChange?.(v);
                     }
                   })
-                Text('最强').fontSize(10).fontColor('#6E7681')
+                Text('最强').fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
 
@@ -403,7 +403,7 @@ export struct PictureSheet {
               .margin({ top: 16, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('关闭').fontSize(10).fontColor('#6E7681')
+                Text('关闭').fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localAiDenoise, min: 0, max: 100, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -415,7 +415,7 @@ export struct PictureSheet {
                       this.onAiDenoiseChange?.(v);
                     }
                   })
-                Text('最强').fontSize(10).fontColor('#6E7681')
+                Text('最强').fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
 
@@ -436,7 +436,7 @@ export struct PictureSheet {
               .margin({ top: 16, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('关闭').fontSize(10).fontColor('#6E7681')
+                Text('关闭').fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localAiClarity, min: 0, max: 100, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -448,7 +448,7 @@ export struct PictureSheet {
                       this.onAiClarityChange?.(v);
                     }
                   })
-                Text('最强').fontSize(10).fontColor('#6E7681')
+                Text('最强').fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
 
@@ -469,7 +469,7 @@ export struct PictureSheet {
               .margin({ top: 16, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('关闭').fontSize(10).fontColor('#6E7681')
+                Text('关闭').fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localAiColorRestore, min: 0, max: 100, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -481,7 +481,7 @@ export struct PictureSheet {
                       this.onAiColorRestoreChange?.(v);
                     }
                   })
-                Text('最强').fontSize(10).fontColor('#6E7681')
+                Text('最强').fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
 

@@ -17,6 +17,7 @@
 /.ui
 /.preview
 /.hvigor-wrapper
+/.tmp_ui
 
 # 构建产物
 *.hap

@@ -31,8 +31,11 @@ export struct RecTimerPopup {
   build() {
     // ── 红点 + 计时文字横排；hitTest(None) 保证触摸全部穿透到下层 ──
     Row({ space: 5 }) {
-      Circle({ width: 10, height: 10 })
-        .fill('#FF5252')
+      // ★ fill 属性 SDK 26 才可用（兼容 SDK 24），用圆形 Column 底色等效替代
+      Column()
+        .width(10).height(10)
+        .borderRadius(5)
+        .backgroundColor('#FF5252')
       Text(this.fmt())
         .fontSize(20)
         .fontColor('#FFFFFF')

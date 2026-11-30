@@ -82,23 +82,27 @@ export struct TableResultPopup {
 
   // ★ TSV 文本：行×列矩阵展开 span（锚点格放文本，跨占格留空），制表符分隔可直接粘 Excel
   private buildTsv(): string {
-    if (this.rows <= 0 || this.cols <= 0) return '';
+    // ★ 性能：@Prop 状态（rows/cols/cells）缓存到局部变量，避免循环条件内反复读取
+    const rows = this.rows;
+    const cols = this.cols;
+    const cells = this.cells;
+    if (rows <= 0 || cols <= 0) return '';
     const matrix: string[][] = [];
-    for (let r = 0; r < this.rows; r++) {
+    for (let r = 0; r < rows; r++) {
       const row: string[] = [];
-      for (let c = 0; c < this.cols; c++) {
+      for (let c = 0; c < cols; c++) {
         row.push('');
       }
       matrix.push(row);
     }
-    for (let i = 0; i < this.cells.length; i++) {
-      const cell = this.cells[i];
-      if (cell.r >= 0 && cell.r < this.rows && cell.c >= 0 && cell.c < this.cols) {
+    for (let i = 0; i < cells.length; i++) {
+      const cell = cells[i];
+      if (cell.r >= 0 && cell.r < rows && cell.c >= 0 && cell.c < cols) {
         matrix[cell.r][cell.c] = cell.t;
       }
     }
     const lines: string[] = [];
-    for (let r = 0; r < this.rows; r++) {
+    for (let r = 0; r < rows; r++) {
       lines.push(matrix[r].join('\t'));
     }
     return lines.join('\n');
@@ -168,7 +172,7 @@ export struct TableResultPopup {
           Text('正在识别表格结构')
             .fontSize(15).fontColor('#3E3A33').fontWeight(FontWeight.Bold)
           Text(this.loadingHint)
-            .fontSize(11).fontColor('#8A8272')
+            .fontSize(11).fontColor('#6B6355')
             .textAlign(TextAlign.Center)
             .maxLines(2)
         }

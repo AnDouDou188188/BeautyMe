@@ -171,12 +171,12 @@ export class CameraService {
 
   // ★ 变焦下发：捏合手势换算出的倍率直接交给系统（超范围由系统夹紧）
   setZoomRatio(ratio: number): void {
-    if (!this.captureSession) { console.warn('[pinchZoom] no captureSession'); return; }
+    // ★ 性能：捏合手势高频路径（60Hz 级），去掉逐次日志；无会话时静默返回（行为不变）
+    if (!this.captureSession) { return; }
     try {
       const ps = this.captureSession as Object as camera.PhotoSession;
       ps.setZoomRatio(ratio);
-    } catch (e) {
-      console.error(`[pinchZoom] setZoomRatio err: ${JSON.stringify(e)}`);
+    } catch (_) {
     }
   }
 

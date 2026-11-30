@@ -71,14 +71,12 @@ import { SpeechService } from '../common/SpeechService';
 import { POWER_PRESETS } from '../common/PowerPresets';
 import { common, abilityAccessCtrl, Permissions, bundleManager, wantAgent, Want } from '@kit.AbilityKit';
 import { backgroundTaskManager } from '@kit.BackgroundTasksKit';
-import { promptAction, display, window } from '@kit.ArkUI';
+import { promptAction, display, window, curves } from '@kit.ArkUI';
 import entry from 'libentry.so';
 import { image } from '@kit.ImageKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
-import { fileUri } from '@kit.CoreFileKit';
 import { picker } from '@kit.CoreFileKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
-import { dataSharePredicates } from '@kit.ArkData';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { batteryInfo } from '@kit.BasicServicesKit';
@@ -1101,6 +1099,11 @@ struct Index {
     if (this.voiceCmdEnabled) {
       this.startVcWakeLoop();
     }
+    // ★ 人脸 HUD 轮询：退后台已停（见 stopForBackground），回前台按开关恢复；
+    //   startFaceInfoPoll 幂等（先停后启），PiP 保活路径未停时重复调用无副作用
+    if (this.faceEnabled) {
+      this.startFaceInfoPoll();
+    }
     const self = this;
     // ★ PiP 保活恢复：管线一直在跑，无需重建相机——停小窗、恢复推理开关、
     //   surface 变了重绑、恢复识别结果分发即可
@@ -1778,11 +1781,16 @@ struct Index {
       return;
     }
     const cur = this.albumPreviewPm;
+    // ★ 性能：循环内不直接写状态变量（避免逐次触发状态依赖更新），先记标志、循环外一次写入
+    let detachPreview = false;
     for (const r of this.albumFaceResults) {
       if (cur === r.pm) {
-        this.albumPreviewPm = undefined;
+        detachPreview = true;
       }
       try { r.pm.release(); } catch (_) {}
+    }
+    if (detachPreview) {
+      this.albumPreviewPm = undefined;
     }
     this.albumFaceResults = [];
     this.albumFaceResultIdx = -1;
@@ -2160,13 +2168,17 @@ struct Index {
   // ★ 当前详情面板对应的人脸（按跨帧跟踪 tid 匹配；人脸离开画面返回 null）：
   //   tid 不随置信度排序/数组重排变化，面板锁定的是"这张脸"而不是"这个下标"
   private detailFace(): FaceHudItem | null {
-    if (this.faceDetailTid <= 0) {
+    // ★ 性能：状态变量（faceDetailTid/faceHudFaces）缓存到局部变量，避免循环内反复读取
+    const wantTid = this.faceDetailTid;
+    if (wantTid <= 0) {
       return null;
     }
-    for (let i = 0; i < this.faceHudFaces.length; ++i) {
-      const f = this.faceHudFaces[i];
+    const faces = this.faceHudFaces;
+    const n = faces.length;
+    for (let i = 0; i < n; ++i) {
+      const f = faces[i];
       const ftid = f.tid !== undefined && f.tid !== null ? f.tid : 0;
-      if (ftid === this.faceDetailTid) {
+      if (ftid === wantTid) {
         return f;
       }
     }
@@ -2613,24 +2625,9 @@ struct Index {
     try { promptAction.showToast({ message: msg, duration: 1800 }); } catch (_) {}
   }
 
-  // 相册按钮缩略图：优先取相册最新一张照片，无权限时回退到本应用最近的截图
+  // 相册按钮缩略图：READ_IMAGEVIDEO 为受限开放权限（三方应用不可申请），
+  // 直查媒体库必然被拒；直接使用本应用最近一次截图的本地缓存缩略图
   private async refreshAlbumThumb(): Promise<void> {
-    try {
-      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      const helper = photoAccessHelper.getPhotoAccessHelper(ctx);
-      const predicates = new dataSharePredicates.DataSharePredicates();
-      predicates.orderByDesc(photoAccessHelper.PhotoKeys.DATE_ADDED);
-      predicates.limit(1, 0);
-      const opts: photoAccessHelper.FetchOptions = { fetchColumns: [], predicates: predicates };
-      const result = await helper.getAssets(opts);
-      const asset = await result.getFirstObject();
-      const thumb = await asset.getThumbnail({ width: 96, height: 96 });
-      this.albumThumb = thumb;
-      result.close();
-      return;
-    } catch (e) {
-      console.warn('[album] gallery query failed, fallback to local cache');
-    }
     await this.loadCachedAlbumThumb();
   }
 
@@ -2758,6 +2755,9 @@ struct Index {
   private beginRestoreProgressLoop(total: number): void {
     this.stopRestoreProgressLoop();
     this.restoreTimerId = setInterval((): void => {
+      // ★ 退后台跳过进度 tick：进度按墙钟（Date.now-start）计算，跳过的
+      //   tick 回前台一次性追平、曲线不变；避免后台 100ms 空转写状态
+      if (this.pageHidden) return;
       const elapsed = Date.now() - this.restorePhotoStartMs;
       if (this.restorePhotoIdx < 0) {
         this.restoreProgress = Math.min(0.06, elapsed / 150000);
@@ -3066,6 +3066,9 @@ struct Index {
 
   private pollPreviewReady(): void {
     const check = (): void => {
+      // ★ 退后台即断开 150ms 重试链：后台空转轮询推高 CPU 峰值；
+      //   回前台恢复相机（startOrRestoreCamera → startCamera）会重新发起本轮询
+      if (this.pageHidden) return;
       try {
         const s = entry.getFrameSize();
         if (s && s.length >= 2 && s[0] > 0 && s[1] > 0) {
@@ -3250,8 +3253,8 @@ struct Index {
     try {
       if (this.hwZoomSupported) this.cameraService.setZoomRatio(clamped);
       else entry.setUvcZoom(clamped);
-    } catch (e) {
-      console.error(`[pinchZoom] zoom fail: ${JSON.stringify(e)}`);
+    } catch (_) {
+      // ★ 性能：捏合手势高频路径，异常静默（与原行为一致：不中断、不弹提示），仅去掉高频日志
     }
   }
 
@@ -3335,17 +3338,15 @@ struct Index {
       const packer = image.createImagePacker();
       await packer.packToFile(pixelMap, file.fd, { format: 'image/jpeg', quality: 98 });
       fs.closeSync(file);
-      try {
-        const helper = photoAccessHelper.getPhotoAccessHelper(abilityCtx);
-        const srcUri = fileUri.getUriFromPath(outPath);
-        const req = photoAccessHelper.MediaAssetChangeRequest.createImageAssetRequest(abilityCtx, srcUri);
-        await helper.applyChanges(req);
+      // ★ WRITE_IMAGEVIDEO 为受限开放权限：主路径依赖底部 SaveButton 点击后的
+      //   短时临时授权直接入库；语音等无授权路径回退系统保存确认弹窗（免权限）
+      const r = await this.media.saveToGallery(abilityCtx, outPath, false);
+      if (r.success) {
         this.showToast('截图已保存');
         this.speak('截图已保存');
         try { fs.copyFileSync(outPath, `${abilityCtx.filesDir}/album_thumb.jpg`); } catch (_) {}
         this.refreshAlbumThumb();
-      } catch (e) {
-        // ★ 保存授权过期（安全组件授权窗口短）：引导用户点底部"保存图片"重新授权
+      } else if (r.reason !== 'canceled') {
         this.showToast('截图保存失败，请点击底部"保存图片"后重试');
       }
     } catch (e) {} finally {
@@ -3786,6 +3787,10 @@ struct Index {
     this.stopPipKeepAliveTask();
     this.disarmPipWatchdog();
     this.stopPipHudLoop();
+    // ★ 人脸 HUD 轮询退后台必须停：250ms 一轮 getFaceInfo+JSON.parse+写状态，
+    //   后台持续空转会推高 CPU 峰值（AGC 审核要求后台峰值 < 2%）；
+    //   回前台 onPageShow 按 faceEnabled 恢复
+    this.stopFaceInfoPoll();
     this.speech.stop();
     this.previewReady = false;
     this.started = false;
@@ -5158,6 +5163,17 @@ struct Index {
   //   5. BottomPanel：底部控制面板（录像/截图/识别/水深/运动/相册/变焦滑条）
   //   6. 录像计时浮窗 RecTimerPopup / loading 遮罩 LoadingOverlay
   //   7. 各功能弹窗（识别设置/画质/OCR/表格结果/运动/水深/记录/能耗/位置/USB 列表）
+  // ★ 弹层统一转场（AGC 规范：淡入淡出、不单帧硬切、优先弹簧曲线）：
+  //   sheetExitFade——自带入场动画（appear 遮罩淡入+面板上滑）的设置面板：
+  //   入场保持 IDENTITY 交给内部动画，退场统一淡出（原先退场是硬切）
+  private sheetExitFade: TransitionEffect = TransitionEffect.asymmetric(
+    TransitionEffect.IDENTITY,
+    TransitionEffect.OPACITY.animation({ duration: 250, curve: curves.springCurve(0, 1, 200, 22) })
+  );
+  //   popupFade——无内部动画的弹窗/浮层：进出场都淡入淡出（弹簧曲线）
+  private popupFade: TransitionEffect = TransitionEffect.OPACITY
+    .animation({ duration: 250, curve: curves.springCurve(0, 1, 200, 22) });
+
   build() {
     Stack({ alignContent: Alignment.Center }) {
       Stack() {
@@ -5209,6 +5225,20 @@ struct Index {
         }
       }
       .width('100%').height('100%').rotate({ angle: this.rotateAngle })
+
+      // ★ 状态栏沉浸适配（AGC 规范）：顶部全宽黑色渐隐蒙层，自状态栏向预览
+      //   自然过渡——沉浸一体化不切割状态栏区域；配合白色状态栏内容
+      //   （EntryAbility 已设 statusBarContentColor），明亮画面（水面反光/
+      //   天空）下时间/信号/电量依然可读；全宽等色，无左右半区对比差异
+      Column()
+        .width('100%')
+        .height(this.hudTopOffset + 14)
+        .linearGradient({
+          direction: GradientDirection.Bottom,
+          colors: [['rgba(0,0,0,0.55)', 0], ['rgba(0,0,0,0)', 1]]
+        })
+        .position({ x: 0, y: 0 })
+        .hitTestBehavior(HitTestMode.None)
 
       TopHudView({
         cameraPosition: this.cameraPosition,
@@ -5433,6 +5463,7 @@ struct Index {
         .width('100%')
         .height('100%')
         .hitTestBehavior(HitTestMode.Transparent)
+        .transition(this.popupFade)
       }
 
       // ★ 语音命令 UI（识别设置开启后显示）：
@@ -5492,7 +5523,7 @@ struct Index {
             }
             Text('点按任意处取消')
               .fontSize(12)
-              .fontColor('rgba(255,255,255,0.4)')
+              .fontColor('rgba(255,255,255,0.6)')
           }
           .width('88%')
           .padding({ left: 20, right: 20, top: 18, bottom: 16 })
@@ -5565,6 +5596,7 @@ struct Index {
           onVoiceCmdToggle: (): void => { this.toggleVoiceCmd(); },
           onWakeWordChange: (w: string): void => { this.onVcWakeWordChange(w); }
         })
+        .transition(this.sheetExitFade)
       }
 
       // ★ 画面设置弹窗：识别框显示 + USB 增强（亮度/锐度/对比度/饱和度/AI强度）+ 人脸识别
@@ -5595,6 +5627,7 @@ struct Index {
           onAiColorRestoreChange: (v: number): void => { this.onAiColorRestoreChange(v); },
           onFaceToggle: (): void => { this.toggleFace(); }
         })
+        .transition(this.sheetExitFade)
       }
 
       if (this.ocrPopupVisible) {
@@ -5610,6 +5643,7 @@ struct Index {
         .justifyContent(FlexAlign.Center)
         .backgroundColor('rgba(0,0,0,0.55)')
         .onClick((): void => { this.ocrPopupVisible = false; })
+        .transition(this.popupFade)
       }
 
       // ★ 表格识别结果弹窗（Grid 渲染合并单元格，复制文本/HTML）；
@@ -5639,6 +5673,7 @@ struct Index {
           if (this.tableLoading) this.abandonTableRecognition();
           else this.tablePopupVisible = false;
         })
+        .transition(this.popupFade)
       }
 
       // ★ 相册照片预览与 AI 修复 + 人脸识别颜值打分（PhotoViewPicker 多选后
@@ -5722,8 +5757,11 @@ struct Index {
               if (this.albumFaceDetailIdx >= 0 && this.albumFaceDetailIdx < this.albumFaces.length) {
                 Column({ space: 6 }) {
                   Row({ space: 8 }) {
-                    Circle().width(8).height(8)
-                      .fill(faceColorOfTid(
+                    // ★ fill 属性 SDK 26 才可用（兼容 SDK 24），用圆形 Column 底色等效替代
+                    Column()
+                      .width(8).height(8)
+                      .borderRadius(4)
+                      .backgroundColor(faceColorOfTid(
                         this.albumFaces[this.albumFaceDetailIdx].tid ?? -1,
                         this.albumFaceDetailIdx))
                     Text(this.faceGenderAgeText(this.albumFaces[this.albumFaceDetailIdx]))
@@ -5760,7 +5798,7 @@ struct Index {
                     }, (v: number, ci: number) => `${ci}_${v}`)
                   }
                   Text('点卡片关闭')
-                    .fontSize(9).fontColor('rgba(159,179,200,0.7)')
+                    .fontSize(9).fontColor('rgba(159,179,200,0.95)')
                 }
                 .width(190)
                 .padding(10)
@@ -5886,6 +5924,7 @@ struct Index {
         }
         .width('100%').height('100%')
         .backgroundColor('rgba(0,0,0,0.92)')
+        .transition(this.popupFade)
         // ★ 不再点面板空白处误关（稍不注意就退回相机主界面）：关闭仅走右上角 ✕
       }
 
@@ -5901,6 +5940,7 @@ struct Index {
             this.persistSettings();
           }
         })
+        .transition(this.sheetExitFade)
       }
 
       // ★ 水深设置弹窗（开关 + 浑浊度 + 摄像头重量）
@@ -5914,6 +5954,7 @@ struct Index {
           onTurbidityChange: (idx: number): void => { this.onDepthTurbidityChange(idx); },
           onWeightChange: (g: number): void => { this.onDepthWeightChange(g); }
         })
+        .transition(this.sheetExitFade)
       }
 
       // ★ 记录设置弹窗（随时保存 + 自动录像开关 + 录像时长 5~30s）
@@ -5927,6 +5968,7 @@ struct Index {
           onAutoRecordToggle: (): void => { this.toggleAutoRecord(); },
           onDurationChange: (sec: number): void => { this.onRecordDurationChange(sec); }
         })
+        .transition(this.sheetExitFade)
       }
 
       // ★ 能耗设置弹窗（三档预设 + 六项节奏滑条，改完立即生效并保存）
@@ -5961,6 +6003,7 @@ struct Index {
             this.powerThreads = v; this.powerCustom[5] = v; this.markPowerCustom(); this.applyPowerParams(); this.persistSettings();
           }
         })
+        .transition(this.sheetExitFade)
       }
 
       // ★ 文字识别设置弹窗（长按 OCR 弹出：模型集选择 + det 阈值三件套）
@@ -5985,6 +6028,7 @@ struct Index {
             this.ocrUnclip = v; this.applyOcrParams(); this.persistSettings();
           }
         })
+        .transition(this.sheetExitFade)
       }
 
       // ★ 位置信息弹窗（点 HUD 位置行弹出：复制地址/坐标）
@@ -6032,6 +6076,7 @@ struct Index {
         .justifyContent(FlexAlign.Center)
         .backgroundColor('rgba(0,0,0,0.55)')
         .onClick((): void => { this.geoPopupVisible = false; })
+        .transition(this.popupFade)
       }
 
       // ★ USB 设备列表弹窗（照抄 Android 设备选择 Dialog）
@@ -6049,6 +6094,7 @@ struct Index {
         .justifyContent(FlexAlign.End)
         .backgroundColor('rgba(0,0,0,0.55)')
         .onClick((): void => { this.usbSheetVisible = false; })
+        .transition(this.popupFade)
       }
 
       // ★ 应用更新面板（点 HUD 版本胶囊弹出：当前版本/检查更新/自动检查/发布页）
@@ -6069,6 +6115,7 @@ struct Index {
           },
           onOpenReleases: (): void => { this.openReleasesPage(); }
         })
+        .transition(this.sheetExitFade)
       }
 
       // ★ 更新弹窗（检查中/发现新版本/下载进度/失败重试四态居中卡片）
@@ -6090,6 +6137,7 @@ struct Index {
           onCancelDownload: (): void => { this.cancelUpdateDownload(); },
           onClose: (): void => { this.closeUpdateDialog(); }
         })
+        .transition(this.popupFade)
       }
     }
     .width('100%').height('100%').backgroundColor('#000')

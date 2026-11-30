@@ -211,7 +211,7 @@ export struct ModelSheet {
             .width('100%')
             .margin({ top: 16, bottom: 10 })
             Row({ space: 10 }) {
-              Text('5%').fontSize(10).fontColor('#6E7681')
+              Text('5%').fontSize(10).fontColor('#8E97A3')
               Slider({ value: this.localConfPct, min: 5, max: 95, step: 5 })
                 .layoutWeight(1)
                 .selectedColor('#00E5FF')
@@ -223,7 +223,7 @@ export struct ModelSheet {
                     this.onConfChange?.(v / 100);
                   }
                 })
-              Text('95%').fontSize(10).fontColor('#6E7681')
+              Text('95%').fontSize(10).fontColor('#8E97A3')
             }
             .width('100%')
 
@@ -255,7 +255,7 @@ export struct ModelSheet {
               .margin({ top: 14, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('0%').fontSize(10).fontColor('#6E7681')
+                Text('0%').fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localVolume, min: 0, max: 100, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -268,7 +268,7 @@ export struct ModelSheet {
                       this.onSpeechVolumeChange?.(v);
                     }
                   })
-                Text('100%').fontSize(10).fontColor('#6E7681')
+                Text('100%').fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
 
@@ -458,7 +458,7 @@ export struct ModelSheet {
             .width('100%')
             .margin({ top: 20, bottom: 10 })
             if (this.labels.length === 0) {
-              Text('当前模型暂无类别信息').fontSize(11).fontColor('#6E7681')
+              Text('当前模型暂无类别信息').fontSize(11).fontColor('#8E97A3')
                 .width('100%').textAlign(TextAlign.Center).padding(10)
             } else {
               Column({ space: 0 }) {

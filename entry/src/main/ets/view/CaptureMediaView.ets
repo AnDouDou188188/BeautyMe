@@ -14,7 +14,7 @@
 // ║                                                                              ║
 // ║ 【关键状态】                                                                 ║
 // ║  innerScale：按压缩放系数（1.0 常态 / 0.9 按下），驱动 draw() 缩放；          ║
-// ║  16ms 定时器仅在按压回弹动画期间触发重绘，平时空转开销极小                    ║
+// ║  16ms 重绘定时器按需启停：仅按压回弹窗口（约 250ms）内运转，归位即自停，平时 ║
 // ╚═══════════════════════════════════════════════════════════════════════════╝
 // ★ 原生相机风格快门按钮（重设计）：
 //   待机：白色外环 + 白色实心内圆（原生拍照快门）
@@ -34,17 +34,26 @@ export struct CaptureMediaView {
   private timer: number = -1;
   private canvasCtx: CanvasRenderingContext2D = new CanvasRenderingContext2D(new RenderingContextSettings(true));
   private ctxReady: boolean = false;
-
-  aboutToAppear() {
-    // 仅服务按压回弹动画期间的重绘（按下 250ms 内高频，平时空转开销极小）
-    this.timer = setInterval(() => {
-      if (this.innerScale !== 1.0) this.draw();
-    }, 16);
-  }
+  // ★ 按压中标志：Down 置位 / Up·Cancel 复位；配合 innerScale 是否归位
+  //   决定回弹定时器何时自停（防按压动画途中误停）
+  private pressing: boolean = false;
 
   // ★ 生命周期清理：销毁时必须清掉重绘定时器，防止组件销毁后定时器空转泄漏
   aboutToDisappear() {
     if (this.timer !== -1) { clearInterval(this.timer); this.timer = -1; }
+  }
+
+  // ★ 回弹重绘定时器按需启停：按下时启动，回弹归位（innerScale 回到 1.0 且
+  //   无按压）自动停转——平时完全不运转，后台零周期性唤醒，按压回弹观感不变
+  private startBounceTick(): void {
+    if (this.timer !== -1) return;
+    this.timer = setInterval(() => {
+      if (this.innerScale !== 1.0) {
+        this.draw();
+      } else if (!this.pressing) {
+        if (this.timer !== -1) { clearInterval(this.timer); this.timer = -1; }
+      }
+    }, 16);
   }
 
   // ★ @Watch 回调：模式/录像状态一变立即重绘外观（白圆 ↔ 红方块切换）
@@ -96,8 +105,11 @@ export struct CaptureMediaView {
     .width('100%').height('100%')
     .onTouch((event) => {
       if (event.type === TouchType.Down) {
+        this.pressing = true;
+        this.startBounceTick();
         animateTo({ duration: 100 }, () => { this.innerScale = 0.9; });
       } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
+        this.pressing = false;
         animateTo({ duration: 150 }, () => { this.innerScale = 1.0; });
       }
     })

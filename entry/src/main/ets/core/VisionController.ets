@@ -18,6 +18,9 @@ export class VisionController {
   // ★ 置信度阈值：低于该值的检测框在 ArkTS 侧再过滤一道
   private confThresh: number = 0.25;
   private yoloEnabled: boolean = true;
+  // ★ 变化签名：帧间结果无实质变化时跳过分发，避免 120ms 轮询把主线程刷爆
+  //   （框坐标取整 + 类别 + 数量构成签名；分数抖动不触发 UI 刷新）
+  private lastSig: string = '~';
 
   // ★ 近 1 秒推理帧率（HUD 显示）
   public fps: number = 0;
@@ -35,11 +38,15 @@ export class VisionController {
     this.modelLabels = labels;
     this.confThresh = conf;
     this.yoloEnabled = yoloEnabled;
+    // 模型/阈值可能改变过滤结果：作废签名，强制下一轮重新分发
+    this.lastSig = '~';
   }
 
   // ★ setYoloEnabled：YOLO 总开关——同时下发 native（停推理省电）与本地过滤
   setYoloEnabled(enabled: boolean) {
     this.yoloEnabled = enabled;
+    // 开关切换作废签名：确保下一轮重新分发（清空或恢复检测框）
+    this.lastSig = '~';
     try { entry.setYoloEnabled(enabled); } catch (_) {}
   }
 
@@ -97,6 +104,10 @@ export class VisionController {
   //   按均分/得分降序排序（HUD 统计顺序与画框优先级依据）
   private consume(raw: number[][], motionLevel: number, depthCm: number): void {
     if (!this.yoloEnabled) {
+      // ★ 关闭态同样做变化检测：motion/depth 不变就不重复分发空结果
+      const sigOff = `off|${Math.round(motionLevel)}|${Math.round(depthCm)}`;
+      if (sigOff === this.lastSig) return;
+      this.lastSig = sigOff;
       this.onResult?.([], [], motionLevel, depthCm);
       return;
     }
@@ -119,6 +130,17 @@ export class VisionController {
       if (!e) { e = { count: 0, total: 0, name }; map.set(label, e); }
       e.count++; e.total += score;
     }
+
+    // ★ 变化签名：整数化框坐标 + 类别 + 数量（分数抖动不算变化）。
+    //   签名与上轮一致 → 本次不分发，@State 不写、组件树不重刷，
+    //   静止场景下主线程零轮询负担（点击响应时延 ≤100ms 达标关键）
+    let sig = `${Math.round(motionLevel)}|${Math.round(depthCm)}|${list.length}`;
+    for (let i = 0; i < list.length; i++) {
+      const d = list[i];
+      sig += `|${d.label},${Math.round(d.x)},${Math.round(d.y)},${Math.round(d.w)},${Math.round(d.h)}`;
+    }
+    if (sig === this.lastSig) return;
+    this.lastSig = sig;
 
     const merged: Merged[] = [];
     map.forEach((v: CountInfo, k: number) => {

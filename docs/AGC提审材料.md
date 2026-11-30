@@ -45,7 +45,7 @@ https://andoudou188188.github.io/HmFish/privacy.html
 | 是否免费 | 免费 |
 | 年龄分级 | 4+（无不良内容；含人脸分析但仅本地展示） |
 | 隐私政策 URL | `https://andoudou188188.github.io/HmFish/privacy.html` |
-| 应用截图 | `docs/screenshots/` 下 4 张任选（main_hud / yolo_detect / face_wireframe / face_detail），要求 2–5 张 |
+| 应用截图 | `docs/screenshots/` 下任选（01_main_hud / 06_voice_listen / 08_face_detail / 10_pip_window 等 10 张；`agc/` 目录另有裁剪版），要求 2–5 张 |
 | 应用图标 | 已内置于应用（$media:ic_logo），无需另传 |
 
 ### 应用介绍（版本介绍/详细描述）
@@ -82,4 +82,4 @@ https://andoudou188188.github.io/HmFish/privacy.html
 - 人脸识别属敏感能力：隐私政策第五条已明确"端侧推理、不保存、不上传、不做身份识别"，审核通常关注这点；
 - 麦克风是 user_grant 权限，module.json5 已配置 reason 与 usedScene；
 - 首次提审版本号 v2.2 / versionCode 2020000 没有问题（应用市场只要求新版本高于旧版本）；
-- 若审核被拒，常见原因：隐私政策 URL 无法访问（先确认 GitHub Pages 已生效）、截图含真实人脸（用 yolo_detect / main_hud 更稳妥）。
+- 若审核被拒，常见原因：隐私政策 URL 无法访问（先确认 GitHub Pages 已生效）、截图含真实人脸（用 01_main_hud / 10_pip_window 更稳妥）。

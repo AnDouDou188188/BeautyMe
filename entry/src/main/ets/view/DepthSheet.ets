@@ -145,7 +145,7 @@ export struct DepthSheet {
           .margin({ top: 18, bottom: 10 })
 
           Row({ space: 10 }) {
-            Text('10g').fontSize(10).fontColor('#6E7681')
+            Text('10g').fontSize(10).fontColor('#8E97A3')
             Slider({ value: this.localWeightG, min: 10, max: 300, step: 5 })
               .layoutWeight(1)
               .selectedColor('#00E5FF')
@@ -157,7 +157,7 @@ export struct DepthSheet {
                   this.onWeightChange?.(v);
                 }
               })
-            Text('300g').fontSize(10).fontColor('#6E7681')
+            Text('300g').fontSize(10).fontColor('#8E97A3')
           }
           .width('100%')
 

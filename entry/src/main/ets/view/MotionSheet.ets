@@ -106,7 +106,7 @@ export struct MotionSheet {
           .margin({ top: 18, bottom: 10 })
 
           Row({ space: 10 }) {
-            Text('5%').fontSize(10).fontColor('#6E7681')
+            Text('5%').fontSize(10).fontColor('#8E97A3')
             Slider({ value: this.localSensPct, min: 5, max: 95, step: 5 })
               .layoutWeight(1)
               .selectedColor('#00E5FF')
@@ -119,7 +119,7 @@ export struct MotionSheet {
                   this.onSensChange?.(v / 100);
                 }
               })
-            Text('95%').fontSize(10).fontColor('#6E7681')
+            Text('95%').fontSize(10).fontColor('#8E97A3')
           }
           .width('100%')
 

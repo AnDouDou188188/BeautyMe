@@ -5,6 +5,10 @@
 > **v2.2 画中画后台识别 + 应用内自动更新 + 语音命令 / PiP background, in-app updates & voice commands**：微信式画中画悬浮窗（按 Home 退出后相机预览 + YOLO 识别在小窗继续，录像/语音播报/自动录像不中断；小窗 HUD 芯片显示 REC 计时与识别计数，播放/暂停按钮控制推理；识别设置内一键开关，3s 看门狗兜底回退省电路径）· 应用内 GitHub 自动更新（每小时后台检查 + 24h 节流；发现新版本弹窗提示，支持稍后提醒 3 天/跳过此版本；流式下载断点续传 + 5 次自动重试，下载完成存到下载目录一键安装；GitHub 不可达时可打开发布页浏览器下载；HUD 电池旁版本胶囊 `v2.2` / `⤓ 新版本` 点击打开更新面板）· 离线语音命令（端侧识别 + 热词注入 + 拼音级模糊纠错 NLU + 多轮对话澄清/确认，语音控制全部功能："开始录像""截图""打开人脸识别""变焦两倍""省电模式"等，识别设置内开关，悬浮麦克风入口）
 >
 > **v2.2 WeChat-style PiP, in-app updates & voice commands**: picture-in-picture floating window keeps camera preview + YOLO detection alive after pressing Home (recording / voice broadcast / auto-record continue uninterrupted; PiP HUD chip shows REC timer and detection count; play/pause button toggles inference; one-tap switch in Detection Settings with a 3s watchdog falling back to the power-saving path) · in-app GitHub auto-updater (hourly background checks with 24h throttle; new-version dialog with 3-day snooze and skip-this-version; streaming download with HTTP Range resume and 5 auto-retries, saved to the Downloads folder for one-tap install; open-the-releases-page browser fallback when GitHub is unreachable; version pill `v2.2` / `⤓ 新版本` next to the battery in the HUD opens the update panel) · fully offline voice commands (on-device recognition + hotword injection + pinyin-level fuzzy-correction NLU + multi-turn clarify/confirm dialog controlling every feature — "start recording", "take a photo", "enable face recognition", "zoom 2x", "power saver"; switch in Detection Settings, floating-mic entry point)
+>
+> **v2.2 语音唤醒词 + AGC 上架合规加固 / Wake word + store-review compliance**（随 v2.2 一并发布 / shipped with v2.2）：自定义语音唤醒词（默认"钓鱼"，2~8 字可改，同音/口音/叠词均可唤醒；唤醒答"在呢"进入连续命令模式，一句可含多个命令批量执行——"开始录像然后截图"自动拆分，"完毕"/静音自动退出）· 后台 CPU 合规（退后台全停人脸轮询/预览就绪轮询/恢复进度循环/按压动画定时器，回前台自动恢复，后台 CPU 峰值 < 2%）· YOLO 结果变化签名去重（静止场景零分发零刷新，主线程零轮询负担）· 视觉规范合规（全部弹层 250ms 弹簧曲线淡入淡出转场，正文对比度 ≥4.5:1，最小字号 ≥9fp，沉浸式状态栏白字 + 顶部渐隐蒙层）· 新应用图标（分层图标）与应用名"我爱钓鱼"
+>
+> **v2.2 Wake word + store-review compliance** (shipped with v2.2): custom voice wake word (default "钓鱼"/"fishing", 2–8 chars, homophone/accent/reduplication tolerant; the app answers "在呢" and enters continuous command mode — one sentence can batch multiple commands, "start recording then take a photo" auto-splits, "done"/silence exits) · background-CPU compliance (face polling, preview-ready polling, restore-progress loop and press-animation timers all stop on backgrounding and resume on return; background CPU peak < 2%) · YOLO result change-signature dedup (zero dispatch and zero UI refresh on static scenes) · visual-review compliance (250 ms spring-curve fade transitions on every popup, body-text contrast ≥ 4.5:1, minimum font 9 fp, white immersive status bar with a top gradient scrim) · new layered app icon and app name "我爱钓鱼"
 
 > **v2.1 OCR 提效与稳定性 / OCR efficiency & stability**：OpenCV5 静帧门控（64×64 缩略图比对，画面不变不重复推理）· OCR 自适应预处理（暗光 gamma 提亮 + 低对比度直方图裁剪拉伸，普通/票据两种模式共用，低质量帧识别率提升）· 推理前降采样长边 1024 · 模型切换不再卡死（释放引擎移出主线程，修复切换时 appfreeze 闪退）· 表格识别占用引擎时 OCR 自动让路（try-lock 跳过，不抢占 CPU）· OpenCV 线程池上限 4（与 YOLO/人脸/SR 线程预算隔离）· 画面徽标按增强模式变色区分（灰=关/青=增强/紫=AI）· PictureSheet"完成"按钮提交滑条并关闭
 >
@@ -113,13 +117,25 @@ HmFish is a smart fishing-camera app for HarmonyOS NEXT. It unifies USB underwat
 
 ## 运行截图 / Screenshots
 
-| 主界面 / Main screen | 人脸识别 / Face wireframe |
+| 主界面 / Main screen | 快捷面板 / Quick panel |
 |---|---|
-| ![Main](docs/screenshots/main_hud.jpg) | ![Face](docs/screenshots/face_wireframe.jpg) |
+| ![Main](docs/screenshots/01_main_hud.jpg) | ![Panel](docs/screenshots/02_quick_panel.jpg) |
 
-| 人脸详情 / Face detail | 目标检测 / Object detection |
+| 能耗档位 / Power presets | 画面设置 / Picture settings |
 |---|---|
-| ![Detail](docs/screenshots/face_detail.jpg) | ![YOLO](docs/screenshots/yolo_detect.jpg) |
+| ![Power](docs/screenshots/03_power_sheet.jpg) | ![Picture](docs/screenshots/04_picture_sheet.jpg) |
+
+| 更新面板 / Update panel | 语音聆听 / Voice listening |
+|---|---|
+| ![Update](docs/screenshots/05_update_sheet.jpg) | ![Voice](docs/screenshots/06_voice_listen.jpg) |
+
+| 语音命令卡片 / Voice command card | 人脸详情 / Face detail |
+|---|---|
+| ![VoiceCmd](docs/screenshots/07_voice_record.jpg) | ![Face](docs/screenshots/08_face_detail.jpg) |
+
+| 运动检测 / Motion detection | 画中画 / PiP window |
+|---|---|
+| ![Motion](docs/screenshots/09_motion_setting.jpg) | ![PiP](docs/screenshots/10_pip_window.jpg) |
 
 ---
 

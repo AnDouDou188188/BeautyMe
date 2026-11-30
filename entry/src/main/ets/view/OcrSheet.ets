@@ -203,7 +203,7 @@ export struct OcrSheet {
     Column() {
       Row({ space: 6 }) {
         Text(title).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
-        Text(hint).fontSize(9).fontColor('#6E7681')
+        Text(hint).fontSize(9).fontColor('#8E97A3')
         Blank()
         Text(this.localLabels[idx])
           .fontSize(13).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
@@ -212,7 +212,7 @@ export struct OcrSheet {
       .margin({ top: 16, bottom: 8 })
 
       Row({ space: 10 }) {
-        Text(minLabel).fontSize(10).fontColor('#6E7681')
+        Text(minLabel).fontSize(10).fontColor('#8E97A3')
         Slider({ value: this.localVals[idx], min: min, max: max, step: step })
           .layoutWeight(1)
           .selectedColor('#00E5FF')
@@ -226,7 +226,7 @@ export struct OcrSheet {
               onChange(v);
             }
           })
-        Text(maxLabel).fontSize(10).fontColor('#6E7681')
+        Text(maxLabel).fontSize(10).fontColor('#8E97A3')
       }
       .width('100%')
     }

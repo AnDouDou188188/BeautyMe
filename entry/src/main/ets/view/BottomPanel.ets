@@ -173,8 +173,8 @@ export struct BottomPanel {
   @Builder
   SideBtn(icon: string, label: string, onTap: () => void) {
     Column({ space: 0 }) {
-      Text(icon).fontSize(11).fontColor('#D7DAE1').fontWeight(FontWeight.Bold).lineHeight(10)
-      Text(label).fontSize(8).fontColor('#D7DAE1').fontWeight(FontWeight.Bold).lineHeight(10)
+      Text(icon).fontSize(11).fontColor('#D7DAE1').fontWeight(FontWeight.Bold).lineHeight(11)
+      Text(label).fontSize(9).fontColor('#D7DAE1').fontWeight(FontWeight.Bold).lineHeight(11)
     }
     .width(36).height(36)
     .justifyContent(FlexAlign.Center)
@@ -314,8 +314,8 @@ export struct BottomPanel {
                 .objectFit(ImageFit.Cover)
             } else {
               Column() {
-                Text('⊞').fontSize(10).fontColor('#8E8E93').fontWeight(FontWeight.Bold).lineHeight(9)
-                Text('相册').fontSize(7).fontColor('#8E8E93').fontWeight(FontWeight.Bold).lineHeight(9)
+                Text('⊞').fontSize(10).fontColor('#8E8E93').fontWeight(FontWeight.Bold).lineHeight(11)
+                Text('相册').fontSize(9).fontColor('#8E8E93').fontWeight(FontWeight.Bold).lineHeight(11)
               }
               .justifyContent(FlexAlign.Center)
             }

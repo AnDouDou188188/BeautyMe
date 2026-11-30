@@ -125,7 +125,7 @@ export struct RecordSheet {
           .margin({ top: 16, bottom: 10 })
 
           Row({ space: 10 }) {
-            Text('5秒').fontSize(10).fontColor('#6E7681')
+            Text('5秒').fontSize(10).fontColor('#8E97A3')
             Slider({ value: this.localDurationSec, min: 5, max: 30, step: 5 })
               .layoutWeight(1)
               .selectedColor('#00E5FF')
@@ -137,7 +137,7 @@ export struct RecordSheet {
                   this.onDurationChange?.(v);
                 }
               })
-            Text('30秒').fontSize(10).fontColor('#6E7681')
+            Text('30秒').fontSize(10).fontColor('#8E97A3')
           }
           .width('100%')
 

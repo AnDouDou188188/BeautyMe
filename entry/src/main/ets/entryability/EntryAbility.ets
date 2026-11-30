@@ -48,6 +48,11 @@ export default class EntryAbility extends UIAbility {
       try {
         const win = windowStage.getMainWindowSync();
         win.setWindowLayoutFullScreen(true);
+        // ★ 状态栏适配（AGC 规范）：沉浸布局下显式指定状态栏内容为白色——
+        //   应用整体深色调 + 页面顶部黑色渐隐蒙层（见 Index），任何画面下
+        //   （含水面反光/亮天空）状态栏时间/信号/电量均清晰可读
+        win.setWindowSystemBarProperties({ statusBarContentColor: '#FFFFFF' })
+          .catch((): void => {});
       } catch (e) {
         hilog.error(DOMAIN, TAG, 'setWindowLayoutFullScreen failed');
       }

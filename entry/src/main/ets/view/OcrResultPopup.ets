@@ -51,10 +51,10 @@ export struct OcrResultPopup {
       const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, this.text);
       pasteboard.getSystemPasteboard().setData(data)
         .then((): void => {
-          try { promptAction.showToast({ message: '已复制到剪贴板（保留换行格式）', duration: 1500 }); } catch (_) {}
+          try { promptAction.showToast({ message: $r('app.string.orp_copied'), duration: 1500 }); } catch (_) {}
         })
         .catch((): void => {
-          try { promptAction.showToast({ message: '复制失败', duration: 1500 }); } catch (_) {}
+          try { promptAction.showToast({ message: $r('app.string.c_copy_fail'), duration: 1500 }); } catch (_) {}
         });
     } catch (_) {
       try { promptAction.showToast({ message: '复制失败', duration: 1500 }); } catch (_) {}
@@ -76,7 +76,7 @@ export struct OcrResultPopup {
       // ── 标题行：状态圆点 + "识别结果" + 模型集徽标 + 关闭 ✕ ──
       Row({ space: 8 }) {
         Row().width(6).height(6).borderRadius(3).backgroundColor('#00E5FF')
-        Text('识别结果')
+        Text($r('app.string.orp_title'))
           .fontSize(16).fontColor('#FFFFFF').fontWeight(FontWeight.Bold).layoutWeight(1)
         if (this.modelName.length > 0) {
           Text(this.modelName)
@@ -95,7 +95,7 @@ export struct OcrResultPopup {
       Scroll() {
         Column() {
           // 票头：居中标题 + 时间戳
-          Text('· 识 别 结 果 ·')
+          Text($r('app.string.orp_header'))
             .fontSize(13).fontColor('#3E3A33').fontWeight(FontWeight.Bold)
             .width('100%').textAlign(TextAlign.Center)
           Text(this.stamp)
@@ -106,7 +106,7 @@ export struct OcrResultPopup {
           this.receiptDivider()
 
           if (this.text.length === 0) {
-            Text('暂无识别内容')
+            Text($r('app.string.orp_empty'))
               .fontSize(13).fontColor('#6B6355')
               .padding({ top: 20, bottom: 20 })
               .width('100%').textAlign(TextAlign.Center)
@@ -125,7 +125,7 @@ export struct OcrResultPopup {
           this.receiptDivider()
 
           // 票尾：行数落款
-          Text(this.text.length > 0 ? `共 ${this.text.split('\n').length} 行 · — 完 —` : '— 完 —')
+          Text(this.text.length > 0 ? $r('app.string.orp_footer', this.text.split('\n').length) : $r('app.string.orp_end'))
             .fontSize(10).fontColor('#6B6355')
             .width('100%').textAlign(TextAlign.Center)
         }
@@ -144,14 +144,14 @@ export struct OcrResultPopup {
 
       // ── 底部操作行：复制全文（保留换行格式）/ 关闭 ──
       Row({ space: 10 }) {
-        Button('复制')
+        Button($r('app.string.c_copy'))
           .fontSize(14).fontColor('#003B44')
           .backgroundColor('#00E5FF')
           .borderRadius(18)
           .height(36)
           .layoutWeight(1)
           .onClick(() => this.copyToClipboard())
-        Button('关闭')
+        Button($r('app.string.c_close'))
           .fontSize(14).fontColor('#D7DAE1')
           .backgroundColor('rgba(255,255,255,0.08)')
           .borderRadius(18)

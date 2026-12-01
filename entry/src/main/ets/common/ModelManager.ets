@@ -8,22 +8,26 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { util } from '@kit.ArkTS';
 
 // ★ ModelInfo：models.json 中一个模型的描述（文件均指 rawfile 内相对路径）
+//   labelsFileEn 可选：英文类别标签文件（双语显示用；缺省时英文界面回退中文）
 export interface ModelInfo {
   id: string;
   name: string;
   paramFile: string;
   binFile: string;
   labelsFile: string;
+  labelsFileEn?: string;
   inputSize: number;
   type: string;
 }
 
 // ★ ModelBundle：prepare 的产物——沙箱绝对路径 + 标签列表（可直接喂给 native）
+//   labels=中文类别（语音播报契约）；labelsEn=英文类别（界面语言显示，缺省为空数组）
 export interface ModelBundle {
   model: ModelInfo;
   paramPath: string;
   binPath: string;
   labels: string[];
+  labelsEn: string[];
 }
 
 // ★ models.json 根结构：默认模型 id + 模型数组
@@ -87,15 +91,23 @@ export class ModelManager {
       const sandboxParam = this.copyRawToSandbox(info.paramFile);
       const sandboxBin = this.copyRawToSandbox(info.binFile);
 
-      // 读取类别 txt
+      // 读取类别 txt（中/英两份；英文缺文件/缺字段时为空数组，界面回退中文）
       const labelsText = this.readRawText(info.labelsFile);
       const labels = labelsText.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+      let labelsEn: string[] = [];
+      if (info.labelsFileEn && info.labelsFileEn.length > 0) {
+        try {
+          const labelsTextEn = this.readRawText(info.labelsFileEn);
+          labelsEn = labelsTextEn.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+        } catch (_) {}
+      }
 
       const bundle: ModelBundle = {
         model: info,
         paramPath: sandboxParam,
         binPath: sandboxBin,
-        labels: labels
+        labels: labels,
+        labelsEn: labelsEn
       };
       this.cache.set(id, bundle);
       return bundle;

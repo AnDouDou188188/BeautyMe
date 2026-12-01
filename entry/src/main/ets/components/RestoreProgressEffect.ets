@@ -493,6 +493,15 @@ export struct RestoreProgressEffect {
     c.stroke();
   }
 
+  // ★ 本地化小字标签（Canvas 只吃 string，经 getStringSync 取资源文本）
+  private labelStr(): string {
+    const ctx = this.getUIContext().getHostContext();
+    if (!ctx) {
+      return '';
+    }
+    return ctx.resourceManager.getStringSync($r('app.string.rp_progress').id);
+  }
+
   // ★ 百分比大字：面纱中央（面纱太薄时移到边线上方），白色粗体 +
   //   青色辉光 + 深色描边（任意照片背景可读），下带"修复进度"小字
   private drawPercent(w: number, h: number, coverTop: number,
@@ -526,9 +535,9 @@ export struct RestoreProgressEffect {
     c.shadowBlur = 8;
     c.lineWidth = 2;
     c.strokeStyle = 'rgba(0,12,20,0.5)';
-    c.strokeText('修复进度', w / 2, py + fontSize * 0.75);
+    c.strokeText(this.labelStr(), w / 2, py + fontSize * 0.75);
     c.fillStyle = 'rgba(159,232,255,0.92)';
-    c.fillText('修复进度', w / 2, py + fontSize * 0.75);
+    c.fillText(this.labelStr(), w / 2, py + fontSize * 0.75);
     c.shadowBlur = 0;
   }
 }

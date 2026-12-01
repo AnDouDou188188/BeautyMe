@@ -13,8 +13,12 @@ export class VisionController {
   // ★ fps 统计基准：每满 1s 用推理计数差值算一次帧率
   private lastFpsTime: number = 0;
   private lastInfer: number = 0;
-  // ★ 当前模型的类别表（label 下标 → 中文名）
+  // ★ 当前模型的类别表（label 下标 → 中文名；name 为语音播报契约，始终中文）
   private modelLabels: string[] = [];
+  // ★ 英文类别表（label 下标 → 英文名；langEn 时作为 dname 显示，缺省回退中文）
+  private modelLabelsEn: string[] = [];
+  // ★ 界面语言是否为英文（决定 dname 取中/英）
+  private langEn: boolean = false;
   // ★ 置信度阈值：低于该值的检测框在 ArkTS 侧再过滤一道
   private confThresh: number = 0.25;
   private yoloEnabled: boolean = true;
@@ -34,11 +38,22 @@ export class VisionController {
   public onOcrProgress?: (done: number, total: number) => void;
 
   // ★ setConfig：切换模型/调整置信度后同步过滤参数（Index 在模型切换时调用）
-  setConfig(labels: string[], conf: number, yoloEnabled: boolean) {
+  //   labelsEn+langEn 供 dname（界面语言显示名）组装；英文表缺失时回退中文
+  setConfig(labels: string[], labelsEn: string[], langEn: boolean, conf: number, yoloEnabled: boolean) {
     this.modelLabels = labels;
+    this.modelLabelsEn = labelsEn;
+    this.langEn = langEn;
     this.confThresh = conf;
     this.yoloEnabled = yoloEnabled;
     // 模型/阈值可能改变过滤结果：作废签名，强制下一轮重新分发
+    this.lastSig = '~';
+  }
+
+  // ★ setLangEn：界面语言切换（中⇄英）——仅翻 langEn 并作废签名，
+  //   下一轮轮询按新语言组装 dname 重新分发（HUD 徽标即时换语言）
+  setLangEn(en: boolean) {
+    if (this.langEn === en) return;
+    this.langEn = en;
     this.lastSig = '~';
   }
 
@@ -122,12 +137,15 @@ export class VisionController {
       const score = d[4];
       if (score < this.confThresh) continue;
 
+      // ★ name=中文（TTS 契约）；dname=界面语言显示名（langEn 且英文表有效时取英文）
       const name = label >= 0 && label < this.modelLabels.length ? this.modelLabels[label] : `目标${label}`;
-      const det: Det = { label, name, score, x: d[0], y: d[1], w: d[2], h: d[3] };
+      const dname = this.langEn && label >= 0 && label < this.modelLabelsEn.length
+        ? this.modelLabelsEn[label] : name;
+      const det: Det = { label, name, dname, score, x: d[0], y: d[1], w: d[2], h: d[3] };
       list.push(det);
 
       let e = map.get(label);
-      if (!e) { e = { count: 0, total: 0, name }; map.set(label, e); }
+      if (!e) { e = { count: 0, total: 0, name, dname }; map.set(label, e); }
       e.count++; e.total += score;
     }
 
@@ -144,7 +162,7 @@ export class VisionController {
 
     const merged: Merged[] = [];
     map.forEach((v: CountInfo, k: number) => {
-      const m: Merged = { label: k, name: v.name, count: v.count, avgScore: v.total / v.count };
+      const m: Merged = { label: k, name: v.name, dname: v.dname, count: v.count, avgScore: v.total / v.count };
       merged.push(m);
     });
     merged.sort((a, b) => b.avgScore - a.avgScore);

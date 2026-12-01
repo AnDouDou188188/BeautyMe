@@ -146,7 +146,7 @@ export class AppUpdater {
   async downloadHap(ctx: common.UIAbilityContext, info: ReleaseInfo,
     onProgress: (pct: number) => void): Promise<string> {
     if (info.assetUrl.length === 0) {
-      throw new Error('该版本未提供安装包，请到发布页下载');
+      throw new Error(ctx.resourceManager.getStringSync($r('app.string.up_no_pkg').id));
     }
     this.canceled = false;
     const finalPath = `${ctx.cacheDir}/update_${info.tag}.hap`;
@@ -155,13 +155,15 @@ export class AppUpdater {
     let lastErr: BusinessError | null = null;
     for (let attempt = 0; attempt < backoffs.length; attempt++) {
       if (backoffs[attempt] > 0) await sleepMs(backoffs[attempt]);
-      if (this.canceled) throw new Error('已取消下载');
+      if (this.canceled) {
+        throw new Error(ctx.resourceManager.getStringSync($r('app.string.up_cancel_dl').id));
+      }
       try {
         await this.downloadOnce(info, partPath, onProgress);
         // 完整性校验：资产大小已知时必须精确匹配，不匹配视为损坏重来
         if (info.assetSize > 0 && fs.statSync(partPath).size !== info.assetSize) {
           try { fs.unlinkSync(partPath); } catch (_) {}
-          throw new Error('安装包校验失败');
+          throw new Error(ctx.resourceManager.getStringSync($r('app.string.up_verify_fail').id));
         }
         // part → 最终文件（先清旧）
         try { if (fs.accessSync(finalPath)) fs.unlinkSync(finalPath); } catch (_) {}
@@ -173,7 +175,8 @@ export class AppUpdater {
         // 部分文件保留（下次重试 Range 续传）；只有"校验失败"内部已清
       }
     }
-    throw lastErr !== null ? lastErr : new Error('下载失败，请检查网络');
+    throw lastErr !== null ? lastErr
+      : new Error(ctx.resourceManager.getStringSync($r('app.string.up_dl_fail').id));
   }
 
   // ★ 单次下载：Range 续传（有 part 时）→ requestInStream 流式追加 →

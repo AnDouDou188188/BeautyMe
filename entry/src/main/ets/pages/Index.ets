@@ -80,11 +80,9 @@ import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { batteryInfo } from '@kit.BasicServicesKit';
+import { i18n } from '@kit.LocalizationKit';
 
 const SENSOR_ROTATION = 90;
-
-// ★ AI 修复进度特效名（与 RestoreProgressEffect 四类一一对应，每张照片随机一种）
-const RESTORE_EFFECT_NAMES: string[] = ['星光点缀', '水波涟漪', '流光溢彩', '光之扫描'];
 
 // ★ 表格识别 native JSON 原始模型（字段可选，逐个校验后再转 TableCellData）
 interface TableParsed {
@@ -165,10 +163,6 @@ interface FaceScreenRect {
 // ★ 每人脸配色（6 色循环，与 C++ 端 kFacePalette 完全一致）：
 //   连线框/外框/标注/HUD 圆点/详情箭头/详情面板描边同色
 const FACE_PALETTE: string[] = ['#00EBB2', '#FF9F40', '#50AAFF', '#FF64AA', '#BC8CFF', '#FFD750'];
-
-// ★ 颜值 7 分项名（与 native comps 数组顺序一一对应）：
-//   [0]对称 [1]眼形 [2]眉形 [3]鼻形 [4]嘴形 [5]三庭 [6]眼型
-const FACE_COMP_NAMES: string[] = ['对称', '眼形', '眉形', '鼻形', '嘴形', '三庭', '眼型'];
 
 // ★ 按跨帧跟踪 id 取色：key=(tid-1)%6 与 C++ DrawFaceOverlay 的 (trackId-1)%6
 //   完全一致——tid 是稳定身份，配色/箭头/详情不随置信度排序跳变；
@@ -272,6 +266,9 @@ struct Index {
   // ───────── ① 画面与加载状态 ─────────
   @State loading: boolean = true;
   @State loadingMsg: string = '正在初始化…';
+  // ★ 界面语言：true=英文（驱动 HUD 语言胶囊标签与启动恢复）；explicit 记录用户显式选择
+  @State appLangEn: boolean = false;
+  private appLangExplicit: string = '';
   @State yoloInited: boolean = false;
   @State previewReady: boolean = false;
 
@@ -325,11 +322,11 @@ struct Index {
         this.geoFailToasted = true;
         const reason = GeoService.lastFailReason();
         if (reason === 'permission') {
-          this.showToast('未授予位置权限，画面不显示位置');
+          this.showToast(this.tr($r('app.string.i_loc_perm')));
         } else if (reason === 'disabled') {
-          this.showToast('系统定位开关未开启，画面不显示位置');
+          this.showToast(this.tr($r('app.string.i_loc_off')));
         } else {
-          this.showToast('暂未获取到位置，稍后自动重试');
+          this.showToast(this.tr($r('app.string.i_loc_retry')));
         }
       }
     } catch (_) {} finally {
@@ -344,10 +341,10 @@ struct Index {
     try {
       const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, text);
       pasteboard.getSystemPasteboard().setData(data)
-        .then((): void => { this.showToast(`已复制${label}`); })
-        .catch((): void => { this.showToast('复制失败'); });
+        .then((): void => { this.showToast(this.tr($r('app.string.i_copy_ok_fmt'), label)); })
+        .catch((): void => { this.showToast(this.tr($r('app.string.c_copy_fail'))); });
     } catch (_) {
-      this.showToast('复制失败');
+      this.showToast(this.tr($r('app.string.c_copy_fail')));
     }
   }
 
@@ -396,6 +393,8 @@ struct Index {
 
   @State sheetVisible: boolean = false;
   @State modelLabels: string[] = [];
+  // ★ 英文类别表（双语显示：HUD 徽标/预览画框标签/弹窗勾选列表）
+  @State modelLabelsEn: string[] = [];
   @State alertLabels: number[] = [];
   // ★ 水深设置弹窗（浑浊度/重量）与记录设置弹窗（随时保存/自动录像/时长）
   @State depthSheetVisible: boolean = false;
@@ -736,7 +735,8 @@ struct Index {
         pipEnabled: this.pipEnabled,
         voiceCmdEnabled: this.voiceCmdEnabled,
         vcWakeWord: this.vcWakeWord,
-        updateAutoCheck: this.updateAutoCheck
+        updateAutoCheck: this.updateAutoCheck,
+        appLang: this.appLangExplicit
       });
     }, 150);
   }
@@ -749,6 +749,15 @@ struct Index {
     try {
       // ★ 落盘日志自检：每次启动写一行，重连 PC 后检查 files/uvc_debug.log 是否存在即可确认通路
       this.appendUvcLog('app started (log channel ok)');
+      // ★ 界面语言检测：按系统/上次设置的偏好语言初始化（appLangEn 驱动语言胶囊标签）
+      try {
+        let lang = i18n.System.getAppPreferredLanguage().toLowerCase();
+        if (lang === 'default') lang = i18n.System.getSystemLanguage().toLowerCase();
+        this.appLangEn = lang.indexOf('zh') !== 0;
+      } catch (_) {
+        this.appLangEn = false;
+      }
+      this.loadingMsg = this.tr($r('app.string.i_init'));
       // ★ 回声抑制挂接：TTS 播报开始 → 静音识别引擎（播报内容不再被麦克风
       //   识别成命令）；播报结束 → 300ms 尾音后解除静音、恢复挂起的监听
       this.speech.onSpeakingChange = (speaking: boolean): void => {
@@ -795,7 +804,7 @@ struct Index {
       try {
         const result = await atManager.requestPermissionsFromUser(ctx, permissions);
         if (result.authResults[0] !== 0 || result.authResults[1] !== 0) {
-          promptAction.showToast({ message: '需要相机和麦克风权限才能使用' });
+          promptAction.showToast({ message: this.tr($r('app.string.i_perm_cam_mic')) });
           this.loading = false;
           return;
         }
@@ -808,6 +817,13 @@ struct Index {
 
       await SettingsStore.init(ctx);
       const s = await SettingsStore.load();
+      // ★ 语言恢复：用户点过语言按钮则按持久化值强制（'' = 跟随系统）
+      this.appLangExplicit = s.appLang;
+      if (s.appLang === 'en' || s.appLang === 'zh') {
+        this.appLangEn = s.appLang === 'en';
+        try { i18n.System.setAppPreferredLanguage(s.appLang === 'en' ? 'en-Latn-US' : 'zh-Hans'); } catch (_) {}
+        this.loadingMsg = this.tr($r('app.string.i_init'));
+      }
       this.hudOpacity = s.hudOpacity;
       this.confThresh = s.confThresh;
       this.motionSens = s.motionSens;
@@ -932,7 +948,7 @@ struct Index {
         modelLoaded = await this.loadModel(this.modelId);
       }
       if (!modelLoaded) {
-        this.showToast('模型加载失败，请检查模型文件');
+        this.showToast(this.tr($r('app.string.i_model_fail')));
       }
       this.persistSettings();
       await this.loadModel(this.modelId);
@@ -958,7 +974,7 @@ struct Index {
             this.usbEnhanceMode = 1;
             this.applyUsbEnhanceSettings();
             this.persistSettings();
-            this.showToast('超分模型恢复失败，已切换为非AI增强');
+            this.showToast(this.tr($r('app.string.i_sr_recover_fail')));
             this.speak('超分模型恢复失败');
           }
         });
@@ -1171,7 +1187,7 @@ struct Index {
       return;
     }
     this.appendUvcLog('resume: usb camera gone, fallback to back camera');
-    this.showToast('USB 摄像头已断开，已切回手机后置摄像头');
+    this.showToast(this.tr($r('app.string.i_usb_back_cam')));
     this.cameraPosition = 0;
     this.restoreCamera(0);
   }
@@ -1199,8 +1215,11 @@ struct Index {
       entry.setConfThresh(this.confThresh);
       this.yoloInited = true;
       this.modelLabels = bundle.labels;
-      this.vision.setConfig(bundle.labels, this.confThresh, this.yoloEnabled);
-      try { entry.setClassNames(bundle.labels); } catch (e) {}
+      this.modelLabelsEn = bundle.labelsEn;
+      this.vision.setConfig(bundle.labels, bundle.labelsEn, this.appLangEn,
+        this.confThresh, this.yoloEnabled);
+      // ★ 预览画框标签（native 绘制）随界面语言：英文界面画英文名
+      try { entry.setClassNames(this.displayClassNames()); } catch (e) {}
       return true;
     } catch (e) { return false; }
   }
@@ -1211,7 +1230,7 @@ struct Index {
     entry.setYoloEnabled(this.yoloEnabled);
     if (!this.yoloEnabled) { this.detList = []; this.mergedList = []; }
     // ★ 照抄 Android toggleRecognize 文案
-    this.showToast(this.yoloEnabled ? '已开启识别' : '已关闭识别');
+    this.showToast(this.tr(this.yoloEnabled ? $r('app.string.i_yolo_on') : $r('app.string.i_yolo_off')));
     this.speak(this.yoloEnabled ? '已开启识别' : '已关闭识别');
     this.persistSettings();
   }
@@ -1234,13 +1253,13 @@ struct Index {
     const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
     const ok = await this.ocr.initSet(ctx, this.ocrModelId);
     if (!ok) {
-      this.showToast('OCR 引擎初始化失败');
+      this.showToast(this.tr($r('app.string.i_ocr_fail')));
       return;
     }
     this.ocrEnabled = true;
     this.applyOcrParams();
     try { entry.setOcrEnabled(true); } catch (_) {}
-    this.showToast('文字识别已开启');
+    this.showToast(this.tr($r('app.string.i_ocr_on')));
     this.speak('文字识别已开启');
     this.persistSettings();
   }
@@ -1274,7 +1293,9 @@ struct Index {
     this.powerThreads = p[5];
     this.applyPowerParams();
     this.persistSettings();
-    this.showToast(['已切换省电模式', '已切换标准模式', '已切换性能模式'][mode]);
+    const presetNames: Resource[] = [$r('app.string.p_saver'), $r('app.string.p_standard'),
+      $r('app.string.p_perf')];
+    this.showToast(this.tr($r('app.string.p_switched_to'), this.tr(presetNames[mode])));
     this.speak(['已切换到省电模式', '已切换到标准模式', '已切换到性能模式'][mode]);
   }
 
@@ -1294,7 +1315,7 @@ struct Index {
     this.powerThreads = this.powerCustom[5];
     this.applyPowerParams();
     this.persistSettings();
-    this.showToast('已切换自定义模式');
+    this.showToast(this.tr($r('app.string.p_switched_to'), this.tr($r('app.string.p_custom'))));
     this.speak('已切换到自定义模式');
   }
 
@@ -1307,7 +1328,7 @@ struct Index {
     this.persistSettings();
     const ok = await this.ocr.switchSet(ctx, id);
     if (!ok) {
-      this.showToast('模型初始化失败，请检查模型文件');
+      this.showToast(this.tr($r('app.string.i_model_fail')));
       // 回退旧模型集
       this.ocrModelId = this.ocr.currentSetId !== '' ? this.ocr.currentSetId : 'paddle';
       this.persistSettings();
@@ -1318,7 +1339,7 @@ struct Index {
       try { entry.setOcrEnabled(true); } catch (_) {}
     }
     const set = this.findOcrSetName(id);
-    this.showToast(`已切换到 ${set}`);
+    this.showToast(this.tr($r('app.string.i_switched_fmt'), set));
     this.speak(`已切换到${set}`);
     this.persistSettings();
   }
@@ -1332,8 +1353,8 @@ struct Index {
 
   // ★ OCR 模型集短名（HUD 徽标用）：内置两套映射"普通/票据"，自定义取前 4 字
   private shortOcrSetName(): string {
-    if (this.ocrModelId === 'paddle') return '普通';
-    if (this.ocrModelId === 'paddle5') return '票据';
+    if (this.ocrModelId === 'paddle') return this.tr($r('app.string.ocr_short_general'));
+    if (this.ocrModelId === 'paddle5') return this.tr($r('app.string.ocr_short_receipt'));
     const n = this.findOcrSetName(this.ocrModelId);
     return n.length > 4 ? n.substring(0, 4) : n;
   }
@@ -1341,7 +1362,7 @@ struct Index {
   private applyConfThresh(v: number): void {
     this.confThresh = v;
     try { entry.setConfThresh(v); } catch (_) {}
-    this.vision.setConfig(this.modelLabels, v, this.yoloEnabled);
+    this.vision.setConfig(this.modelLabels, this.modelLabelsEn, this.appLangEn, v, this.yoloEnabled);
     this.persistSettings();
   }
 
@@ -1351,7 +1372,7 @@ struct Index {
     entry.setMotionEnabled(this.motionEnabled);
     if (!this.motionEnabled) { this.motionLevel = 0; }
     // ★ 照抄 Android toggleMotion 文案
-    this.showToast(this.motionEnabled ? '已开启运动检测' : '已关闭运动检测');
+    this.showToast(this.tr(this.motionEnabled ? $r('app.string.i_motion_on') : $r('app.string.i_motion_off')));
     this.speak(this.motionEnabled ? '已开启运动检测' : '已关闭运动检测');
     this.persistSettings();
   }
@@ -1361,7 +1382,7 @@ struct Index {
     this.depthEnabled = !this.depthEnabled;
     entry.setDepthEnabled(this.depthEnabled);
     if (!this.depthEnabled) { this.depthCm = 0; }
-    this.showToast(this.depthEnabled ? '已开启水深检测' : '已关闭水深检测');
+    this.showToast(this.tr(this.depthEnabled ? $r('app.string.i_depth_on') : $r('app.string.i_depth_off')));
     this.speak(this.depthEnabled ? '已开启水深检测' : '已关闭水深检测');
     this.persistSettings();
   }
@@ -1369,6 +1390,65 @@ struct Index {
   // ★ 语音播报：统一出口（静音模式/开关关闭在 SpeechService 内部拦截）
   private speak(text: string): void {
     this.speech.speak(text);
+  }
+
+  // ═══════════════ i18n 辅助：资源取串 / 语言切换 / 模型名裁剪 ═══════════════
+  // ★ tr：Resource → 当前语言字符串（toast/拼接场景用；Text/Button 直接 $r 即可）；
+  //   模板串带 %s/%d/%1$d 占位时按序传参
+  private tr(res: Resource, ...args: Array<string | number>): string {
+    const ctx = this.getUIContext().getHostContext();
+    if (!ctx) return '';
+    if (args.length === 0) return ctx.resourceManager.getStringSync(res.id);
+    return ctx.resourceManager.getStringSync(res.id, ...args);
+  }
+
+  // ★ 语言切换胶囊：中 ⇄ 英即时切换（setAppPreferredLanguage 全界面立即生效）+ 持久化
+  private toggleLang(): void {
+    this.appLangEn = !this.appLangEn;
+    this.appLangExplicit = this.appLangEn ? 'en' : 'zh';
+    try { i18n.System.setAppPreferredLanguage(this.appLangEn ? 'en-Latn-US' : 'zh-Hans'); } catch (_) {}
+    // ★ 类别名三处同步换语言：HUD 徽标（dname）/预览画框标签（native）/弹窗勾选列表
+    this.vision.setLangEn(this.appLangEn);
+    try { entry.setClassNames(this.displayClassNames()); } catch (e) {}
+    this.persistSettings();
+  }
+
+  // ★ 类别名显示列表：英文界面且英文标签就绪（与中文表等长）时用英文，否则回退中文
+  private displayClassNames(): string[] {
+    if (this.appLangEn && this.modelLabels.length > 0 &&
+      this.modelLabelsEn.length === this.modelLabels.length) {
+      return this.modelLabelsEn;
+    }
+    return this.modelLabels;
+  }
+
+  // ★ 徽标模型名：去掉分辨率后缀（yolo26m_640 → yolo26m）
+  private realModelName(): string {
+    return this.modelId.replace(/_\d+$/, '');
+  }
+
+  // ★ 摄像头名称（界面语言版）：camLabel 保持中文供语音播报，界面提示用本方法
+  private camLabelLocal(): string {
+    if (this.cameraPosition === 2) return this.tr($r('app.string.cam_usb_short'));
+    return this.cameraPosition === 1
+      ? this.tr($r('app.string.cam_front_full')) : this.tr($r('app.string.cam_back_full'));
+  }
+
+  // ★ 颜值分项名（native comps 数组顺序 → 本地化名）
+  private faceCompName(i: number): string {
+    const keys: Resource[] = [$r('app.string.fc_symmetry'), $r('app.string.fc_eye_shape'),
+      $r('app.string.fc_brow'), $r('app.string.fc_nose'), $r('app.string.fc_mouth'),
+      $r('app.string.fc_ratio'), $r('app.string.fc_eye_type')];
+    if (i < 0 || i >= keys.length) return '';
+    return this.tr(keys[i]);
+  }
+
+  // ★ AI 修复进度特效名（fx_* 按特效索引取本地化名）
+  private restoreEffectName(i: number): string {
+    const keys: Resource[] = [$r('app.string.fx_starlight'), $r('app.string.fx_ripple'),
+      $r('app.string.fx_flow'), $r('app.string.fx_scan')];
+    if (i < 0 || i >= keys.length) return '';
+    return this.tr(keys[i]);
   }
 
   // ★ 识别结果语音播报：类名+数量自然语言（"识别到草鱼3条、鲫鱼1条"）
@@ -1402,7 +1482,7 @@ struct Index {
   // ★ YOLO 识别结果朗读开关（识别设置内，默认关闭）：只控制"识别到xx N条"的实时朗读
   private toggleDetectSpeak(): void {
     this.detectSpeakOn = !this.detectSpeakOn;
-    this.showToast(this.detectSpeakOn ? '已开启识别朗读' : '已关闭识别朗读');
+    this.showToast(this.tr(this.detectSpeakOn ? $r('app.string.i_read_on') : $r('app.string.i_read_off')));
     this.speak(this.detectSpeakOn ? '已开启识别朗读' : '已关闭识别朗读');
     this.persistSettings();
   }
@@ -1411,7 +1491,7 @@ struct Index {
   private toggleDrawBoxes(): void {
     this.drawBoxesOn = !this.drawBoxesOn;
     try { entry.setDrawBoxesEnabled(this.drawBoxesOn); } catch (_) {}
-    this.showToast(this.drawBoxesOn ? '已显示识别框和文字' : '已隐藏识别框和文字');
+    this.showToast(this.tr(this.drawBoxesOn ? $r('app.string.i_boxes_show') : $r('app.string.i_boxes_hide')));
     this.speak(this.drawBoxesOn ? '已显示识别框和文字' : '已隐藏识别框和文字');
     this.persistSettings();
   }
@@ -1437,7 +1517,7 @@ struct Index {
     this.usbSaturation = 10;
     this.applyUsbEnhanceSettings();
     this.persistSettings();
-    this.showToast('已恢复水下场景默认值');
+    this.showToast(this.tr($r('app.string.i_uw_reset')));
     this.speak('已恢复默认值');
   }
 
@@ -1506,7 +1586,7 @@ struct Index {
     if (mode === 2) {
       const ok = await this.initSrModel(mode);
       if (!ok) {
-        this.showToast('超分模型加载失败，已使用非AI增强');
+        this.showToast(this.tr($r('app.string.i_sr_fail')));
         this.speak('超分模型加载失败');
         mode = 1;
       }
@@ -1619,10 +1699,10 @@ struct Index {
     if (uris.length === 0 && !this.albumPreviewPm) return;
     // 模型懒加载：与相机人脸识别共用（首次提取 rawfile + initFace 数秒）
     if (!this.faceModelsReady) {
-      this.showToast('人脸模型加载中…');
+      this.showToast(this.tr($r('app.string.i_face_loading')));
       const ok = await this.initFaceModels();
       if (!ok) {
-        this.showToast('人脸模型加载失败');
+        this.showToast(this.tr($r('app.string.i_face_fail')));
         return;
       }
     }
@@ -1642,7 +1722,7 @@ struct Index {
         if (pm) {
           const one = await this.analyzeOnePm(pm);
           if (one === undefined) {
-            this.showToast('人脸模型未就绪，请重试');
+            this.showToast(this.tr($r('app.string.i_face_ready')));
           } else {
             this.albumFaceDw = one.dw;
             this.albumFaceDh = one.dh;
@@ -1654,7 +1734,7 @@ struct Index {
               this.albumFaceResults[this.albumFaceResultIdx].dh = one.dh;
             }
             if (one.faces.length === 0) {
-              this.showToast('未检测到人脸');
+              this.showToast(this.tr($r('app.string.i_face_none')));
             } else {
               this.speak(`检测到${one.faces.length}张人脸`);
             }
@@ -1684,7 +1764,7 @@ struct Index {
           }
           if (failed || one === undefined) {
             // 识别异常：保留已出结果提前结束；undefined=模型未就绪
-            this.showToast(failed ? '人脸分析失败，已保留前面结果' : '人脸模型未就绪，请重试');
+            this.showToast(this.tr(failed ? $r('app.string.i_face_keep') : $r('app.string.i_face_ready')));
             break;
           }
           results.push(one);
@@ -1716,7 +1796,7 @@ struct Index {
             sum += r.faces.length;
           }
           if (sum === 0) {
-            this.showToast('未检测到人脸');
+            this.showToast(this.tr($r('app.string.i_face_none')));
           } else {
             this.speak(`检测到${sum}张人脸`);
           }
@@ -1727,7 +1807,7 @@ struct Index {
       }
     } catch (e) {
       // 单张路径 analyzeOnePm 抛异常（读像素/解析失败）等意外错误兜底
-      this.showToast('人脸分析失败');
+      this.showToast(this.tr($r('app.string.i_face_analyze')));
     } finally {
       this.faceAnalyzing = false;
     }
@@ -1812,10 +1892,10 @@ struct Index {
           }
         }
       }
-      const avg = bN > 0 ? ` · 平均颜值 ${Math.round(bSum / bN)}` : '';
-      return `共 ${this.albumFaceResults.length} 张照片 · 累计检测 ${sum} 张人脸${avg}`;
+      const avg = bN > 0 ? this.tr($r('app.string.i_avg_beauty_fmt'), Math.round(bSum / bN)) : '';
+      return this.tr($r('app.string.i_album_fmt'), this.albumFaceResults.length, sum, avg);
     }
-    return `检测到 ${this.albumFaces.length} 张人脸${this.albumAvgBeautyText()} · 点框看分项`;
+    return this.tr($r('app.string.i_album_hint_fmt'), this.albumFaces.length, this.albumAvgBeautyText());
   }
 
   // ───────── 人脸框 contain-fit 映射（送检图坐标 → 照片显示区 vp 坐标）─────────
@@ -1852,31 +1932,31 @@ struct Index {
   private faceLabelText(f: FaceHudItem): string {
     let t = '';
     if (f.gender === 0) {
-      t = '女';
+      t = this.tr($r('app.string.i_g_f'));
     } else if (f.gender === 1) {
-      t = '男';
+      t = this.tr($r('app.string.i_g_m'));
     }
     if (f.age >= 0) {
-      t += `${f.age}岁`;
+      t += this.tr($r('app.string.i_age_fmt'), f.age);
     }
     if (f.beauty >= 0) {
-      t += ` 颜值${f.beauty}`;
+      t += ` ${this.tr($r('app.string.i_beauty_inline'), f.beauty)}`;
     }
-    return t.length > 0 ? t : '人脸';
+    return t.length > 0 ? t : this.tr($r('app.string.i_face_word'));
   }
 
   // 详情卡标题：性别 + 年龄（不含颜值，颜值单独大字展示）
   private faceGenderAgeText(f: FaceHudItem): string {
     let t = '';
     if (f.gender === 0) {
-      t = '女';
+      t = this.tr($r('app.string.i_g_f'));
     } else if (f.gender === 1) {
-      t = '男';
+      t = this.tr($r('app.string.i_g_m'));
     }
     if (f.age >= 0) {
-      t += ` ${f.age}岁`;
+      t += ` ${this.tr($r('app.string.i_age_fmt'), f.age)}`;
     }
-    return t.length > 0 ? t : '未知';
+    return t.length > 0 ? t : this.tr($r('app.string.i_g_u'));
   }
 
   // 汇总行文案：平均颜值（无有效样本返回空串）
@@ -1889,7 +1969,7 @@ struct Index {
         cnt++;
       }
     }
-    return cnt > 0 ? ` · 平均颜值 ${Math.round(sum / cnt)}` : '';
+    return cnt > 0 ? this.tr($r('app.string.i_avg_beauty_fmt'), Math.round(sum / cnt)) : '';
   }
 
   // ★ 人脸识别开关：开启时加载模型，失败回退；关闭停 HUD 轮询
@@ -1898,7 +1978,7 @@ struct Index {
     if (this.faceEnabled) {
       const ok = await this.initFaceModels();
       if (!ok) {
-        this.showToast('人脸模型加载失败');
+        this.showToast(this.tr($r('app.string.i_face_fail')));
         this.speak('人脸模型加载失败');
         this.faceEnabled = false;
       }
@@ -1912,7 +1992,7 @@ struct Index {
       this.faceHudFaces = [];
       this.closeFaceDetail();
     }
-    this.showToast(this.faceEnabled ? '已开启人脸识别' : '已关闭人脸识别');
+    this.showToast(this.tr(this.faceEnabled ? $r('app.string.i_face_on') : $r('app.string.i_face_off')));
     this.speak(this.faceEnabled ? '已开启人脸识别' : '已关闭人脸识别');
     this.persistSettings();
   }
@@ -1970,40 +2050,36 @@ struct Index {
   private buildFaceRow(idx: number, f: FaceHudItem, totalCount: number): FaceHudRow {
     let text = '';
     if (f.gender === 0) {
-      text = '女';
+      text = this.tr($r('app.string.i_g_f'));
     } else if (f.gender === 1) {
-      text = '男';
+      text = this.tr($r('app.string.i_g_m'));
     }
     if (f.age >= 0) {
-      text += ` ${f.age}岁`;
+      text += ` ${this.tr($r('app.string.i_age_fmt'), f.age)}`;
     }
     if (f.beauty >= 0) {
-      text += ` 颜值${f.beauty}`;
+      text += ` ${this.tr($r('app.string.i_beauty_inline'), f.beauty)}`;
     }
     // 失分项：7 分项中得分最低的 3 项（对称/眼形/眉形/鼻形/嘴形/三庭/眼型）
     const comps = f.comps;
     if (comps !== undefined && comps !== null && comps.length === 7) {
-      const names: string[] = ['对称', '眼形', '眉形', '鼻形', '嘴形', '三庭', '眼型'];
       const order: number[] = [0, 1, 2, 3, 4, 5, 6];
       order.sort((a: number, b: number): number => comps[a] - comps[b]);
-      let worst = '';
-      let shown = 0;
+      const worstParts: string[] = [];
       for (let i = 0; i < 3; ++i) {
         const v = comps[order[i]];
         if (v < 0) continue;
-        worst += shown === 0 ? ' 失分:' : ' ';
-        worst += `${names[order[i]]}${v}`;
-        ++shown;
+        worstParts.push(`${this.faceCompName(order[i])}${v}`);
       }
-      if (shown > 0) {
-        text += worst;
+      if (worstParts.length > 0) {
+        text += ' ' + this.tr($r('app.string.i_lost_fmt'), worstParts.join(' '));
       }
     }
     if (idx === 3 && totalCount > 4) {
-      text += ` 等${totalCount}人`;
+      text += ' ' + this.tr($r('app.string.i_more_fmt'), totalCount);
     }
     if (text.length === 0) {
-      text = '检测到人脸';
+      text = this.tr($r('app.string.i_face_detected'));
     }
     // ★ 配色与"详细"定位都按 tid（跨帧稳定身份）：tid>0 用 tid，旧数据退回序号
     const ftid = f.tid !== undefined && f.tid !== null ? f.tid : 0;
@@ -2190,14 +2266,14 @@ struct Index {
     if (f === null) {
       return '';
     }
-    let s = '未知';
+    let s = this.tr($r('app.string.i_g_u'));
     if (f.gender === 0) {
-      s = '女';
+      s = this.tr($r('app.string.i_g_f'));
     } else if (f.gender === 1) {
-      s = '男';
+      s = this.tr($r('app.string.i_g_m'));
     }
     if (f.age >= 0) {
-      s += ` · ${f.age}岁`;
+      s += ` · ${this.tr($r('app.string.i_age_fmt'), f.age)}`;
     }
     return s;
   }
@@ -2207,17 +2283,16 @@ struct Index {
     if (f === null || f.beauty < 0) {
       return '';
     }
-    return `颜值 ${f.beauty}`;
+    return this.tr($r('app.string.i_beauty_fmt'), f.beauty);
   }
 
   private detailCompList(): FaceCompBar[] {
-    const names: string[] = ['对称', '眼形', '眉形', '鼻形', '嘴形', '三庭', '眼型'];
     const list: FaceCompBar[] = [];
     const f = this.detailFace();
     if (f !== null && f.comps !== undefined && f.comps !== null && f.comps.length === 7) {
       for (let i = 0; i < 7; ++i) {
         const v = f.comps[i];
-        list.push({ name: names[i], v: v >= 0 ? Math.round(v) : 0 });
+        list.push({ name: this.faceCompName(i), v: v >= 0 ? Math.round(v) : 0 });
       }
     }
     return list;
@@ -2234,26 +2309,25 @@ struct Index {
   private copyFaceInfo(): void {
     const f = this.detailFace();
     if (f === null) {
-      this.showToast('人脸已离开画面');
+      this.showToast(this.tr($r('app.string.i_face_left')));
       return;
     }
-    const names: string[] = ['对称', '眼形', '眉形', '鼻形', '嘴形', '三庭', '眼型'];
     let text = this.detailSummary();
     if (f.beauty >= 0) {
-      text += ` 颜值${f.beauty}`;
+      text += ` ${this.tr($r('app.string.i_beauty_inline'), f.beauty)}`;
     }
     if (f.comps !== undefined && f.comps !== null && f.comps.length === 7) {
       const parts: string[] = [];
       for (let i = 0; i < 7; ++i) {
         if (f.comps[i] >= 0) {
-          parts.push(`${names[i]}${f.comps[i]}`);
+          parts.push(`${this.faceCompName(i)}${f.comps[i]}`);
         }
       }
       if (parts.length > 0) {
-        text += ` 分项: ${parts.join(' ')}`;
+        text += ' ' + this.tr($r('app.string.i_comps_fmt'), parts.join(' '));
       }
     }
-    this.copyGeoText(text, '人脸信息');
+    this.copyGeoText(text, this.tr($r('app.string.i_face_info')));
   }
 
   // ★ 详情箭头：面板底部中心 → 人脸连线框顶中心，颜色与人脸框一致；
@@ -2327,7 +2401,7 @@ struct Index {
   private toggleRecordSound(): void {
     this.recordSoundOn = !this.recordSoundOn;
     this.alertService.enabled = this.recordSoundOn;
-    this.showToast(this.recordSoundOn ? '已开启触发音效' : '已关闭触发音效');
+    this.showToast(this.tr(this.recordSoundOn ? $r('app.string.i_sound_on') : $r('app.string.i_sound_off')));
     this.speak(this.recordSoundOn ? '已开启触发音效' : '已关闭触发音效');
     this.persistSettings();
   }
@@ -2336,7 +2410,7 @@ struct Index {
   //   试听同样按录像时长截断：短于录像全播，长于录像只播高潮段，避免音乐一直播
   private previewRecordSound(): void {
     if (SpeechService.isRingerSilent()) {
-      this.showToast('手机静音/震动模式，不播放提示音');
+      this.showToast(this.tr($r('app.string.i_muted')));
       return;
     }
     const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
@@ -2361,14 +2435,14 @@ struct Index {
       fs.closeSync(src);
       fs.closeSync(dst);
       // ★ 文件名展示（URI 末段）
-      let name = '自定义音效';
+      let name = this.tr($r('app.string.i_custom_sound'));
       const seg = uris[0].split('/');
       if (seg.length > 0 && seg[seg.length - 1].length > 0) name = decodeURIComponent(seg[seg.length - 1]);
       this.recordSoundPath = dest;
       this.recordSoundName = name;
       this.alertService.customPath = dest;
       this.persistSettings();
-      this.showToast(`已选择 ${name}`);
+      this.showToast(this.tr($r('app.string.i_sel_fmt'), name));
       this.speak(`已选择 ${name}`);
       // ★ 选完立即试听：同样按录像时长截断（短于录像全播，长于录像只播高潮段）
       this.alertService.play(ctx, undefined, this.recordDurationMs);
@@ -2376,7 +2450,7 @@ struct Index {
       const err = e as BusinessError;
       if (err.code !== 13900042) {
         // 13900042 = 用户取消选择，不算错误
-        this.showToast('选择音效失败');
+        this.showToast(this.tr($r('app.string.i_pick_sound_fail')));
         console.error(`[recordSound] pick failed: ${err.code} ${err.message}`);
       }
     }
@@ -2388,7 +2462,7 @@ struct Index {
     this.recordSoundName = '';
     this.alertService.customPath = '';
     this.persistSettings();
-    this.showToast('已恢复默认提示音');
+    this.showToast(this.tr($r('app.string.i_sound_reset')));
     this.speak('已恢复默认提示音');
   }
 
@@ -2450,10 +2524,10 @@ struct Index {
       const saved = await SettingsStore.getModelAlerts(id);
       this.alertLabels = saved !== null ? saved : [];
       this.persistSettings();
-      this.showToast('已切换模型');
+      this.showToast(this.tr($r('app.string.i_model_switched')));
       this.speak('已切换模型');
     } else {
-      this.showToast('模型加载失败');
+      this.showToast(this.tr($r('app.string.i_model_fail_short')));
     }
     this.loading = false;
   }
@@ -2464,13 +2538,16 @@ struct Index {
     if (this.switching || this.loading || this.releasingCamera || this.pageHidden) return;
     // ---- 照抄 Android applyDetections：YOLO 命中勾选类别触发 ----
     if (this.yoloEnabled && this.alertLabels.length > 0) {
+      // ★ hits=中文类名（语音播报）；hitsLocal=界面语言类名（toast reason 显示）
       const hits: string[] = [];
+      const hitsLocal: string[] = [];
       const counts: Record<string, number> = {};
       for (let i = 0; i < list.length; i++) {
         const label = list[i].label;
         if (this.alertLabels.indexOf(label) >= 0) {
           const name = list[i].name;
           if (hits.indexOf(name) < 0) hits.push(name);
+          if (hitsLocal.indexOf(list[i].dname) < 0) hitsLocal.push(list[i].dname);
           counts[name] = (counts[name] ?? 0) + 1;
         }
       }
@@ -2481,14 +2558,18 @@ struct Index {
           announce += `${hits[i]}${counts[hits[i]]}${measureFor(hits[i])}`;
           if (i < hits.length - 1) announce += '、';
         }
-        this.startAutoRecord(`识别到 ${hits.join(',')}`, announce);
+        // ★ toast reason 走界面语言（i_hits_fmt：识别到 %s / Detected %s）
+        this.startAutoRecord(this.tr($r('app.string.i_hits_fmt'), hitsLocal.join(',')), announce);
         return;
       }
     }
     // ---- 照抄 Android applyDetections：运动检测触发（阈值=灵敏度设置，默认 20%）----
     if (this.motionEnabled && this.motionLevel >= this.motionSens) {
       const pct = Math.round(this.motionLevel * 100);
-      this.startAutoRecord(`运动检测 ${pct}%`, '');
+      const sec = Math.round(this.recordDurationMs / 1000);
+      // ★ reason=界面语言（toast）；announce=中文（TTS 播报契约）
+      this.startAutoRecord(this.tr($r('app.string.i_motion_fmt'), pct),
+        `运动检测${pct}%，开始自动录像${sec}秒`);
     }
   }
 
@@ -2496,7 +2577,7 @@ struct Index {
     this.autoRecordOn = !this.autoRecordOn;
     this.persistSettings();
     // ★ 照抄 Android toggleAutoRecord 文案
-    this.showToast(this.autoRecordOn ? '已开启自动记录' : '已关闭自动记录');
+    this.showToast(this.tr(this.autoRecordOn ? $r('app.string.i_autorec_on') : $r('app.string.i_autorec_off')));
     this.speak(this.autoRecordOn ? '已开启自动记录' : '已关闭自动记录');
   }
 
@@ -2513,7 +2594,7 @@ struct Index {
   private async beginRecording(durationMs: number): Promise<boolean> {
     if (this.isRecording) return false;
     if (!this.previewReady || this.switching || this.loading || this.pageHidden) {
-      this.showToast(`${this.camLabel()}未就绪，无法录像`);
+      this.showToast(this.tr($r('app.string.i_cam_not_ready_fmt'), this.camLabelLocal()));
       return false;
     }
     // 编码尺寸跟随当前画面（手机竖屏 480x640 / USB 640x480）
@@ -2530,14 +2611,14 @@ struct Index {
     const withAudio = this.cameraService.getUsbState().isMicGranted();
     const videoSurface = await this.media.recorder.prepare(ctx, durationMs, withAudio, vw, vh);
     if (!videoSurface) {
-      this.showToast('录像启动失败');
+      this.showToast(this.tr($r('app.string.i_rec_fail')));
       return false;
     }
     try { entry.attachRecordSurface(videoSurface, vw, vh); } catch (_) {}
     const ok = await this.media.recorder.start();
     if (!ok) {
       try { entry.detachRecordSurface(); } catch (_) {}
-      this.showToast('录像启动失败');
+      this.showToast(this.tr($r('app.string.i_rec_fail')));
       return false;
     }
     this.isRecording = true;
@@ -2551,13 +2632,13 @@ struct Index {
     this.stopRecordTimer();
     try { entry.detachRecordSurface(); } catch (_) {}
     // ★ 编码器排空/封装实测 ~2s：先给"正在保存"反馈，别让用户干等
-    this.showToast('正在保存录像…');
+    this.showToast(this.tr($r('app.string.i_rec_saving')));
     const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
     const path = await this.media.recorder.stop();
     if (path) {
       const r = await this.media.saveToGallery(ctx, path, true);
       if (r.success) {
-        this.showToast('录像已保存到相册');
+        this.showToast(this.tr($r('app.string.i_rec_saved')));
         this.speak('录像已保存到相册');
         // ★ 录像入册后同步刷新相册缩略图（与截图行为一致）
         this.refreshAlbumThumb();
@@ -2573,7 +2654,7 @@ struct Index {
     console.info(`[autoRecord] ${reason} | motion=${(this.motionLevel * 100).toFixed(0)}% sens=${(this.motionSens * 100).toFixed(0)}% depth=${this.depthEnabled ? `${this.depthCm.toFixed(0)}cm` : 'off'}`);
     // ★ 照抄 Android showTip("$reason，开始自动录像 ${sec}s")
     const sec = Math.round(this.recordDurationMs / 1000);
-    try { promptAction.showToast({ message: `${reason}，开始自动录像 ${sec}s`, duration: 3000 }); } catch (_) {}
+    try { promptAction.showToast({ message: this.tr($r('app.string.i_autorec_start_fmt'), reason, sec), duration: 3000 }); } catch (_) {}
     // ★ 先播 MP3 告警音；MP3 播放结束且语音开关开启时，再播报"发现xx N条"
     //   （MP3 未配置/静音模式时回调立即触发，语音不延迟）
     //   MP3 时长上限=录像时长：比录像短全播，比录像长只播高潮段（35% 处起）
@@ -2592,7 +2673,7 @@ struct Index {
       this.stopRecordTimer();
       try { entry.detachRecordSurface(); } catch (_) {}
       // ★ 编码器排空/封装 ~2s：先给"正在保存"反馈
-      this.showToast('正在保存录像…');
+      this.showToast(this.tr($r('app.string.i_rec_saving')));
     };
     this.media.recorder.onAutoStop = (): void => {
       this.finishAutoRecord();
@@ -2611,12 +2692,12 @@ struct Index {
       const r = await this.media.saveToGallery(ctx, path, true);
       // ★ 照抄 Android onComplete：提示「自动录像完成」并延迟刷新相册
       if (r.success) {
-        this.showToast('自动录像完成');
+        this.showToast(this.tr($r('app.string.i_autorec_done')));
         this.speak('自动录像完成');
         this.refreshAlbumThumb();
       } else if (r.reason !== 'canceled') {
         // ★ 保存失败不再静默：明确告知用户，避免"录像去哪了"的困惑
-        this.showToast(`录像保存失败：${r.reason}`);
+        this.showToast(this.tr($r('app.string.i_rec_fail_fmt'), r.reason));
       }
     }
   }
@@ -2654,11 +2735,11 @@ struct Index {
   private async openAlbumPicker(): Promise<void> {
     // 修复/人脸分析进行中禁止重开选择器（防止覆盖在修清单与进度状态）
     if (this.restoring) {
-      this.showToast('修复进行中，请稍候');
+      this.showToast(this.tr($r('app.string.i_restore_busy')));
       return;
     }
     if (this.faceAnalyzing) {
-      this.showToast('人脸分析进行中，请稍候');
+      this.showToast(this.tr($r('app.string.i_face_busy')));
       return;
     }
     try {
@@ -2673,7 +2754,7 @@ struct Index {
       const pm = await this.decodeForRestore(res.photoUris[0]);
       if (!pm) {
         this.pendingRestoreUris = [];
-        this.showToast('图片解码失败');
+        this.showToast(this.tr($r('app.string.i_decode_fail')));
         return;
       }
       // 预览首张（长边 ≤960 解码，与修复流水线输入同规格）；
@@ -2683,7 +2764,7 @@ struct Index {
       this.swapAlbumPreview(pm);
       this.albumPreviewVisible = true;
     } catch (e) {
-      this.showToast('打开相册选择器失败');
+      this.showToast(this.tr($r('app.string.i_picker_fail')));
     }
   }
 
@@ -2829,7 +2910,7 @@ struct Index {
     if (this.restoring) return;
     // 人脸分析进行中禁入：修复会换/释放预览图，读像素会踩已释放对象
     if (this.faceAnalyzing) {
-      this.showToast('人脸分析进行中，请稍候');
+      this.showToast(this.tr($r('app.string.i_face_busy')));
       return;
     }
     const uris = this.pendingRestoreUris;
@@ -2838,7 +2919,7 @@ struct Index {
     let okCount = 0;
     this.restorePhotoIdx = -1;                    // -1 = 模型加载阶段
     this.restoreProgress = 0;
-    this.restoreStageText = 'AI 修复模型加载中…';
+    this.restoreStageText = this.tr($r('app.string.i_sr_loading'));
     this.restorePhotoStartMs = Date.now();
     this.pickRestoreEffect();
     this.beginRestoreProgressLoop(uris.length);
@@ -2847,14 +2928,14 @@ struct Index {
       const srOk = await this.ensureSrModel();
       if (!srOk) {
         // 模型加载失败：仍继续（native 端跳过超分，仅去噪+上色+褪色修复）
-        this.showToast('超分模型加载失败，本次仅去噪与色彩修复');
+        this.showToast(this.tr($r('app.string.i_sr_model_fail')));
       }
       // ② 上色模型懒加载（DDColor-L 241MB，首次加载数秒；黑白/棕褐照片上色）
-      this.restoreStageText = 'AI 上色模型加载中…';
+      this.restoreStageText = this.tr($r('app.string.i_color_loading'));
       const colorOk = await this.ensureColorModel();
       if (!colorOk) {
         // 上色模型加载失败：仍继续（黑白照片本次仅去噪+超分+褪色修复）
-        this.showToast('上色模型加载失败，黑白照片本次仅高清修复');
+        this.showToast(this.tr($r('app.string.i_color_fail')));
       }
       const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
       for (let i = 0; i < uris.length; i++) {
@@ -2862,21 +2943,21 @@ struct Index {
         this.restorePhotoIdx = i;
         this.restorePhotoStartMs = Date.now();
         this.pickRestoreEffect();
-        this.restoreStageText =
-          `第 ${i + 1}/${uris.length} 张 · ${RESTORE_EFFECT_NAMES[this.restoreEffectType]}`;
+        this.restoreStageText = this.tr($r('app.string.i_restore_banner_fmt'),
+          i + 1, uris.length, this.restoreEffectName(this.restoreEffectType));
         const ok = await this.restoreOnePhoto(ctx, uris[i], i === 0);
         if (ok) okCount++;
       }
       if (okCount > 0) {
         // 完成：进度直接置满 + 汇总文案；预览面板保留展示修复结果（手动关闭）
         this.restoreProgress = 1;
-        this.restoreStageText = `修复完成 · 已保存 ${okCount}/${uris.length} 张`;
-        this.showToast(`已完成 ${okCount}/${uris.length} 张修复并保存到相册`);
+        this.restoreStageText = this.tr($r('app.string.i_restore_done_fmt'), okCount, uris.length);
+        this.showToast(this.tr($r('app.string.i_restore_saved_fmt'), okCount, uris.length));
         this.speak(`修复完成${okCount}张`);
         this.refreshAlbumThumb();
       } else {
-        this.restoreStageText = '修复失败，请重试';
-        this.showToast('修复失败，请重试');
+        this.restoreStageText = this.tr($r('app.string.i_restore_fail'));
+        this.showToast(this.tr($r('app.string.i_restore_fail')));
       }
       this.pendingRestoreUris = [];
     } finally {
@@ -2904,7 +2985,7 @@ struct Index {
   }
 
   private showOcrPopup(): void {
-    if (!this.ocrEnabled) { this.showToast('OCR 已关闭'); return; }
+    if (!this.ocrEnabled) { this.showToast(this.tr($r('app.string.i_ocr_off'))); return; }
     this.ocrPopupVisible = true;
   }
 
@@ -2928,11 +3009,11 @@ struct Index {
   private startTableElapsedTimer(): void {
     this.stopTableElapsedTimer();
     this.tableElapsedSec = 0;
-    this.tableStage = '正在准备模型 · ';
-    this.tableLoadingHint = `${this.tableStage}已用时 0 秒`;
+    this.tableStage = this.tr($r('app.string.i_table_preparing'));
+    this.tableLoadingHint = this.tr($r('app.string.i_table_timer_fmt'), this.tableStage, 0);
     this.tableTimerId = setInterval((): void => {
       this.tableElapsedSec++;
-      this.tableLoadingHint = `${this.tableStage}已用时 ${this.tableElapsedSec} 秒`;
+      this.tableLoadingHint = this.tr($r('app.string.i_table_timer_fmt'), this.tableStage, this.tableElapsedSec);
     }, 1000);
   }
 
@@ -2962,7 +3043,7 @@ struct Index {
       const ocrOk = await this.ocr.initSet(ctx, this.ocrModelId);
       if (seq !== this.tableSeq) return;
       if (!ocrOk) {
-        this.showToast('OCR 引擎初始化失败');
+        this.showToast(this.tr($r('app.string.i_ocr_fail')));
         this.closeTablePopup();
         return;
       }
@@ -2972,25 +3053,25 @@ struct Index {
         this.applyOcrParams();
         try { entry.setOcrEnabled(true); } catch (_) {}
         this.persistSettings();
-        this.showToast('文字识别已自动开启（表格识别需要）');
+        this.showToast(this.tr($r('app.string.i_ocr_auto_on')));
       }
       // SLANet 表格模型（幂等，首次从 rawfile 解包；预览就绪后已后台预载）
       const tableOk = await this.ocr.initTable(ctx);
       if (seq !== this.tableSeq) return;
       if (!tableOk) {
-        this.showToast('表格模型加载失败');
+        this.showToast(this.tr($r('app.string.i_table_fail_model')));
         this.closeTablePopup();
         return;
       }
-      this.tableStage = '正在识别表格 · ';
-      this.tableLoadingHint = `${this.tableStage}已用时 ${this.tableElapsedSec} 秒`;
+      this.tableStage = this.tr($r('app.string.i_table_ing'));
+      this.tableLoadingHint = this.tr($r('app.string.i_table_timer_fmt'), this.tableStage, this.tableElapsedSec);
       const json: string = await entry.recognizeTable(ctx.filesDir,
         (stage: number, path: string): void => { this.onTableEvent(stage, path, seq); });
       if (seq !== this.tableSeq) return;
       this.parseTableJson(json);
     } catch (_) {
       if (seq !== this.tableSeq) return;
-      this.showToast('表格识别失败');
+      this.showToast(this.tr($r('app.string.i_table_fail')));
       this.closeTablePopup();
     } finally {
       // ★ 无条件复位：无论正常完成还是被放弃，识别链结束后都允许再次触发
@@ -3019,8 +3100,8 @@ struct Index {
       this.tablePreviewPath = path;
     } else if (stage === 2) {
       this.tablePreviewPath = path;
-      this.tableStage = '正在识别文字 · ';
-      this.tableLoadingHint = `${this.tableStage}已用时 ${this.tableElapsedSec} 秒`;
+      this.tableStage = this.tr($r('app.string.i_ocr_ing'));
+      this.tableLoadingHint = this.tr($r('app.string.i_table_timer_fmt'), this.tableStage, this.tableElapsedSec);
     }
   }
 
@@ -3034,7 +3115,7 @@ struct Index {
       }
       if (parsed.rows === undefined || parsed.cols === undefined ||
         parsed.cells === undefined) {
-        this.showToast('表格识别失败');
+        this.showToast(this.tr($r('app.string.i_table_fail')));
         this.closeTablePopup();
         return;
       }
@@ -3059,7 +3140,7 @@ struct Index {
       this.tableLoading = false;
       this.stopTableElapsedTimer();
     } catch (_) {
-      this.showToast('表格识别失败');
+      this.showToast(this.tr($r('app.string.i_table_fail')));
       this.closeTablePopup();
     }
   }
@@ -3281,7 +3362,7 @@ struct Index {
     try {
       const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
       const aiId = entry.createYuvReceiver(640, 480);
-      if (!aiId) { this.showToast('创建 YUV 接收器失败'); return; }
+      if (!aiId) { this.showToast(this.tr($r('app.string.i_yuv_fail'))); return; }
       try { entry.setRotation(SENSOR_ROTATION); } catch (_) {}
       entry.attachPreviewSurface(previewDisplayId);
       this.lastAttachedPreviewId = previewDisplayId;
@@ -3304,7 +3385,7 @@ struct Index {
       this.vision.start();
       this.pollPreviewReady();
     } catch (e) {
-      this.showToast(`${this.camLabel()}启动失败`);
+      this.showToast(this.tr($r('app.string.i_cam_start_fail_fmt'), this.camLabelLocal()));
     } finally {
       this.loading = false;
       this.switching = false;
@@ -3328,7 +3409,7 @@ struct Index {
         } catch (e) { }
         if (attempt < 3) await new Promise<void>(r => setTimeout(r, 120));
       }
-      if (!rawBuf || imgW <= 0 || imgH <= 0) { this.showToast('画面尚未就绪'); return; }
+      if (!rawBuf || imgW <= 0 || imgH <= 0) { this.showToast(this.tr($r('app.string.i_not_ready'))); return; }
       const pixelMap = image.createPixelMapSync(rawBuf, {
         size: { width: imgW, height: imgH },
         srcPixelFormat: image.PixelMapFormat.RGBA_8888,
@@ -3342,12 +3423,12 @@ struct Index {
       //   短时临时授权直接入库；语音等无授权路径回退系统保存确认弹窗（免权限）
       const r = await this.media.saveToGallery(abilityCtx, outPath, false);
       if (r.success) {
-        this.showToast('截图已保存');
+        this.showToast(this.tr($r('app.string.i_shot_saved')));
         this.speak('截图已保存');
         try { fs.copyFileSync(outPath, `${abilityCtx.filesDir}/album_thumb.jpg`); } catch (_) {}
         this.refreshAlbumThumb();
       } else if (r.reason !== 'canceled') {
-        this.showToast('截图保存失败，请点击底部"保存图片"后重试');
+        this.showToast(this.tr($r('app.string.i_shot_fail')));
       }
     } catch (e) {} finally {
       if (outPath) { try { fs.unlinkSync(outPath); } catch (_) {} }
@@ -3366,7 +3447,7 @@ struct Index {
         const cams = UsbDeviceScanner.scan();
         if (cams.length === 0) {
           // ★ 照抄 Android strings.xml cameranotworked
-          this.showToast('尚未插入 USB 摄像头');
+          this.showToast(this.tr($r('app.string.i_no_usb')));
           return;
         }
         // 有 UVC 设备 → 弹设备列表（点选后走系统授权弹窗），照抄 Android 设备选择 Dialog
@@ -3386,7 +3467,7 @@ struct Index {
     this.cameraPosition = pos;
     this.switching = true;
     this.loading = true;
-    this.loadingMsg = '正在切换摄像头…';
+    this.loadingMsg = this.tr($r('app.string.i_switching'));
     this.previewReady = false;
     this.vision.stop();
     const rawId = this.rawCtrl.getXComponentSurfaceId();
@@ -3413,7 +3494,7 @@ struct Index {
         this.usbConnected = UsbDeviceScanner.scan().length > 0
           || this.cameraService.getUsbState().getUsbCamera() !== null;
         // ★ 照抄 Android strings.xml openedsuccess
-        if (pos === 2) this.showToast('USB 摄像头连接成功！');
+        if (pos === 2) this.showToast(this.tr($r('app.string.i_usb_ok')));
         this.speak(`已切换到${this.camLabel()}`);
         this.updateZoomMax();
         this.applyZoomToCamera();
@@ -3423,7 +3504,7 @@ struct Index {
         this.persistSettings();
       }
     } catch (e) {
-      this.showToast(`${this.camLabel()}切换失败`);
+      this.showToast(this.tr($r('app.string.i_cam_switch_fail_fmt'), this.camLabelLocal()));
       // ★ 失败回退到上一个正常摄像头：HUD 与设置保持一致，不留黑屏
       this.cameraPosition = prevPos;
       // ★ 先释放切换锁再恢复，否则 restoreCamera 会被 switching 挡住
@@ -3441,7 +3522,7 @@ struct Index {
     if (this.switching) return;
     this.switching = true;
     this.loading = true;
-    this.loadingMsg = '正在恢复摄像头…';
+    this.loadingMsg = this.tr($r('app.string.i_restoring_cam'));
     this.previewReady = false;
     this.vision.stop();
     const rawId = this.rawCtrl.getXComponentSurfaceId();
@@ -3472,7 +3553,7 @@ struct Index {
         this.persistSettings();
       }
     } catch (e) {
-      this.showToast(`${this.camLabel()}恢复失败，请重启应用`);
+      this.showToast(this.tr($r('app.string.i_cam_recover_fail_fmt'), this.camLabelLocal()));
     } finally {
       this.switching = false;
       this.loading = false;
@@ -3490,7 +3571,7 @@ struct Index {
       return;
     }
     // ★ 与自动录像同款信息展示：开始提示 + 录像计时浮窗（isRecording 驱动）
-    this.showToast('开始录像');
+    this.showToast(this.tr($r('app.string.i_rec_start')));
     this.speak('开始录像');
     await this.beginRecording(0);
   }
@@ -3521,7 +3602,7 @@ struct Index {
     // ★ 正在切换/加载时不并发重入；空闲时 USB 拔出才回退后置
     if (this.cameraPosition === 2 && !svcHas && cams.length === 0
       && !this.switching && !this.loading) {
-      this.showToast('USB 摄像头已断开');
+      this.showToast(this.tr($r('app.string.i_usb_gone')));
       this.selectCamera(0);
     }
   }
@@ -3577,11 +3658,11 @@ struct Index {
         noFrameChecks++;
         if (noFrameChecks === 1) {
           this.appendUvcLog('watchdog: 5s 无帧，提示检查接触');
-          this.showToast('USB 摄像头已连接但未收到画面，请检查接触是否良好');
+          this.showToast(this.tr($r('app.string.i_usb_no_frame_hint')));
         } else {
           this.appendUvcLog(`watchdog: ${noFrameChecks * 5}s 无帧，断开并回退原摄像头`);
           this.stopUvcWatchdog();
-          this.showToast('USB 摄像头无画面输出，已切回原摄像头');
+          this.showToast(this.tr($r('app.string.i_usb_no_frame')));
           try { entry.uvcStopStreaming(); } catch (_) {}
           try { entry.uvcDisconnect(); } catch (_) {}
           this.usbPipeHandle = null;
@@ -3594,7 +3675,7 @@ struct Index {
       if (decodeFail >= frames) {
         this.appendUvcLog(`watchdog: ${frames} 帧全部解码失败，断开并回退原摄像头`);
         this.stopUvcWatchdog();
-        this.showToast('USB 摄像头画面解码失败，已切回原摄像头');
+        this.showToast(this.tr($r('app.string.i_usb_decode')));
         try { entry.uvcStopStreaming(); } catch (_) {}
         try { entry.uvcDisconnect(); } catch (_) {}
         this.usbPipeHandle = null;
@@ -3607,7 +3688,7 @@ struct Index {
         if (stallChecks >= 3) {
           stallChecks = 0;
           this.appendUvcLog(`watchdog: 帧停滞在 ${frames}（15s 无新帧），提示检查接触`);
-          this.showToast('USB 摄像头画面已中断，请检查接触');
+          this.showToast(this.tr($r('app.string.i_usb_stall')));
         }
       } else {
         stallChecks = 0;
@@ -3636,10 +3717,10 @@ struct Index {
     if (!dev.hasRight) {
       const granted = await UsbDeviceScanner.requestRight(dev.name);
       this.appendUvcLog(`requestRight: ${granted}`);
-      if (!granted) { this.showToast('USB 摄像头授权失败'); return; }
+      if (!granted) { this.showToast(this.tr($r('app.string.i_usb_auth'))); return; }
     }
     this.loading = true;
-    this.loadingMsg = '正在连接 USB 摄像头…';
+    this.loadingMsg = this.tr($r('app.string.i_usb_connecting'));
     this.previewReady = false;
     this.vision.stop();
     // ★ 带 3s 超时释放：USB 连接路径相机服务卡死时不能无限挂起（连接失败回退也走得到这里）
@@ -3652,7 +3733,7 @@ struct Index {
     const handle = UsbDeviceScanner.openPipe(dev.name);
     if (!handle) {
       this.appendUvcLog('openPipe FAILED (connectDevice/getFileDescriptor 异常或 fd<=0)');
-      this.showToast('USB 摄像头打开失败');
+      this.showToast(this.tr($r('app.string.i_usb_open')));
       // ★ 回退到上一个正常摄像头（selectCamera 同位置会早退，必须走 restoreCamera）
       await this.restoreCamera(this.cameraPosition);
       return;
@@ -3663,12 +3744,12 @@ struct Index {
     // ★ 外部供帧管线（无 ImageReceiver，帧由 native uvc 回调注入）
     if (!entry.setupExternalPipeline(640, 480)) {
       this.appendUvcLog('setupExternalPipeline FAILED');
-      this.showToast('预览管线创建失败');
+      this.showToast(this.tr($r('app.string.i_pipe_fail')));
       await this.restoreCamera(this.cameraPosition);
       return;
     }
     // ★ 变焦气泡旁先占位，取流成功后按实际协商分辨率刷新
-    this.cameraInfo = '连接中…';
+    this.cameraInfo = this.tr($r('app.string.i_connecting'));
     // ★ UVC 相机：外部供帧已正立，关闭前置摄像头遗留的镜像
     try { entry.setMirror(false); } catch (_) {}
     const previewId = this.xcController.getXComponentSurfaceId();
@@ -3681,7 +3762,7 @@ struct Index {
     if (!entry.uvcConnect(handle.fd, dev.vendorId, dev.productId, dev.busNum, dev.devAddress)) {
       const detail = entry.uvcGetLastError();
       this.appendUvcLog(`uvcConnect FAILED: ${detail}`);
-      this.showToast(`连接失败：${detail}`);
+      this.showToast(this.tr($r('app.string.i_conn_fail_fmt'), detail));
       await this.restoreCamera(this.cameraPosition);
       return;
     }
@@ -3694,7 +3775,7 @@ struct Index {
       const detail = entry.uvcGetLastError();
       entry.uvcDisconnect();
       this.appendUvcLog(`uvcStartStreaming FAILED: ${detail}`);
-      this.showToast(`USB 摄像头取流失败：${detail}`);
+      this.showToast(this.tr($r('app.string.i_usb_stream_fail_fmt'), detail));
       await this.restoreCamera(this.cameraPosition);
       return;
     }
@@ -3723,7 +3804,7 @@ struct Index {
     this.updateZoomMax();
     this.persistSettings();
     // ★ 照抄 Android strings.xml openedsuccess
-    this.showToast('摄像头连接成功！');
+    this.showToast(this.tr($r('app.string.i_cam_ok')));
     this.started = true;
     this.vision.start();
     this.pollPreviewReady();
@@ -3933,11 +4014,11 @@ struct Index {
     this.pipEnabled = !this.pipEnabled;
     if (this.pipEnabled) {
       this.setupPip();
-      this.showToast('已开启画中画：退出应用后悬浮识别');
+      this.showToast(this.tr($r('app.string.i_pip_on')));
     } else {
       this.pipReady = false;
       this.pipManager.stop();
-      this.showToast('已关闭画中画后台识别');
+      this.showToast(this.tr($r('app.string.i_pip_off')));
     }
     this.persistSettings();
   }
@@ -3991,7 +4072,7 @@ struct Index {
         if (this.updateSkipTag === info.tag) {
           if (manual) {
             this.updateDialogVisible = false;
-            this.showToast(`新版本 ${info.tag} 已被跳过`);
+            this.showToast(this.tr($r('app.string.i_ver_skipped'), info.tag));
           }
           return;
         }
@@ -4000,14 +4081,14 @@ struct Index {
         this.updateAvailable = false;
         if (manual) {
           this.updateDialogVisible = false;
-          this.showToast('已是最新版本');
+          this.showToast(this.tr($r('app.string.i_latest')));
         }
       }
     }).catch((_e: BusinessError): void => {
       this.updateCheckingNow = false;
       this.updateChecking = false;
       if (manual) {
-        this.updateErrorMsg = '检查更新失败：无法访问 GitHub，请检查网络后重试';
+        this.updateErrorMsg = this.tr($r('app.string.i_check_fail'));
       } else {
         this.updateDialogVisible = false;
       }
@@ -4026,7 +4107,7 @@ struct Index {
     this.updateSnoozeUntil = Date.now() + 3 * 24 * 3600 * 1000;
     SettingsStore.save({ updateSnoozeUntil: this.updateSnoozeUntil });
     this.updateDialogVisible = false;
-    this.showToast('3 天内不再提醒该版本');
+    this.showToast(this.tr($r('app.string.i_skip_hint')));
   }
 
   // ★ 跳过此版本：该 tag 永不弹窗（胶囊仍提示，面板可手动查看）
@@ -4036,7 +4117,7 @@ struct Index {
       SettingsStore.save({ updateSkipTag: this.updateSkipTag });
     }
     this.updateDialogVisible = false;
-    this.showToast('已跳过该版本');
+    this.showToast(this.tr($r('app.string.i_skipped')));
   }
 
   // ★ 立即更新：流式下载（断点续传+5 次重试）→ 系统保存选择器存 hap →
@@ -4045,7 +4126,7 @@ struct Index {
     if (this.updateInfo === null) return;
     const info = this.updateInfo;
     if (info.assetUrl.length === 0) {
-      this.updateErrorMsg = '该版本未提供安装包，请打开发布页下载';
+      this.updateErrorMsg = this.tr($r('app.string.i_no_pkg'));
       return;
     }
     this.updateDownloadCanceled = false;
@@ -4063,15 +4144,15 @@ struct Index {
         if (this.updateDownloadCanceled) return;
         if (ok) {
           this.updateDialogVisible = false;
-          this.showToast(`已保存 ${fileName} 到下载目录，请点击该文件安装`);
+          this.showToast(this.tr($r('app.string.i_saved_fmt'), fileName));
         } else {
-          this.updateErrorMsg = '未选择保存位置；点击"立即更新"可重新保存';
+          this.updateErrorMsg = this.tr($r('app.string.i_no_save'));
         }
       });
     }).catch((e: BusinessError): void => {
       this.updateDownloading = false;
       if (!this.updateDownloadCanceled) {
-        this.updateErrorMsg = `下载失败：${e.message}`;
+        this.updateErrorMsg = this.tr($r('app.string.i_dl_fail_fmt'), e.message);
       }
     });
   }
@@ -4100,7 +4181,7 @@ struct Index {
       const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
       ctx.openLink(url, { appLinkingOnly: false });
     } catch (_) {
-      this.showToast('无法打开浏览器，请手动访问 GitHub 发布页');
+      this.showToast(this.tr($r('app.string.i_browser_fail')));
     }
   }
 
@@ -4115,7 +4196,7 @@ struct Index {
     if (ts <= 0) return '';
     const d = new Date(ts);
     const two = (n: number): string => n < 10 ? '0' + n : `${n}`;
-    return `${d.getMonth() + 1}月${d.getDate()}日 ${two(d.getHours())}:${two(d.getMinutes())}`;
+    return `${this.tr($r('app.string.i_date_fmt'), d.getMonth() + 1, d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
   }
 
   // ═══════════════ 语音命令（唤醒词 + 离线 AI 识别 + 拼音/口音模糊纠错 + 多轮对话）═══════════════
@@ -4153,7 +4234,7 @@ struct Index {
     if (!this.voiceCmdEnabled) {
       const ok = await this.ensureMicPermission();
       if (!ok) {
-        this.showToast('需要麦克风权限才能使用语音命令');
+        this.showToast(this.tr($r('app.string.i_mic_need')));
         this.speak('需要麦克风权限');
         return;
       }
@@ -4168,7 +4249,7 @@ struct Index {
     }
     this.showToast(this.voiceCmdEnabled
       ? `已开启语音命令，说“${this.vcWakeWord}${this.vcWakeWord}”唤醒`
-      : '已关闭语音命令');
+      : this.tr($r('app.string.i_voice_off')));
     this.speak(this.voiceCmdEnabled
       ? '语音命令已开启' : '语音命令已关闭');
     this.persistSettings();
@@ -4182,7 +4263,7 @@ struct Index {
     if (!this.voiceCmdEnabled || this.vcWakeActive) return;
     const ok = await this.ensureMicPermission();
     if (!ok) {
-      this.showToast('需要麦克风权限才能使用语音命令');
+      this.showToast(this.tr($r('app.string.i_mic_need')));
       return;
     }
     this.vcWakeActive = true;
@@ -4471,7 +4552,7 @@ struct Index {
     }
     const ok = await this.ensureMicPermission();
     if (!ok) {
-      this.showVcBubble('需要麦克风权限', 2200);
+      this.showVcBubble(this.tr($r('app.string.i_mic_need_short')), 2200);
       return;
     }
     const cbs: VcSessionCallbacks = {
@@ -4490,13 +4571,13 @@ struct Index {
       }
     };
     this.setVcListening(true);
-    this.showVcBubble('正在聆听…', 0);
+    this.showVcBubble(this.tr($r('app.string.i_listen')), 0);
     const started = await this.vcEngine.startSession(
       VoiceNlu.collectHotwords(this.dynamicVcEntries(), this.vcWakeWord), cbs);
     if (!started) {
       this.setVcListening(false);
       if (!this.vcBubbleVisible) {
-        this.showVcBubble('启动聆听失败，请重试', 2500);
+        this.showVcBubble(this.tr($r('app.string.i_listen_fail')), 2500);
       }
       this.resumeWakeAfterInteraction();
     }
@@ -5255,7 +5336,7 @@ struct Index {
         depthEnabled: this.depthEnabled,
         depthCm: this.depthCm,
         depthHistory: this.depthHistory,
-        modelName: this.modelId,
+        modelName: this.realModelName(),
         confThresh: this.confThresh,
         // ★ 电池电量：置信度旁显示（🔋xx%，充电中 ⚡xx%）
         batterySoc: this.batterySoc,
@@ -5291,7 +5372,10 @@ struct Index {
         // ★ 版本/更新胶囊（电池旁）：v2.1 / ⤓ 新版本，点击弹应用更新面板
         appVersion: this.appVersion,
         updateAvailable: this.updateAvailable,
-        onShowUpdateSheet: (): void => { this.updateSheetVisible = true; }
+        onShowUpdateSheet: (): void => { this.updateSheetVisible = true; },
+        // ★ 语言切换胶囊（徽标旁）：标签显示目标语言（中文界面"EN"，英文界面"中"）
+        langLabel: this.appLangEn ? '中' : 'EN',
+        onLangToggle: (): void => { this.toggleLang(); }
       })
 
       // ★ 人脸详情弹层（点 HUD 人脸行"详细"胶囊 / 点预览识别框弹出）：
@@ -5330,10 +5414,12 @@ struct Index {
               .border({ width: 1.5, color: faceColorOfTid(this.faceDetailTid, 0) })
             }
             Column({ space: 4 }) {
-              Text(this.faceDetailTid > 0 ? `人脸详情 · ${this.faceDetailTid}` : '人脸详情')
+              Text(this.faceDetailTid > 0
+                ? this.tr($r('app.string.i_face_detail_fmt'), this.faceDetailTid)
+                : this.tr($r('app.string.i_face_detail')))
                 .fontSize(12).fontColor('#8E97A3').fontWeight(FontWeight.Bold)
               if (this.detailFace() === null) {
-                Text('人脸已离开画面')
+                Text($r('app.string.i_face_left'))
                   .fontSize(14).fontColor('#8E97A3').fontWeight(FontWeight.Bold)
               } else {
                 Text(this.detailSummary())
@@ -5374,12 +5460,12 @@ struct Index {
 
             // ★ 胶囊按钮：加大加高（高 34、全圆角），复制=人脸主色底
             Row({ space: 10 }) {
-              Button('复制信息')
+              Button($r('app.string.i_copy_info'))
                 .fontSize(13).fontColor('#003B44')
                 .backgroundColor(faceColorOfTid(this.faceDetailTid, 0))
                 .borderRadius(17).height(34).layoutWeight(1)
                 .onClick((): void => { this.copyFaceInfo(); })
-              Button('关闭')
+              Button($r('app.string.c_close'))
                 .fontSize(13).fontColor('#FFFFFF').backgroundColor('rgba(255,255,255,0.14)')
                 .borderRadius(17).height(34).layoutWeight(1)
                 .onClick((): void => { this.closeFaceDetail(); })
@@ -5492,7 +5578,7 @@ struct Index {
               }
               .width(40)
               .height(40)
-              Text('正在聆听…')
+              Text($r('app.string.i_listen'))
                 .fontSize(18)
                 .fontWeight(FontWeight.Bold)
                 .fontColor(Color.White)
@@ -5502,7 +5588,7 @@ struct Index {
             }
             .width('100%')
             // ★ 实时识别文本（大字号青色，看得清"它听到了什么"）
-            Text(this.vcPartial.length > 0 ? this.vcPartial : '请说出你的口令')
+            Text(this.vcPartial.length > 0 ? this.vcPartial : this.tr($r('app.string.i_say_cmd')))
               .fontSize(22)
               .fontWeight(FontWeight.Bold)
               .fontColor(this.vcPartial.length > 0 ? '#00E5FF' : 'rgba(255,255,255,0.45)')
@@ -5521,7 +5607,7 @@ struct Index {
                   .borderRadius(14)
               }, (cmd: string) => cmd)
             }
-            Text('点按任意处取消')
+            Text($r('app.string.i_tap_cancel'))
               .fontSize(12)
               .fontColor('rgba(255,255,255,0.6)')
           }
@@ -5565,7 +5651,7 @@ struct Index {
         ModelSheet({
           models: this.models.getModels(),
           currentModelId: this.modelId,
-          labels: this.modelLabels,
+          labels: this.displayClassNames(),
           checkedLabels: this.alertLabels,
           confThresh: this.confThresh,
           yoloEnabled: this.yoloEnabled,
@@ -5683,10 +5769,11 @@ struct Index {
       if (this.albumPreviewVisible && this.albumPreviewPm) {
         Column() {
           Row() {
-            Text(this.restoring ? 'AI 高清彩色修复中'
-              : (this.faceAnalyzing ? '人脸识别中'
+            Text(this.restoring ? this.tr($r('app.string.i_restore_ing'))
+              : (this.faceAnalyzing ? this.tr($r('app.string.i_face_ing_short'))
                 : (this.pendingRestoreUris.length > 0
-                  ? `已选 ${this.pendingRestoreUris.length} 张照片` : '修复完成')))
+                  ? this.tr($r('app.string.i_picked_fmt'), this.pendingRestoreUris.length)
+                  : this.tr($r('app.string.i_restore_done')))))
               .fontSize(16).fontColor('#FFFFFF').fontWeight(FontWeight.Bold).layoutWeight(1)
             Text('✕').fontSize(18)
               .fontColor(this.restoring ? 'rgba(176,182,192,0.4)' : '#B0B6C0')
@@ -5717,8 +5804,9 @@ struct Index {
               Column({ space: 6 }) {
                 LoadingProgress().width(30).height(30).color('#00E5FF')
                 Text(this.faceAnalyzeTotal > 1
-                  ? `人脸识别 ${Math.max(1, this.faceAnalyzeIdx + 1)}/${this.faceAnalyzeTotal}…`
-                  : '人脸识别中…').fontSize(12).fontColor('#9FE8FF')
+                  ? this.tr($r('app.string.i_album_face_fmt'),
+                    Math.max(1, this.faceAnalyzeIdx + 1), this.faceAnalyzeTotal)
+                  : this.tr($r('app.string.i_face_ing'))).fontSize(12).fontColor('#9FE8FF')
               }
               .width('100%').height('100%')
               .justifyContent(FlexAlign.Center)
@@ -5767,7 +5855,8 @@ struct Index {
                     Text(this.faceGenderAgeText(this.albumFaces[this.albumFaceDetailIdx]))
                       .fontSize(13).fontColor('#FFFFFF').fontWeight(FontWeight.Bold).layoutWeight(1)
                     if (this.albumFaces[this.albumFaceDetailIdx].beauty >= 0) {
-                      Text(`颜值 ${this.albumFaces[this.albumFaceDetailIdx].beauty}`)
+                      Text(this.tr($r('app.string.i_beauty_fmt'),
+                        this.albumFaces[this.albumFaceDetailIdx].beauty))
                         .fontSize(13).fontWeight(FontWeight.Bold)
                         .fontColor(faceColorOfTid(
                           this.albumFaces[this.albumFaceDetailIdx].tid ?? -1,
@@ -5780,7 +5869,7 @@ struct Index {
                     ForEach(this.albumFaces[this.albumFaceDetailIdx].comps, (v: number, ci: number) => {
                       if (v >= 0) {
                         Row({ space: 6 }) {
-                          Text(FACE_COMP_NAMES[ci]).fontSize(10).fontColor('#9FB3C8').width(28)
+                          Text(this.faceCompName(ci)).fontSize(10).fontColor('#9FB3C8').width(28)
                           Progress({ value: v, total: 100, type: ProgressType.Linear })
                             .color(faceColorOfTid(
                               this.albumFaces[this.albumFaceDetailIdx].tid ?? -1,
@@ -5797,7 +5886,7 @@ struct Index {
                       }
                     }, (v: number, ci: number) => `${ci}_${v}`)
                   }
-                  Text('点卡片关闭')
+                  Text($r('app.string.i_tap_close'))
                     .fontSize(9).fontColor('rgba(159,179,200,0.95)')
                 }
                 .width(190)
@@ -5847,7 +5936,8 @@ struct Index {
                     this.showFaceResultAt(this.albumFaceResultIdx - 1);
                   }
                 })
-              Text(`第 ${this.albumFaceResultIdx + 1}/${this.albumFaceResults.length} 张 · 本张 ${this.albumFaces.length} 张人脸`)
+              Text(this.tr($r('app.string.i_album_page_fmt'),
+                this.albumFaceResultIdx + 1, this.albumFaceResults.length, this.albumFaces.length))
                 .fontSize(12).fontColor('#9FE8FF')
                 .layoutWeight(1).textAlign(TextAlign.Center)
                 .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -5888,7 +5978,7 @@ struct Index {
 
           // 按钮区第一行：打开相册 | 人脸识别·颜值打分
           Row({ space: 12 }) {
-            Button('打开相册')
+            Button($r('app.string.i_open_album'))
               .fontSize(14).fontColor('#E6F7FF')
               .backgroundColor('rgba(0,229,255,0.16)')
               .borderRadius(18).height(38).layoutWeight(1)
@@ -5897,7 +5987,9 @@ struct Index {
                 // 直接重开系统选择器（可反复多选换图），不再跳转图库 App
                 this.openAlbumPicker();
               })
-            Button(this.faceAnalyzing ? '识别中…' : '人脸识别·颜值打分')
+            Button(this.faceAnalyzing
+              ? this.tr($r('app.string.i_ing'))
+              : this.tr($r('app.string.i_face_score')))
               .fontSize(13)
               .fontColor(this.restoring || this.faceAnalyzing ? '#80A0AA' : '#E6F7FF')
               .backgroundColor(this.restoring || this.faceAnalyzing
@@ -5910,7 +6002,7 @@ struct Index {
           .margin({ top: 12 })
 
           // 按钮区第二行：AI 高清彩色修复（主功能整行）
-          Button('AI 高清彩色修复')
+          Button($r('app.string.i_ai_restore'))
             .fontSize(14)
             .fontColor(this.restoring || this.pendingRestoreUris.length === 0
               ? '#80A0AA' : '#003B44')
@@ -6035,8 +6127,8 @@ struct Index {
       if (this.geoPopupVisible) {
         Column() {
           Column() {
-            Text('当前位置').fontSize(15).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
-            Text(this.geoPlaceName.length > 0 ? this.geoPlaceName : '暂未获取到位置')
+            Text($r('app.string.i_loc_cur')).fontSize(15).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
+            Text(this.geoPlaceName.length > 0 ? this.geoPlaceName : this.tr($r('app.string.i_loc_none')))
               .fontSize(12).fontColor('#8E97A3').margin({ top: 6 })
               .constraintSize({ maxWidth: '80%' })
             Row({ space: 10 }) {
@@ -6046,22 +6138,23 @@ struct Index {
             .margin({ top: 4 })
 
             Row({ space: 10 }) {
-              Button('复制地址')
+              Button($r('app.string.i_copy_addr'))
                 .fontSize(13).fontColor('#003B44').backgroundColor('#00E5FF')
                 .borderRadius(16).height(32).layoutWeight(1)
                 .onClick((): void => {
-                  this.copyGeoText(this.geoPlaceName, '地址');
+                  this.copyGeoText(this.geoPlaceName, this.tr($r('app.string.i_addr')));
                 })
-              Button('复制坐标')
+              Button($r('app.string.i_copy_coord'))
                 .fontSize(13).fontColor('#FFFFFF').backgroundColor('rgba(255,255,255,0.12)')
                 .borderRadius(16).height(32).layoutWeight(1)
                 .onClick((): void => {
-                  this.copyGeoText(`${this.formatGeoLat()},${this.formatGeoLon()}`, '坐标');
+                  this.copyGeoText(`${this.formatGeoLat()},${this.formatGeoLon()}`,
+                    this.tr($r('app.string.i_coord')));
                 })
             }
             .width('100%').margin({ top: 14 })
 
-            Button('关闭')
+            Button($r('app.string.c_close'))
               .fontSize(13).fontColor('#8E97A3').backgroundColor(Color.Transparent)
               .height(30).margin({ top: 2 })
               .onClick((): void => { this.geoPopupVisible = false; })

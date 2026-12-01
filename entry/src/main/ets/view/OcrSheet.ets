@@ -66,6 +66,20 @@ export struct OcrSheet {
       this.fmtVal(2, this.localVals[2])];
   }
 
+  // ★ 模型集显示名：内置三套映射本地化资源，自定义集沿用扫描名
+  private setName(set: OcrModelSet): ResourceStr {
+    if (set.id === 'paddle') {
+      return $r('app.string.ocr_paddle');
+    }
+    if (set.id === 'paddle5') {
+      return $r('app.string.ocr_ppocr');
+    }
+    if (set.id === 'xiaomi') {
+      return $r('app.string.ocr_xiaomi');
+    }
+    return set.name;
+  }
+
   // ★ 各滑条数值文案（2=文本框扩展一位小数，其余百分比）
   private fmtVal(idx: number, v: number): string {
     if (idx === 2) return v.toFixed(1);
@@ -89,7 +103,7 @@ export struct OcrSheet {
           .margin({ top: 10 })
 
         Row() {
-          Text('文字识别设置').fontSize(17).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
+          Text($r('app.string.os_title')).fontSize(17).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
           Blank()
           Text('✕').fontSize(15).fontColor('#8E97A3')
             .padding({ left: 14, right: 14, top: 6, bottom: 6 })
@@ -99,7 +113,7 @@ export struct OcrSheet {
         .padding({ left: 20, right: 10, top: 12 })
 
         // ★ 确认配置置顶（滚动区外常显）：不用滑到底部就能关弹窗
-        Button('确认配置')
+        Button($r('app.string.c_confirm'))
           .width('92%').height(40)
           .margin({ top: 10 })
           .fontSize(14).fontWeight(FontWeight.Bold)
@@ -117,8 +131,8 @@ export struct OcrSheet {
           Column() {
             // ───── 开关 ─────
             Row({ space: 8 }) {
-              Text('文字识别').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Medium)
-              Text(this.ocrEnabled ? '已开启' : '已关闭').fontSize(11)
+              Text($r('app.string.os_ocr')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Medium)
+              Text(this.ocrEnabled ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
                 .fontColor(this.ocrEnabled ? '#00E5FF' : '#6E7681')
               Blank()
               Toggle({ type: ToggleType.Switch, isOn: this.ocrEnabled })
@@ -133,7 +147,7 @@ export struct OcrSheet {
             // ───── 模型集选择 ─────
             Row({ space: 6 }) {
               Text('⌸').fontSize(13).fontColor('#00E5FF')
-              Text('识别模型').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+              Text($r('app.string.os_model')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
             }
             .width('100%')
             .margin({ top: 18, bottom: 8 })
@@ -143,11 +157,11 @@ export struct OcrSheet {
                 Text(this.ocrModelId === set.id ? '●' : '○')
                   .fontSize(12)
                   .fontColor(this.ocrModelId === set.id ? '#00E5FF' : '#6E7681')
-                Text(set.name).fontSize(13)
+                Text(this.setName(set)).fontSize(13)
                   .fontColor(this.ocrModelId === set.id ? '#EDEFF2' : '#8E97A3')
                   .fontWeight(FontWeight.Medium)
                   .layoutWeight(1)
-                Text(this.ocrModelId === set.id ? '使用中' : '')
+                Text(this.ocrModelId === set.id ? $r('app.string.os_in_use') : '')
                   .fontSize(10).fontColor('#00E5FF')
               }
               .width('100%')
@@ -159,20 +173,20 @@ export struct OcrSheet {
               .onClick(() => this.onSelectSet?.(set.id))
             }, (set: OcrModelSet) => `${set.id}_${this.ocrModelId === set.id ? 1 : 0}`)
 
-            Text('票据场景推荐选 PP-OCRv5 票据高精度；新增自定义模型：把 det/cls/rec 模型和字典 txt 放入 应用文件/ocrmodels/<目录名> 即可自动识别')
+            Text($r('app.string.os_hint'))
               .fontSize(10).fontColor('#8E97A3')
               .width('100%').margin({ top: 8 })
 
             // ───── det 阈值三件套 ─────（idx 对应 localVals 下标，松手提交）
-            this.sliderRow(0, '文字检测阈值', '偏低多检、偏高漏检',
+            this.sliderRow(0, $r('app.string.os_det_th'), $r('app.string.os_det_th_sub'),
               30, 70, 5, '30%', '70%',
               (v: number): void => { this.onDbScoreChange?.(v / 100); })
 
-            this.sliderRow(1, '框置信度阈值', '过滤低质量的候选框',
+            this.sliderRow(1, $r('app.string.os_box_th'), $r('app.string.os_box_th_sub'),
               20, 60, 5, '20%', '60%',
               (v: number): void => { this.onDbBoxChange?.(v / 100); })
 
-            this.sliderRow(2, '文本框扩展', '越大框越宽松、越小框越贴合',
+            this.sliderRow(2, $r('app.string.os_box_exp'), $r('app.string.os_box_exp_sub'),
               12, 22, 1, '1.2', '2.2',
               (v: number): void => { this.onUnclipChange?.(v / 10); })
           }
@@ -196,7 +210,7 @@ export struct OcrSheet {
 
   // ★ 滑条行：数值/文案在体内直读 this.localVals/localLabels（状态直读才随拖动刷新）
   @Builder
-  sliderRow(idx: number, title: string, hint: string,
+  sliderRow(idx: number, title: ResourceStr, hint: ResourceStr,
     min: number, max: number, step: number,
     minLabel: string, maxLabel: string,
     onChange: (v: number) => void) {

@@ -59,13 +59,13 @@ export struct UsbDeviceSheet {
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Row({ space: 6 }) {
           if (d.hasMic) {
-            Text('含麦克风')
+            Text($r('app.string.usb_mic'))
               .fontSize(10).fontColor('#34C759')
               .padding({ left: 6, right: 6, top: 2, bottom: 2 })
               .backgroundColor('rgba(52,199,89,0.12)')
               .borderRadius(4)
           }
-          Text(d.hasRight ? '已授权' : '未授权')
+          Text(d.hasRight ? $r('app.string.usb_authed') : $r('app.string.usb_unauth'))
             .fontSize(10)
             .fontColor(d.hasRight ? '#34C759' : '#FF9500')
             .padding({ left: 6, right: 6, top: 2, bottom: 2 })
@@ -76,7 +76,7 @@ export struct UsbDeviceSheet {
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
 
-      Text('连接')
+       Text($r('app.string.c_connect'))
         .fontSize(13)
         .fontColor('#062A33')
         .fontWeight(FontWeight.Bold)
@@ -102,12 +102,12 @@ export struct UsbDeviceSheet {
         .margin({ top: 10, bottom: 14 })
 
       Row() {
-        Text('USB 摄像头设备')
+        Text($r('app.string.usb_title'))
           .fontSize(16)
           .fontColor('#FFFFFF')
           .fontWeight(FontWeight.Bold)
           .layoutWeight(1)
-        Text('刷新')
+        Text($r('app.string.c_refresh'))
           .fontSize(13)
           .fontColor('#00E5FF')
           .padding({ left: 10, right: 10, top: 6, bottom: 6 })
@@ -121,7 +121,7 @@ export struct UsbDeviceSheet {
         Column({ space: 8 }) {
           Text('🤷')
             .fontSize(30)
-          Text('未检测到 USB 视频设备\n请插入 OTG 摄像头后点右上角"刷新"')
+           Text($r('app.string.usb_empty'))
             .fontSize(13)
             .fontColor('#8E8E93')
             .textAlign(TextAlign.Center)
@@ -144,7 +144,7 @@ export struct UsbDeviceSheet {
         .scrollBar(BarState.Auto)
       }
 
-      Button('关闭')
+      Button($r('app.string.c_close'))
         .width('100%')
         .height(44)
         .fontSize(15)

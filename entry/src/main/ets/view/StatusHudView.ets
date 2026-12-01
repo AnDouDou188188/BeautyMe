@@ -23,7 +23,7 @@
 export struct StatusHudView {
   // ★ 状态下发（@Prop 只读）：摄像头源列表与当前下标/各功能开关/
   //   OCR 进度（已完成 hasText/总数 total）/卡片透明度
-  @Prop cameraSources: string[] = ['USB', '后置', '前置']
+  @Prop cameraSources: string[] = ['USB', 'Back', 'Front']
   @Prop currentSourceIndex: number = 0
   @Prop yoloEnabled: boolean = false
   @Prop ocrEnabled: boolean = false

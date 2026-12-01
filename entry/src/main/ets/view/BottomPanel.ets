@@ -84,7 +84,7 @@ struct AutoRecordToggle {
   @State pressAlpha: number = 1;
 
   build() {
-    Text(this.armed ? '●\n记录' : '○\n记录')
+    Text(this.armed ? $r('app.string.bp_rec_on') : $r('app.string.bp_rec_off'))
       .fontSize(9)
       // ★ 默认态深灰（与识别/水深/运动一致），开启态绿色高亮
       .fontColor(this.armed ? '#00E676' : '#8E8E93')
@@ -168,6 +168,22 @@ export struct BottomPanel {
   onShowGeoPopup?: () => void;
   onVoiceMicTap?: () => void;
 
+  // ★ i18n：把资源取成本地化字符串（拼接/回调参数场景；Text 展示直接用 $r）
+  private tr(res: Resource): string {
+    const ctx = this.getUIContext().getHostContext();
+    if (!ctx) return '';
+    return ctx.resourceManager.getStringSync(res.id);
+  }
+
+  // ★ 旋转方向文案：rotateText 内部值保持中文（Index/语音共用契约），展示时按值映射资源
+  private rotateLabelStr(): string {
+    if (this.rotateText === '水平') return this.tr($r('app.string.o_level'));
+    if (this.rotateText === '垂直') return this.tr($r('app.string.o_vert'));
+    if (this.rotateText === '反转') return this.tr($r('app.string.o_flip'));
+    if (this.rotateText === '反向') return this.tr($r('app.string.o_rev'));
+    return this.rotateText;
+  }
+
   // ★ SideBtn：36×36 侧栏小按钮（图标+文字，深色底白边小方块），
   //   当前布局未使用，保留为扩展入口
   @Builder
@@ -217,7 +233,7 @@ export struct BottomPanel {
             .opacity(this.voiceMicOn ? 1 : 0.75)
             .onClick(() => this.onVoiceMicTap?.())
           if (this.geoName.length > 0) {
-            Text('复制')
+            Text($r('app.string.c_copy'))
               .fontSize(11).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
               .padding({ left: 12, right: 12, top: 4, bottom: 4 })
               .borderRadius(12)
@@ -281,24 +297,24 @@ export struct BottomPanel {
                 this.onSnapshot?.();
               }, 0);
             } else {
-              setTimeout(() => { this.onShowToast?.('授权失败，请重试'); }, 0);
+              setTimeout(() => { this.onShowToast?.(this.tr($r('app.string.bp_auth_fail'))); }, 0);
             }
           })
 
         // ★ "水平"（0°）= ● 选中高亮（同运动开启态）；垂直/反转/反向 = ○ 关闭灰
-        ActionButton({ text: this.rotateText, isToggle: true,
+        ActionButton({ text: this.rotateLabelStr(), isToggle: true,
           isActive: this.rotateText === '水平',
           activeColor: '#00E676', activeBg: 'rgba(0,230,118,0.28)',
           onTap: () => this.onRotate?.() })
         // ★ 短按=开关（Android toggleRecognize），长按=识别设置（showRecognizeSettingsDialog）
-        ActionButton({ text: '识别', isToggle: true, isActive: this.yoloEnabled,
+        ActionButton({ text: this.tr($r('app.string.bp_yolo')), isToggle: true, isActive: this.yoloEnabled,
           onTap: () => this.onYoloToggle?.(), onLongPress: () => this.onYoloLongPress?.() })
         // ★ 短按=开关（Android toggleDepth），长按=水深设置（浑浊度/重量）
-        ActionButton({ text: '水深', isToggle: true, isActive: this.depthEnabled, activeColor: '#00BFFF',
+        ActionButton({ text: this.tr($r('app.string.bp_depth')), isToggle: true, isActive: this.depthEnabled, activeColor: '#00BFFF',
           activeBg: 'rgba(0,191,255,0.28)',
           onTap: () => this.onDepthToggle?.(), onLongPress: () => this.onDepthLongPress?.() })
         // ★ 短按=开关（Android toggleMotion），长按=运动设置（灵敏度）
-        ActionButton({ text: '运动', isToggle: true, isActive: this.motionEnabled,
+        ActionButton({ text: this.tr($r('app.string.bp_motion')), isToggle: true, isActive: this.motionEnabled,
           onTap: () => this.onMotionToggle?.(), onLongPress: () => this.onMotionLongPress?.() })
       }
       .width('100%').justifyContent(FlexAlign.SpaceAround).margin({ bottom: ROW_GAP_BUTTONS })
@@ -315,7 +331,7 @@ export struct BottomPanel {
             } else {
               Column() {
                 Text('⊞').fontSize(10).fontColor('#8E8E93').fontWeight(FontWeight.Bold).lineHeight(11)
-                Text('相册').fontSize(9).fontColor('#8E8E93').fontWeight(FontWeight.Bold).lineHeight(11)
+                Text($r('app.string.bp_gallery')).fontSize(9).fontColor('#8E8E93').fontWeight(FontWeight.Bold).lineHeight(11)
               }
               .justifyContent(FlexAlign.Center)
             }

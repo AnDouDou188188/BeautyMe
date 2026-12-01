@@ -82,14 +82,12 @@ export struct ModelSheet {
 
   // ★ 分区标题行：图标 + 标题 + 右侧补充说明（extra 为空不渲染占位）
   @Builder
-  SectionTitle(icon: string, title: string, extra: string) {
+  SectionTitle(icon: string, title: ResourceStr, extra: ResourceStr) {
     Row({ space: 6 }) {
       Text(icon).fontSize(13).fontColor('#00E5FF')
       Text(title).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
       Blank()
-      if (extra.length > 0) {
-        Text(extra).fontSize(11).fontColor('#8E97A3')
-      }
+      Text(extra).fontSize(11).fontColor('#8E97A3')
     }
     .width('100%')
     .margin({ top: 20, bottom: 10 })
@@ -159,7 +157,7 @@ export struct ModelSheet {
           .margin({ top: 10 })
 
         Row() {
-          Text('识别设置').fontSize(17).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
+          Text($r('app.string.ms_title')).fontSize(17).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
           Blank()
           Text('✕').fontSize(15).fontColor('#8E97A3')
             .padding({ left: 14, right: 14, top: 6, bottom: 6 })
@@ -169,7 +167,7 @@ export struct ModelSheet {
         .padding({ left: 20, right: 10, top: 12 })
 
         // ★ 确认配置置顶（滚动区外常显）：不用滑到底部就能关弹窗
-        Button('确认配置')
+        Button($r('app.string.c_confirm'))
           .width('92%').height(40)
           .margin({ top: 10 })
           .fontSize(14).fontWeight(FontWeight.Bold)
@@ -187,8 +185,8 @@ export struct ModelSheet {
           Column() {
             // ── YOLO 识别总开关行 ──
             Row({ space: 8 }) {
-              Text('YOLO 识别').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Medium)
-              Text(this.yoloEnabled ? '已开启' : '已关闭').fontSize(11)
+              Text($r('app.string.ms_yolo')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Medium)
+              Text(this.yoloEnabled ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
                 .fontColor(this.yoloEnabled ? '#00E5FF' : '#6E7681')
               Blank()
               Toggle({ type: ToggleType.Switch, isOn: this.yoloEnabled })
@@ -203,7 +201,7 @@ export struct ModelSheet {
             // ── 置信度阈值滑条：5%~95% step5，松手才按 0~1 提交父组件 ──
             Row({ space: 6 }) {
               Text('◐').fontSize(13).fontColor('#00E5FF')
-              Text('置信度阈值').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+              Text($r('app.string.ms_conf')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
               Blank()
               Text(`${this.localConfPct.toFixed(0)}%`)
                 .fontSize(13).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
@@ -230,8 +228,8 @@ export struct ModelSheet {
             // ★ 语音播报：点击按钮/设置切换/识别结果语音反馈；静音模式自动禁声
             Row({ space: 8 }) {
               Text('🔊').fontSize(14).fontColor('#00E5FF')
-              Text('语音播报').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
-              Text(this.speechOn ? '已开启' : '已关闭').fontSize(11)
+              Text($r('app.string.ms_speak')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+              Text(this.speechOn ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
                 .fontColor(this.speechOn ? '#00E5FF' : '#6E7681')
               Blank()
               Toggle({ type: ToggleType.Switch, isOn: this.speechOn })
@@ -246,7 +244,7 @@ export struct ModelSheet {
             if (this.speechOn) {
               Row({ space: 6 }) {
                 Text('🔉').fontSize(13).fontColor('#00E5FF')
-                Text('播报音量').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+                Text($r('app.string.ms_vol')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
                 Blank()
                 Text(`${this.localVolume.toFixed(0)}%`)
                   .fontSize(13).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
@@ -272,7 +270,7 @@ export struct ModelSheet {
               }
               .width('100%')
 
-              Text('播报按钮操作与设置变更；手机静音/震动时不播报任何语音')
+              Text($r('app.string.ms_speak_desc'))
                 .fontSize(10).fontColor('#8E97A3')
                 .width('100%').margin({ top: 6 })
 
@@ -280,8 +278,8 @@ export struct ModelSheet {
               //   开启后实时朗读"识别到草鱼3条、鲫鱼1条"
               Row({ space: 8 }) {
                 Text('📢').fontSize(14).fontColor('#00E5FF')
-                Text('识别朗读').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
-                Text(this.detectSpeakOn ? '已开启' : '已关闭').fontSize(11)
+                Text($r('app.string.ms_readaloud')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+                Text(this.detectSpeakOn ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
                   .fontColor(this.detectSpeakOn ? '#00E5FF' : '#6E7681')
                 Blank()
                 Toggle({ type: ToggleType.Switch, isOn: this.detectSpeakOn })
@@ -293,7 +291,7 @@ export struct ModelSheet {
               .width('100%')
               .margin({ top: 14 })
 
-              Text('开启后实时朗读识别结果，如"识别到草鱼3条、鲫鱼1条"')
+              Text($r('app.string.ms_readaloud_desc'))
                 .fontSize(10).fontColor('#8E97A3')
                 .width('100%').margin({ top: 6 })
             }
@@ -301,8 +299,8 @@ export struct ModelSheet {
             // ★ 触发音效：自动录像触发时播放提示音（可自定义 MP3、可试听）
             Row({ space: 8 }) {
               Text('🔔').fontSize(14).fontColor('#00E5FF')
-              Text('触发音效').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
-              Text(this.recordSoundOn ? '已开启' : '已关闭').fontSize(11)
+              Text($r('app.string.ms_sound')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+              Text(this.recordSoundOn ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
                 .fontColor(this.recordSoundOn ? '#00E5FF' : '#6E7681')
               Blank()
               Toggle({ type: ToggleType.Switch, isOn: this.recordSoundOn })
@@ -317,24 +315,24 @@ export struct ModelSheet {
             if (this.recordSoundOn) {
               Row({ space: 8 }) {
                 Text('♪').fontSize(13).fontColor('#00E5FF')
-                Text('当前音效').fontSize(12).fontColor('#B7BDC7')
-                Text(this.recordSoundName.length > 0 ? this.recordSoundName : '默认提示音')
+                Text($r('app.string.ms_cur_sound')).fontSize(12).fontColor('#B7BDC7')
+                Text(this.recordSoundName.length > 0 ? this.recordSoundName : $r('app.string.c_sound_default'))
                   .fontSize(12).fontColor(this.recordSoundName.length > 0 ? '#00E5FF' : '#8E97A3')
                   .constraintSize({ maxWidth: 92 })
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
                   .layoutWeight(1)
                 // ★ 试听：播放当前音效（自定义 MP3 或默认提示音）
-                Button('试听')
+                Button($r('app.string.c_preview'))
                   .fontSize(12).fontColor('#062A33').backgroundColor('#00E5FF')
                   .borderRadius(12).height(28)
                   .onClick((): void => { this.onPreviewSound?.(); })
-                Button('选择 MP3')
+                Button($r('app.string.ms_pick_mp3'))
                   .fontSize(12).fontColor('#D7DAE1').backgroundColor('rgba(255,255,255,0.08)')
                   .borderRadius(12).height(28)
                   .onClick((): void => { this.onPickSound?.(); })
                 if (this.recordSoundName.length > 0) {
-                  Button('恢复默认')
+                  Button($r('app.string.ms_reset'))
                     .fontSize(12).fontColor('#8E97A3').backgroundColor('rgba(255,255,255,0.08)')
                     .borderRadius(12).height(28)
                     .onClick((): void => { this.onResetSound?.(); })
@@ -343,7 +341,7 @@ export struct ModelSheet {
               .width('100%')
               .margin({ top: 12 })
 
-              Text('自动录像触发时播放；试听立即播放当前音效；手机静音时不播放提示音')
+              Text($r('app.string.ms_sound_desc'))
                 .fontSize(10).fontColor('#8E97A3')
                 .width('100%').margin({ top: 6 })
             }
@@ -352,8 +350,8 @@ export struct ModelSheet {
             //   录像/语音播报/自动录像不中断（需系统"自动启动画中画"开关配合）
             Row({ space: 8 }) {
               Text('▤').fontSize(14).fontColor('#00E5FF')
-              Text('画中画后台识别').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
-              Text(this.pipEnabled ? '已开启' : '已关闭').fontSize(11)
+              Text($r('app.string.ms_pip')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+              Text(this.pipEnabled ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
                 .fontColor(this.pipEnabled ? '#00E5FF' : '#6E7681')
               Blank()
               Toggle({ type: ToggleType.Switch, isOn: this.pipEnabled })
@@ -365,7 +363,7 @@ export struct ModelSheet {
             .width('100%')
             .margin({ top: 20 })
 
-            Text('开启后按 Home 键退出，相机预览与识别以画中画悬浮窗继续，录像/播报不中断')
+            Text($r('app.string.ms_pip_desc'))
               .fontSize(10).fontColor('#8E97A3')
               .width('100%').margin({ top: 6 })
 
@@ -373,8 +371,8 @@ export struct ModelSheet {
             //   拼音/四川话口音模糊纠正 → 执行录像/截图/识别/画质/模型/能耗等全部功能
             Row({ space: 8 }) {
               Text('🎤').fontSize(14).fontColor('#00E5FF')
-              Text('语音命令').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
-              Text(this.voiceCmdOn ? '已开启' : '已关闭').fontSize(11)
+              Text($r('app.string.ms_voice')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+              Text(this.voiceCmdOn ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
                 .fontColor(this.voiceCmdOn ? '#00E5FF' : '#6E7681')
               Blank()
               Toggle({ type: ToggleType.Switch, isOn: this.voiceCmdOn })
@@ -386,17 +384,19 @@ export struct ModelSheet {
             .width('100%')
             .margin({ top: 20 })
 
-            Text('开启后持续聆听唤醒词，唤醒只答"在呢"，随后可连续说多个命令批量执行：开始录像、'
-              + '截图、变焦三倍、恢复默认变焦、打开人脸识别、退出软件…识别不准自动模糊纠正'
-              + '并多轮确认（支持四川话口音）')
-              .fontSize(10).fontColor('#8E97A3')
+            Column({ space: 1 }) {
+              Text($r('app.string.ms_voice_desc_1')).fontSize(10).fontColor('#8E97A3')
+              Text($r('app.string.ms_voice_desc_2')).fontSize(10).fontColor('#8E97A3')
+              Text($r('app.string.ms_voice_desc_3')).fontSize(10).fontColor('#8E97A3')
+            }
+              .alignItems(HorizontalAlign.Start)
               .width('100%').margin({ top: 6 })
 
             // ── 唤醒词自定义：2~8 字，默认"钓鱼"，说完自动保存 ──
             if (this.voiceCmdOn) {
               Row({ space: 8 }) {
-                Text('唤醒词').fontSize(13).fontColor('#EDEFF2')
-                TextInput({ text: this.vcWakeWord, placeholder: '钓鱼' })
+                Text($r('app.string.ms_wakeword')).fontSize(13).fontColor('#EDEFF2')
+                TextInput({ text: this.vcWakeWord, placeholder: $r('app.string.ms_wakeword_ph') })
                   .fontSize(13)
                   .fontColor('#00E5FF')
                   .placeholderColor('#6E7681')
@@ -415,7 +415,7 @@ export struct ModelSheet {
                   .onBlur(() => {
                     this.onWakeWordChange?.(this.vcWakeWord);
                   })
-                Text('保存').fontSize(12).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
+                Text($r('app.string.c_save')).fontSize(12).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
                   .padding({ left: 12, right: 12, top: 6, bottom: 6 })
                   .borderRadius(10)
                   .backgroundColor('rgba(0,229,255,0.18)')
@@ -427,13 +427,13 @@ export struct ModelSheet {
               .width('100%')
               .margin({ top: 10 })
 
-              Text('建议 2~4 字、避开聊天常用词；说两遍亦可唤醒（"钓鱼钓鱼"）')
+              Text($r('app.string.ms_wakeword_hint'))
                 .fontSize(10).fontColor('#8E97A3')
                 .width('100%').margin({ top: 6 })
             }
 
             // ── 识别模型横向列表：点卡片切换模型（Index 负责卸载/热加载） ──
-            this.SectionTitle('◆', '识别模型', '点击切换')
+            this.SectionTitle('◆', $r('app.string.ms_model'), $r('app.string.ms_tap_switch'))
 
             Scroll() {
               Row({ space: 10 }) {
@@ -450,19 +450,19 @@ export struct ModelSheet {
             // ── 自动录像类别勾选：勾选后画面出现所选类别即自动录像并保存相册 ──
             Row({ space: 6 }) {
               Text('◉').fontSize(13).fontColor('#00E5FF')
-              Text('自动录像类别').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+              Text($r('app.string.ms_autorec_cat')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
               Blank()
-              Text(this.checkedLabels.length > 0 ? `已选 ${this.checkedLabels.length} 项` : '未选择')
+              Text(this.checkedLabels.length > 0 ? $r('app.string.ms_selected_fmt', this.checkedLabels.length) : $r('app.string.c_not_selected'))
                 .fontSize(11).fontColor('#8E97A3')
             }
             .width('100%')
             .margin({ top: 20, bottom: 10 })
             if (this.labels.length === 0) {
-              Text('当前模型暂无类别信息').fontSize(11).fontColor('#8E97A3')
+              Text($r('app.string.ms_no_cat')).fontSize(11).fontColor('#8E97A3')
                 .width('100%').textAlign(TextAlign.Center).padding(10)
             } else {
               Column({ space: 0 }) {
-                Text('勾选后，画面中出现所选类别将自动录像并保存到相册')
+                Text($r('app.string.ms_autorec_desc'))
                   .fontSize(10).fontColor('#8E97A3').margin({ bottom: 6 })
                 Flex({ wrap: FlexWrap.Wrap }) {
                   ForEach(this.labels, (name: string, idx: number) => {

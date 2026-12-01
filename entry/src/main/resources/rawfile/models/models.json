@@ -7,6 +7,7 @@
       "paramFile": "models/yolo26m_640.param",
       "binFile": "models/yolo26m_640.bin",
       "labelsFile": "models/yolo26m_640.txt",
+      "labelsFileEn": "models/yolo26m_640_en.txt",
       "inputSize": 640,
       "type": "yolo"
     },
@@ -16,6 +17,7 @@
       "paramFile": "models/fishm_640.param",
       "binFile": "models/fishm_640.bin",
       "labelsFile": "models/fishm_640.txt",
+      "labelsFileEn": "models/fishm_640_en.txt",
       "inputSize": 640,
       "type": "yolo"
     }

@@ -89,6 +89,8 @@ export interface AppSettings {
   updateSkipTag: string;
   updateSnoozeUntil: number;
   updateLastCheck: number;
+  // ★ 界面语言（'' = 跟随系统；'zh-Hans' / 'en-Latn-US' = 用户手动切换过的偏好语言）
+  appLang: string;
 }
 
 // ★ preferences 文件名：带版本号——跨大版本结构不兼容时换文件名即可整体重置
@@ -165,7 +167,8 @@ export class SettingsStore {
       updateAutoCheck: true,
       updateSkipTag: '',
       updateSnoozeUntil: 0,
-      updateLastCheck: 0
+      updateLastCheck: 0,
+      appLang: ''
     };
     if (!SettingsStore.pref) return r;
     const p = SettingsStore.pref;
@@ -252,6 +255,7 @@ export class SettingsStore {
     r.updateSkipTag = await p.get('updateSkipTag', '') as string;
     r.updateSnoozeUntil = await p.get('updateSnoozeUntil', 0) as number;
     r.updateLastCheck = await p.get('updateLastCheck', 0) as number;
+    r.appLang = await p.get('appLang', '') as string;
     if (!r.usbEnhanceV3) {
       if (r.usbEnhanceMode >= 2 && r.usbEnhanceMode <= 5) {
         r.usbEnhanceMode = 2;
@@ -328,6 +332,7 @@ export class SettingsStore {
     if (s.updateSkipTag !== undefined) await p.put('updateSkipTag', s.updateSkipTag);
     if (s.updateSnoozeUntil !== undefined) await p.put('updateSnoozeUntil', s.updateSnoozeUntil);
     if (s.updateLastCheck !== undefined) await p.put('updateLastCheck', s.updateLastCheck);
+    if (s.appLang !== undefined) await p.put('appLang', s.appLang);
     if (s.enabledLabels !== undefined) await p.put('enabledLabels', s.enabledLabels.join(','));
     if (s.alertLabels !== undefined) await p.put('alertLabels', s.alertLabels.join(','));
     await p.flush();

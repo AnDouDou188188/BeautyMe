@@ -94,14 +94,12 @@ export struct PictureSheet {
 
   // ★ 分区标题行：图标 + 标题 + 右侧补充说明（extra 为空不渲染占位）
   @Builder
-  SectionTitle(icon: string, title: string, extra: string) {
+  SectionTitle(icon: string, title: ResourceStr, extra: ResourceStr) {
     Row({ space: 6 }) {
       Text(icon).fontSize(13).fontColor('#00E5FF')
       Text(title).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
       Blank()
-      if (extra.length > 0) {
-        Text(extra).fontSize(11).fontColor('#8E97A3')
-      }
+      Text(extra).fontSize(11).fontColor('#8E97A3')
     }
     .width('100%')
     .margin({ top: 20, bottom: 10 })
@@ -109,7 +107,7 @@ export struct PictureSheet {
 
   // ★ USB 增强模式 pill：选中高亮，点击切换（0关/1非AI/2 AI超分）
   @Builder
-  UsbModePill(label: string, mode: number) {
+  UsbModePill(label: ResourceStr, mode: number) {
     Text(label)
       .fontSize(12)
       .fontColor(this.usbEnhanceMode === mode ? '#FFFFFF' : '#B7BDC7')
@@ -144,7 +142,7 @@ export struct PictureSheet {
           .margin({ top: 10 })
 
         Row() {
-          Text('画面设置').fontSize(17).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
+          Text($r('app.string.ps_title')).fontSize(17).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
           Blank()
           Text('✕').fontSize(15).fontColor('#8E97A3')
             .padding({ left: 14, right: 14, top: 6, bottom: 6 })
@@ -159,8 +157,8 @@ export struct PictureSheet {
             // ★ 画面显示：识别框和文字开关（关闭后画面干净不画框/文字）
             Row({ space: 8 }) {
               Text('🎛').fontSize(14).fontColor('#00E5FF')
-              Text('显示识别框和文字').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
-              Text(this.drawBoxesOn ? '已开启' : '已关闭').fontSize(11)
+              Text($r('app.string.ps_boxes')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+              Text(this.drawBoxesOn ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
                 .fontColor(this.drawBoxesOn ? '#00E5FF' : '#6E7681')
               Blank()
               Toggle({ type: ToggleType.Switch, isOn: this.drawBoxesOn })
@@ -172,15 +170,15 @@ export struct PictureSheet {
             .width('100%')
             .margin({ top: 12 })
 
-            Text('关闭后画面不绘制识别框和标签文字，画面更干净；识别、朗读、自动录像不受影响')
+            Text($r('app.string.ps_boxes_desc'))
               .fontSize(10).fontColor('#8E97A3')
               .width('100%').margin({ top: 6 })
 
             // ★ 人脸识别开关：106 关键点连线框 + 性别年龄颜值标注
             Row({ space: 8 }) {
               Text('☺').fontSize(14).fontColor('#00E5FF')
-              Text('人脸识别').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
-              Text(this.faceEnabled ? '已开启' : '已关闭').fontSize(11)
+              Text($r('app.string.ps_face')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+              Text(this.faceEnabled ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
                 .fontColor(this.faceEnabled ? '#00E5FF' : '#6E7681')
               Blank()
               Toggle({ type: ToggleType.Switch, isOn: this.faceEnabled })
@@ -192,36 +190,36 @@ export struct PictureSheet {
             .width('100%')
             .margin({ top: 20 })
 
-            Text('识别画面中的人脸：绘制 106 关键点连线框，标注约年龄、性别与颜值（0~100），HUD 同步显示')
+            Text($r('app.string.ps_face_desc'))
               .fontSize(10).fontColor('#8E97A3')
               .width('100%').margin({ top: 6 })
 
             // ★ 画面增强：USB + 手机前后置全部相机生效（3 模式：关/非AI/AI增强）
-            this.SectionTitle('▣', '画面增强', '全部相机生效')
+            this.SectionTitle('▣', $r('app.string.ps_enhance'), $r('app.string.ps_all_cams'))
 
             Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
-              this.UsbModePill('关闭', 0)
-              this.UsbModePill('非AI增强', 1)
-              this.UsbModePill('AI增强', 2)
+              this.UsbModePill($r('app.string.c_opt_off'), 0)
+              this.UsbModePill($r('app.string.ps_nonai'), 1)
+              this.UsbModePill($r('app.string.ps_ai'), 2)
             }
             .width('100%')
             .margin({ top: 12, bottom: 2 })
 
             if (this.usbEnhanceMode === 0) {
-              Text('关闭所有画面增强处理，保持原始画面')
+              Text($r('app.string.ps_enh_off_desc'))
                 .fontSize(10).fontColor('#8E97A3')
                 .width('100%').margin({ top: 6 })
             } else if (this.usbEnhanceMode === 1) {
-              Text('亮度/锐度/对比度/饱和度调节，不占用 AI 算力')
+              Text($r('app.string.ps_nonai_desc'))
                 .fontSize(10).fontColor('#8E97A3')
                 .width('100%').margin({ top: 6 })
 
               // ★ 恢复默认值（水下场景优化）：一键回到推荐参数（清晰优先，饱和度适度）
               Row({ space: 8 }) {
                 Text('💧').fontSize(13).fontColor('#00E5FF')
-                Text('水下推荐：亮度+15 · 锐度60 · 对比度+20 · 饱和度+10')
+                Text($r('app.string.ps_uw_hint'))
                   .fontSize(10).fontColor('#8E97A3').layoutWeight(1)
-                Text('恢复默认').fontSize(12).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
+                Text($r('app.string.ps_reset')).fontSize(12).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
                   .padding({ left: 12, right: 12, top: 6, bottom: 6 })
                   .backgroundColor('rgba(0,229,255,0.15)')
                   .borderRadius(12)
@@ -240,7 +238,7 @@ export struct PictureSheet {
 
               Row({ space: 6 }) {
                 Text('☀').fontSize(13).fontColor('#00E5FF')
-                Text('画面亮度').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+                Text($r('app.string.ps_brightness')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
                 Blank()
                 Text(this.localUsbBright > 0 ? `+${this.localUsbBright.toFixed(0)}` :
                   `${this.localUsbBright.toFixed(0)}`)
@@ -250,7 +248,7 @@ export struct PictureSheet {
               .margin({ top: 14, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('调暗').fontSize(10).fontColor('#8E97A3')
+                Text($r('app.string.ps_darker')).fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localUsbBright, min: -50, max: 50, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -263,15 +261,15 @@ export struct PictureSheet {
                       this.onUsbBrightnessChange?.(v);
                     }
                   })
-                Text('调亮').fontSize(10).fontColor('#8E97A3')
+                Text($r('app.string.ps_brighter')).fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
 
               Row({ space: 6 }) {
                 Text('🔺').fontSize(13).fontColor('#00E5FF')
-                Text('画面锐度').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+                Text($r('app.string.ps_sharpness')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
                 Blank()
-                Text(this.localUsbSharp > 0 ? `+${this.localUsbSharp.toFixed(0)}` : '关闭')
+                Text(this.localUsbSharp > 0 ? `+${this.localUsbSharp.toFixed(0)}` : $r('app.string.c_opt_off'))
                   .fontSize(13).fontColor(this.localUsbSharp > 0 ? '#00E5FF' : '#6E7681')
                   .fontWeight(FontWeight.Bold)
               }
@@ -279,7 +277,7 @@ export struct PictureSheet {
               .margin({ top: 16, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('柔和').fontSize(10).fontColor('#8E97A3')
+                Text($r('app.string.ps_soft')).fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localUsbSharp, min: 0, max: 100, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -291,16 +289,16 @@ export struct PictureSheet {
                       this.onUsbSharpnessChange?.(v);
                     }
                   })
-                Text('锐利').fontSize(10).fontColor('#8E97A3')
+                Text($r('app.string.ps_sharp_strong')).fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
 
               Row({ space: 6 }) {
                 Text('◐').fontSize(13).fontColor('#00E5FF')
-                Text('画面对比度').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+                Text($r('app.string.ps_contrast')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
                 Blank()
                 Text(this.localUsbContrast > 0 ? `+${this.localUsbContrast.toFixed(0)}` :
-                  (this.localUsbContrast < 0 ? `${this.localUsbContrast.toFixed(0)}` : '关闭'))
+                  (this.localUsbContrast < 0 ? `${this.localUsbContrast.toFixed(0)}` : $r('app.string.c_opt_off')))
                   .fontSize(13).fontColor(this.localUsbContrast !== 0 ? '#00E5FF' : '#6E7681')
                   .fontWeight(FontWeight.Bold)
               }
@@ -308,7 +306,7 @@ export struct PictureSheet {
               .margin({ top: 16, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('低').fontSize(10).fontColor('#8E97A3')
+                Text($r('app.string.ps_low')).fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localUsbContrast, min: -50, max: 50, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -320,16 +318,16 @@ export struct PictureSheet {
                       this.onUsbContrastChange?.(v);
                     }
                   })
-                Text('高').fontSize(10).fontColor('#8E97A3')
+                Text($r('app.string.ps_high')).fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
 
               Row({ space: 6 }) {
                 Text('🎨').fontSize(13).fontColor('#00E5FF')
-                Text('画面饱和度').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+                Text($r('app.string.ps_saturation')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
                 Blank()
                 Text(this.localUsbSaturation > 0 ? `+${this.localUsbSaturation.toFixed(0)}` :
-                  (this.localUsbSaturation < 0 ? `${this.localUsbSaturation.toFixed(0)}` : '关闭'))
+                  (this.localUsbSaturation < 0 ? `${this.localUsbSaturation.toFixed(0)}` : $r('app.string.c_opt_off')))
                   .fontSize(13).fontColor(this.localUsbSaturation !== 0 ? '#00E5FF' : '#6E7681')
                   .fontWeight(FontWeight.Bold)
               }
@@ -337,7 +335,7 @@ export struct PictureSheet {
               .margin({ top: 16, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('素').fontSize(10).fontColor('#8E97A3')
+                Text($r('app.string.ps_plain')).fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localUsbSaturation, min: -50, max: 50, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -349,20 +347,20 @@ export struct PictureSheet {
                       this.onUsbSaturationChange?.(v);
                     }
                   })
-                Text('艳').fontSize(10).fontColor('#8E97A3')
+                Text($r('app.string.ps_vivid')).fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
             } else {
-              Text('AI 增强（修复层异步架构）：四个模块独立调节、互不干扰，全部后台异步合成，画面丝滑不卡顿（USB + 手机前后置均生效）')
+              Text($r('app.string.ps_ai_desc'))
                 .fontSize(10).fontColor('#8E97A3')
                 .width('100%').margin({ top: 6 })
 
               // ── 模块 1：AI 超分细节 ──
               Row({ space: 6 }) {
                 Text('🎛').fontSize(13).fontColor('#00E5FF')
-                Text('AI 超分细节').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+                Text($r('app.string.ps_sr')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
                 Blank()
-                Text(this.localSrStrength > 0 ? `${this.localSrStrength.toFixed(0)}%` : '关闭')
+                Text(this.localSrStrength > 0 ? `${this.localSrStrength.toFixed(0)}%` : $r('app.string.c_opt_off'))
                   .fontSize(13).fontColor(this.localSrStrength > 0 ? '#00E5FF' : '#6E7681')
                   .fontWeight(FontWeight.Bold)
               }
@@ -370,7 +368,7 @@ export struct PictureSheet {
               .margin({ top: 14, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('关闭').fontSize(10).fontColor('#8E97A3')
+                Text($r('app.string.c_opt_off')).fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localSrStrength, min: 0, max: 100, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -382,20 +380,20 @@ export struct PictureSheet {
                       this.onUsbSrStrengthChange?.(v);
                     }
                   })
-                Text('最强').fontSize(10).fontColor('#8E97A3')
+                Text($r('app.string.ps_max')).fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
 
-              Text('QuickSRNet 超分：原始细节零损失，AI 细节按强度 0~220% 增益叠加 + 双重锐化加强档')
+              Text($r('app.string.ps_sr_desc'))
                 .fontSize(10).fontColor('#8E97A3')
                 .width('100%').margin({ top: 6 })
 
               // ── 模块 2：AI 降噪 ──
               Row({ space: 6 }) {
                 Text('🔇').fontSize(13).fontColor('#00E5FF')
-                Text('AI 降噪').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+                Text($r('app.string.ps_denoise')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
                 Blank()
-                Text(this.localAiDenoise > 0 ? `${this.localAiDenoise.toFixed(0)}%` : '关闭')
+                Text(this.localAiDenoise > 0 ? `${this.localAiDenoise.toFixed(0)}%` : $r('app.string.c_opt_off'))
                   .fontSize(13).fontColor(this.localAiDenoise > 0 ? '#00E5FF' : '#6E7681')
                   .fontWeight(FontWeight.Bold)
               }
@@ -403,7 +401,7 @@ export struct PictureSheet {
               .margin({ top: 16, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('关闭').fontSize(10).fontColor('#8E97A3')
+                Text($r('app.string.c_opt_off')).fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localAiDenoise, min: 0, max: 100, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -415,20 +413,20 @@ export struct PictureSheet {
                       this.onAiDenoiseChange?.(v);
                     }
                   })
-                Text('最强').fontSize(10).fontColor('#8E97A3')
+                Text($r('app.string.ps_max')).fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
 
-              Text('以超分输出（无噪）为引导做联合双边滤波：抹平暗光噪点，保留真实边缘纹理')
+              Text($r('app.string.ps_denoise_desc'))
                 .fontSize(10).fontColor('#8E97A3')
                 .width('100%').margin({ top: 6 })
 
               // ── 模块 3：AI 水下去浊 ──
               Row({ space: 6 }) {
                 Text('🌊').fontSize(13).fontColor('#00E5FF')
-                Text('AI 水下去浊').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+                Text($r('app.string.ps_defog')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
                 Blank()
-                Text(this.localAiClarity > 0 ? `${this.localAiClarity.toFixed(0)}%` : '关闭')
+                Text(this.localAiClarity > 0 ? `${this.localAiClarity.toFixed(0)}%` : $r('app.string.c_opt_off'))
                   .fontSize(13).fontColor(this.localAiClarity > 0 ? '#00E5FF' : '#6E7681')
                   .fontWeight(FontWeight.Bold)
               }
@@ -436,7 +434,7 @@ export struct PictureSheet {
               .margin({ top: 16, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('关闭').fontSize(10).fontColor('#8E97A3')
+                Text($r('app.string.c_opt_off')).fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localAiClarity, min: 0, max: 100, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -448,20 +446,20 @@ export struct PictureSheet {
                       this.onAiClarityChange?.(v);
                     }
                   })
-                Text('最强').fontSize(10).fontColor('#8E97A3')
+                Text($r('app.string.ps_max')).fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
 
-              Text('暗通道先验去雾：对抗水下浑浊散射，提升透视感与层次（水质越浑效果越明显）')
+              Text($r('app.string.ps_defog_desc'))
                 .fontSize(10).fontColor('#8E97A3')
                 .width('100%').margin({ top: 6 })
 
               // ── 模块 4：AI 色彩还原 ──
               Row({ space: 6 }) {
                 Text('🎨').fontSize(13).fontColor('#00E5FF')
-                Text('AI 色彩还原').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+                Text($r('app.string.ps_color')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
                 Blank()
-                Text(this.localAiColorRestore > 0 ? `${this.localAiColorRestore.toFixed(0)}%` : '关闭')
+                Text(this.localAiColorRestore > 0 ? `${this.localAiColorRestore.toFixed(0)}%` : $r('app.string.c_opt_off'))
                   .fontSize(13).fontColor(this.localAiColorRestore > 0 ? '#00E5FF' : '#6E7681')
                   .fontWeight(FontWeight.Bold)
               }
@@ -469,7 +467,7 @@ export struct PictureSheet {
               .margin({ top: 16, bottom: 8 })
 
               Row({ space: 10 }) {
-                Text('关闭').fontSize(10).fontColor('#8E97A3')
+                Text($r('app.string.c_opt_off')).fontSize(10).fontColor('#8E97A3')
                 Slider({ value: this.localAiColorRestore, min: 0, max: 100, step: 5 })
                   .layoutWeight(1)
                   .selectedColor('#00E5FF')
@@ -481,11 +479,11 @@ export struct PictureSheet {
                       this.onAiColorRestoreChange?.(v);
                     }
                   })
-                Text('最强').fontSize(10).fontColor('#8E97A3')
+                Text($r('app.string.ps_max')).fontSize(10).fontColor('#8E97A3')
               }
               .width('100%')
 
-              Text('灰世界白平衡：拉回水下偏绿/偏蓝色偏，补偿红通道衰减，色彩自然不艳俗')
+              Text($r('app.string.ps_color_desc'))
                 .fontSize(10).fontColor('#8E97A3')
                 .width('100%').margin({ top: 6 })
             }
@@ -501,7 +499,7 @@ export struct PictureSheet {
         // ★ 底部固定"完成"按钮：提交当前模式全部滑条值并关闭
         Column() {
           Row() {
-            Text('完成')
+            Text($r('app.string.ps_done'))
               .fontSize(15)
               .fontColor('#06131A')
               .fontWeight(FontWeight.Bold)

@@ -53,7 +53,7 @@ export struct UpdateSheet {
           .margin({ top: 10 })
 
         Row() {
-          Text('应用更新').fontSize(17).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
+          Text($r('app.string.us_title')).fontSize(17).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
           Blank()
           Text('✕').fontSize(15).fontColor('#8E97A3')
             .padding({ left: 14, right: 14, top: 6, bottom: 6 })
@@ -65,16 +65,16 @@ export struct UpdateSheet {
         // ── 当前版本 + 检查更新按钮 ──
         Row({ space: 8 }) {
           Text('⬆').fontSize(14).fontColor('#00E5FF')
-          Text('当前版本').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+          Text($r('app.string.us_current')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
           Text(`v${this.appVersion}`).fontSize(13).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
           Blank()
           if (this.checking) {
             Row({ space: 6 }) {
               LoadingProgress().width(16).height(16).color('#00E5FF')
-              Text('检查中…').fontSize(12).fontColor('#9FE8FF')
+              Text($r('app.string.us_checking')).fontSize(12).fontColor('#9FE8FF')
             }
           } else {
-            Button('检查更新')
+            Button($r('app.string.us_check'))
               .fontSize(12).fontColor('#062A33').backgroundColor('#00E5FF')
               .borderRadius(13).height(28)
               .onClick((): void => { this.onCheckNow?.(); })
@@ -94,12 +94,12 @@ export struct UpdateSheet {
           Row({ space: 8 }) {
             Text('⤓').fontSize(14).fontColor('#00E5FF')
             Column({ space: 3 }) {
-              Text('发现新版本').fontSize(13).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+               Text($r('app.string.us_found')).fontSize(13).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
               Text(this.latestTag).fontSize(11).fontColor('#00E5FF')
             }
             .alignItems(HorizontalAlign.Start)
             .layoutWeight(1)
-            Button('查看详情')
+             Button($r('app.string.us_view'))
               .fontSize(12).fontColor('#062A33').backgroundColor('#00E5FF')
               .borderRadius(13).height(28)
               .onClick((): void => { this.onViewUpdate?.(); })
@@ -115,8 +115,8 @@ export struct UpdateSheet {
         // ── 自动检查开关 ──
         Row({ space: 8 }) {
           Text('⟳').fontSize(14).fontColor('#00E5FF')
-          Text('自动检查更新').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
-          Text(this.autoCheck ? '已开启' : '已关闭').fontSize(11)
+           Text($r('app.string.us_auto')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+           Text(this.autoCheck ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
             .fontColor(this.autoCheck ? '#00E5FF' : '#6E7681')
           Blank()
           Toggle({ type: ToggleType.Switch, isOn: this.autoCheck })
@@ -128,12 +128,12 @@ export struct UpdateSheet {
         .width('100%')
         .margin({ top: 20 })
 
-        Text('开启后每小时后台检查一次（24 小时内不重复提醒）；GitHub 无法访问时可打开发布页用浏览器下载')
+        Text($r('app.string.us_auto_desc'))
           .fontSize(10).fontColor('#8E97A3')
           .width('100%').margin({ top: 6 })
 
         // ── 发布页链接（浏览器兜底） ──
-        Text('打开发布页（浏览器）')
+        Text($r('app.string.us_open_browser'))
           .fontSize(12).fontColor('#00E5FF')
           .margin({ top: 14, bottom: 30 })
           .onClick((): void => { this.onOpenReleases?.(); })

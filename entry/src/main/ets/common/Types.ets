@@ -2,9 +2,11 @@
 //   数据流向：native YOLO 输出裸数组 → VisionController 组装成 Det/Merged
 //   → Index.ets/HUD 消费（画框、计数、语音播报、自动录像触发）
 // ★ 单个检测框：坐标为 0~1 归一化值（渲染时乘预览尺寸换算成像素）
+//   name=中文类名（语音播报契约，始终中文）；dname=界面语言显示名（中/英）
 export interface Det {
   label: number;
   name: string;
+  dname: string;
   score: number;
   x: number;
   y: number;
@@ -16,6 +18,7 @@ export interface Det {
 export interface Merged {
   label: number;
   name: string;
+  dname: string;
   count: number;
   avgScore: number;
 }
@@ -25,4 +28,5 @@ export interface CountInfo {
   count: number;
   total: number;
   name: string;
+  dname: string;
 }

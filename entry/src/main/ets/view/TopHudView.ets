@@ -115,6 +115,9 @@ export struct TopHudView {
   @Prop tableBusy: boolean = false;
   // ★ 版本胶囊点击：弹出应用更新面板（检查更新/自动检查/新版本下载）
   onShowUpdateSheet?: () => void;
+  // ★ 语言切换胶囊（HUD 徽标旁）：显示目标语言标签（'EN'/'中'），点击回调 Index 切换中英
+  @Prop langLabel: string = 'EN';
+  onLangToggle?: () => void;
 
   // ★ 透明度滑条本地缓冲：滑条绑本地值切断 @Prop 回写回路（否则拖动会被打断/回跳），
   //   拖动中实时提交父组件（HUD 背景即时变化）
@@ -136,11 +139,11 @@ export struct TopHudView {
   }
 
   // ★ 能耗档位文案：0省电/1标准/2性能/3自定义
-  private powerLabel(): string {
-    if (this.powerMode === 0) return '省电';
-    if (this.powerMode === 2) return '性能';
-    if (this.powerMode === 3) return '自定义';
-    return '标准';
+  private powerLabel(): Resource {
+    if (this.powerMode === 0) return $r('app.string.p_saver');
+    if (this.powerMode === 2) return $r('app.string.p_perf');
+    if (this.powerMode === 3) return $r('app.string.p_custom');
+    return $r('app.string.p_standard');
   }
 
   // ★ 能耗胶囊底色：档位配色（省电绿/标准蓝/性能橙/自定义紫）
@@ -160,7 +163,7 @@ export struct TopHudView {
           Row({ space: 5 }) {
             Row().width(7).height(7).borderRadius(3.5)
               .backgroundColor(this.recBlink ? '#FF3B30' : 'rgba(255,59,48,0.25)')
-            Text(`正在录像 ${this.fmtSec()}`)
+            Text($r('app.string.h_rec_banner', this.fmtSec()))
               .fontSize(11).fontColor('#FF8A80').fontWeight(FontWeight.Bold)
           }
           .padding({ left: 10, right: 10, top: 3, bottom: 3 })
@@ -187,16 +190,19 @@ export struct TopHudView {
           .opacity(this.hudOpacity)
           .onClick(() => { this.collapsed = !this.collapsed; })
 
-          Row().width(6).height(6).borderRadius(3)
-            .backgroundColor(this.yoloEnabled ? '#00E5FF' : '#6E7681')
-            .opacity(this.hudOpacity)
-          Text(this.modelName.length > 0 ? this.modelName : '未加载模型')
-            .fontSize(11).fontColor('#FFFFFF').fontWeight(FontWeight.Bold).maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis }).layoutWeight(1)
-            .opacity(this.hudOpacity)
+          // ★ 语言切换胶囊（HUD 徽标旁）：点击在中/英间切换，全界面即时跟随；
+          //   标签显示目标语言（中文界面显示"EN"，英文界面显示"中"）
+          Text(this.langLabel)
+            .fontSize(9).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
+            .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+            .borderRadius(8)
+            .backgroundColor('rgba(255,255,255,0.18)')
+            .border({ width: 1, color: 'rgba(255,255,255,0.35)' })
+            .onClick(() => { this.onLangToggle?.(); })
+
           // ★ HUD 透明度挪到第一排：带"hud透明"文字，拖动实时生效
           //   "hud透明"字+滑条+% 常显（加深色底保证透明态可读），其余文字随透明度消失
-          Text('hud透明').fontSize(9).fontColor('#FFFFFF')
+          Text($r('app.string.h_hud_alpha')).fontSize(9).fontColor('#FFFFFF')
             .padding({ left: 6, right: 6, top: 2, bottom: 2 })
             .borderRadius(7).backgroundColor('rgba(0,0,0,0.5)')
           Slider({ value: this.localOpacity, min: 0.0, max: 0.95, step: 0.05 })
@@ -213,7 +219,7 @@ export struct TopHudView {
           Text(`${Math.round(this.localOpacity * 100)}%`)
             .fontSize(9).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
             .width(30).textAlign(TextAlign.End)
-          Text(`置信度 ${(this.confThresh * 100).toFixed(0)}%`)
+          Text($r('app.string.h_conf', Math.round(this.confThresh * 100)))
             .fontSize(10).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
             .opacity(this.hudOpacity)
           // ★ 剩余电池电量（置信度旁）：充电中 ⚡；低电量(≤20%)红色提醒
@@ -227,7 +233,7 @@ export struct TopHudView {
           }
           // ★ 版本/更新胶囊（电池旁）：有新版本青色"⤓ 新版本"，否则灰色 v2.1；
           //   点击弹应用更新面板（检查更新/下载安装包）
-          Text(this.updateAvailable ? '⤓ 新版本' : `v${this.appVersion}`)
+          Text(this.updateAvailable ? $r('app.string.h_new_version') : `v${this.appVersion}`)
             .fontSize(9).fontWeight(FontWeight.Bold)
             .fontColor(this.updateAvailable ? '#062A33' : '#B7BDC7')
             .padding({ left: 6, right: 6, top: 2, bottom: 2 })
@@ -243,16 +249,18 @@ export struct TopHudView {
         Row({ space: 8 }) {
           // ★ 每类摄像头独立配色：USB=橙、后置=蓝、前置=紫；
           //   文案明确是哪个摄像头；选中样式对齐"运动"开启态（半透明彩色底+彩边+彩字）
-          this.camPill('USB 摄像头', 2, '#FF9500', 'rgba(255,149,0,0.28)')
-          this.camPill('手机后置', 0, '#0A84FF', 'rgba(10,132,255,0.28)')
-          this.camPill('手机前置', 1, '#AF52DE', 'rgba(175,82,222,0.28)')
+          this.camPill($r('app.string.h_cam_usb'), 2, '#FF9500', 'rgba(255,149,0,0.28)')
+          this.camPill($r('app.string.h_cam_back'), 0, '#0A84FF', 'rgba(10,132,255,0.28)')
+          this.camPill($r('app.string.h_cam_front'), 1, '#AF52DE', 'rgba(175,82,222,0.28)')
         }.justifyContent(FlexAlign.SpaceEvenly).width('100%')
 
         Row({ space: 6 }) {
           // ★ 五徽标统一规格：固定高 28、同圆角/边框、平分整行宽度，仅配色区分；
           //   开关态由背景色表达（绿=开/白=关），不再显示 ✓/✗ 前缀，降低密集感
           Row({ space: 2 }) {
-            Text('YOLO').fontSize(10).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
+            // ★ 徽标显示真实模型名（如 yolo26m/fishm，由文件名去掉分辨率后缀派生）；
+            //   未加载时回退 YOLO
+            Text(this.modelName.length > 0 ? this.modelName : 'YOLO').fontSize(10).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
           }
           .height(28)
           .padding({ left: 2, right: 2 })
@@ -305,7 +313,7 @@ export struct TopHudView {
           //   一眼看出当前画面增强档位，点开弹设置
           Row({ space: 2 }) {
             Text('⚙').fontSize(10).fontColor('#FFFFFF')
-            Text(this.usbEnhanceMode === 2 ? '画面·AI' : (this.usbEnhanceMode === 1 ? '画面·增' : '画面'))
+            Text(this.usbEnhanceMode === 2 ? $r('app.string.h_pic_ai') : (this.usbEnhanceMode === 1 ? $r('app.string.h_pic_enh') : $r('app.string.h_pic')))
               .fontSize(10).fontColor('#FFFFFF').fontWeight(FontWeight.Bold).maxLines(1)
           }
           .height(28)
@@ -329,7 +337,7 @@ export struct TopHudView {
             } else {
               Text('▦').fontSize(10).fontColor('#FFFFFF')
             }
-            Text('表格').fontSize(10).fontColor('#FFFFFF').fontWeight(FontWeight.Bold).maxLines(1)
+            Text($r('app.string.h_table')).fontSize(10).fontColor('#FFFFFF').fontWeight(FontWeight.Bold).maxLines(1)
           }
           .height(28)
           .padding({ left: 2, right: 2 })
@@ -356,7 +364,7 @@ export struct TopHudView {
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
                   .layoutWeight(1)
-                Text('详细')
+                Text($r('app.string.c_detail'))
                   .fontSize(11).fontColor(r.color).fontWeight(FontWeight.Bold)
                   .padding({ left: 12, right: 12, top: 4, bottom: 4 })
                   .borderRadius(12)
@@ -376,14 +384,15 @@ export struct TopHudView {
               Row({ space: 5 }) {
                 Row().width(5).height(5).borderRadius(2.5)
                   .backgroundColor(['#FF3B30', '#34C759', '#0A84FF', '#FF9500'][item.label % 4])
-                Text(item.name).fontSize(11).fontColor('#FFF').fontWeight(FontWeight.Bold).layoutWeight(1)
+                Text(item.dname).fontSize(11).fontColor('#FFF').fontWeight(FontWeight.Bold).layoutWeight(1)
                 Text(`x${item.count}`).fontSize(10).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
                 Text(`${(item.avgScore * 100).toFixed(0)}%`).fontSize(10).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
               }.width('100%')
             },
               // ★ 核心修复：把动态变化的值（count 和 score）拼进 Key 里
               // 这样一旦数字变了，ArkUI 就会认为这是一个“新元素”，强制重绘！
-              (item: Merged, idx: number) => `${idx}_${item.count}_${item.avgScore.toFixed(2)}`)
+              // dname 也入 Key：语言切换（中⇄英）时类名变化强制重绘
+              (item: Merged, idx: number) => `${idx}_${item.count}_${item.avgScore.toFixed(2)}_${item.dname}`)
           }.width('100%')
         }
 
@@ -394,9 +403,9 @@ export struct TopHudView {
           Row({ space: 5 }) {
             Row().width(5).height(5).borderRadius(2.5)
               .backgroundColor(this.motionLevel >= this.motionSens ? '#FF3B30' : '#34C759')
-            Text('运动').fontSize(10).fontColor('#FFF')
+            Text($r('app.string.h_motion')).fontSize(10).fontColor('#FFF')
             // ★ 灵敏度跟在"运动"后面：方便查看当前触发阈值（不用进设置页）
-            Text(`灵敏度 ${Math.round(this.motionSens * 100)}%`)
+            Text($r('app.string.h_sens', Math.round(this.motionSens * 100)))
               .fontSize(9).fontColor('rgba(255,255,255,0.65)')
             Blank()
             Text(`${Math.round(this.motionLevel * 100)}%`)
@@ -419,7 +428,7 @@ export struct TopHudView {
             Row({ space: 5 }) {
               Row().width(5).height(5).borderRadius(2.5)
                 .backgroundColor('#00BFFF')
-              Text('水深').fontSize(10).fontColor('#FFF')
+              Text($r('app.string.h_depth')).fontSize(10).fontColor('#FFF')
               Blank()
               Text(`${this.depthCm.toFixed(0)} cm`)
                 .fontSize(10).fontColor('#FFF').fontWeight(FontWeight.Bold)
@@ -444,7 +453,7 @@ export struct TopHudView {
           Column() {
             Row({ space: 5 }) {
               Row().width(5).height(5).borderRadius(2.5).backgroundColor('#00E5FF')
-              Text('文字识别').fontSize(10).fontColor('#FFF')
+              Text($r('app.string.h_ocr')).fontSize(10).fontColor('#FFF')
               // ★ 当前模型集短名跟在"文字识别"后：一眼看出是哪个模型
               if (this.ocrModelName.length > 0) {
                 Text(this.ocrModelName).fontSize(9).fontColor('rgba(255,255,255,0.6)')
@@ -453,7 +462,7 @@ export struct TopHudView {
               if (this.ocrText.length > 0) {
                 // ★ 识别完成摘要："x行共x字"（行数=非空行，字数=去掉换行符后的字符总数），
                 //   "点击查看"作为尾巴提示可点开全文弹窗
-                Text(`${this.ocrText.split('\n').length}行共${this.ocrText.replace(/\n/g, '').length}字 · 点击查看`)
+                Text($r('app.string.h_ocr_stat', this.ocrText.split('\n').length, this.ocrText.replace(/\n/g, '').length))
                   .fontSize(9).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -462,7 +471,7 @@ export struct TopHudView {
                 // ★ 识别中：旋转进度徽标；识别进度（done/total）只在这里显示，不画在画面上
                 Row({ space: 4 }) {
                   LoadingProgress().width(10).height(10).color('#00E5FF')
-                  Text(this.ocrTotal > 0 ? `识别中 ${this.ocrDone}/${this.ocrTotal}` : '识别中')
+                  Text(this.ocrTotal > 0 ? $r('app.string.h_ocr_ing', this.ocrDone, this.ocrTotal) : $r('app.string.h_ocr_ing_short'))
                     .fontSize(9).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
                 }
                 .padding({ left: 7, right: 7, top: 2, bottom: 2 })
@@ -511,7 +520,7 @@ export struct TopHudView {
   // ★ 摄像头切换胶囊：选中半透明彩色底+彩边+彩字（每类专属配色）；
   //   busy（切换/加载中）或 USB 未连接时半透明禁点，防止状态错乱
   @Builder
-  camPill(text: string, pos: number, activeColor: string, activeBg: string) {
+  camPill(text: ResourceStr, pos: number, activeColor: string, activeBg: string) {
     Row({ space: 4 }) {
       if (this.cameraPosition !== pos) Row().width(5).height(5).borderRadius(2.5).backgroundColor('#8E8E93')
       Text(text).fontSize(11)

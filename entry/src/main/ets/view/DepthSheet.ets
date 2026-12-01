@@ -48,7 +48,7 @@ export struct DepthSheet {
 
   // ★ 浑浊度选项胶囊：选中青底深字、未选中灰底浅字，layoutWeight(1) 三等分整行
   @Builder
-  TurbOption(idx: number, label: string) {
+  TurbOption(idx: number, label: ResourceStr) {
     Text(label)
       .fontSize(13)
       .fontColor(this.depthTurbidity === idx ? '#062A33' : '#EDEFF2')
@@ -78,7 +78,7 @@ export struct DepthSheet {
           .margin({ top: 10 })
 
         Row() {
-          Text('水深设置').fontSize(17).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
+          Text($r('app.string.ds_title')).fontSize(17).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
           Blank()
           Text('✕').fontSize(15).fontColor('#8E97A3')
             .padding({ left: 14, right: 14, top: 6, bottom: 6 })
@@ -88,7 +88,7 @@ export struct DepthSheet {
         .padding({ left: 20, right: 10, top: 12 })
 
         // ★ 确认配置置顶：不用滑到底部就能关弹窗
-        Button('确认配置')
+        Button($r('app.string.c_confirm'))
           .width('92%').height(40)
           .margin({ top: 10 })
           .fontSize(14).fontWeight(FontWeight.Bold)
@@ -104,8 +104,8 @@ export struct DepthSheet {
         // ── 水深检测总开关行 ──
         Column() {
           Row({ space: 8 }) {
-            Text('水深检测').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Medium)
-            Text(this.depthEnabled ? '已开启' : '已关闭').fontSize(11)
+            Text($r('app.string.ds_depth')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Medium)
+            Text(this.depthEnabled ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
               .fontColor(this.depthEnabled ? '#00E5FF' : '#6E7681')
             Blank()
             Toggle({ type: ToggleType.Switch, isOn: this.depthEnabled })
@@ -120,15 +120,15 @@ export struct DepthSheet {
           // ── 浑浊度三选一：点击整颗胶囊切换档位（回调上抛档位下标） ──
           Row({ space: 6 }) {
             Text('≈').fontSize(13).fontColor('#00E5FF')
-            Text('水的浑浊度').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+            Text($r('app.string.ds_turbid')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
           }
           .width('100%')
           .margin({ top: 18 })
 
           Row({ space: 8 }) {
-            this.TurbOption(0, '清澈')
-            this.TurbOption(1, '微浑')
-            this.TurbOption(2, '浑浊')
+            this.TurbOption(0, $r('app.string.ds_clear'))
+            this.TurbOption(1, $r('app.string.ds_slight'))
+            this.TurbOption(2, $r('app.string.ds_murky'))
           }
           .width('100%')
           .margin({ top: 10 })
@@ -136,7 +136,7 @@ export struct DepthSheet {
           // ── 摄像头重量滑条：10~300g step5，松手才提交父组件 ──
           Row({ space: 6 }) {
             Text('⚖').fontSize(13).fontColor('#00E5FF')
-            Text('摄像头重量').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+            Text($r('app.string.ds_weight')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
             Blank()
             Text(`${this.localWeightG.toFixed(0)}g`)
               .fontSize(13).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
@@ -161,7 +161,7 @@ export struct DepthSheet {
           }
           .width('100%')
 
-          Text('按入水→触底过程估算水深：画面呈水体特征（蓝色主导）持续确认后才开始测量，重量与浑浊度决定下沉速度，数据线随深度增长阻力增大而减速，画面静止后锁定深度；离开水面自动复位重新测量')
+          Text($r('app.string.ds_desc'))
             .fontSize(10).fontColor('#8E97A3')
             .width('100%').margin({ top: 8 })
         }

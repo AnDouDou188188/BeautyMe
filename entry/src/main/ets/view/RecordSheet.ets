@@ -59,7 +59,7 @@ export struct RecordSheet {
           .margin({ top: 10 })
 
         Row() {
-          Text('记录设置').fontSize(17).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
+          Text($r('app.string.rs_title')).fontSize(17).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
           Blank()
           Text('✕').fontSize(15).fontColor('#8E97A3')
             .padding({ left: 14, right: 14, top: 6, bottom: 6 })
@@ -69,7 +69,7 @@ export struct RecordSheet {
         .padding({ left: 20, right: 10, top: 12 })
 
         // ★ 确认配置置顶：不用滑到底部就能关弹窗
-        Button('确认配置')
+        Button($r('app.string.c_confirm'))
           .width('92%').height(40)
           .margin({ top: 10 })
           .fontSize(14).fontWeight(FontWeight.Bold)
@@ -85,7 +85,7 @@ export struct RecordSheet {
         // ── 配置内容区：随时保存大按钮 / 自动录像开关行 / 时长滑条 ──
         Column() {
           // ★ 随时保存：未录像=开始录像；录像中=不等时长、立即停止并保存
-          Button(this.isRecording ? '立即保存当前录像' : '开始录像')
+          Button(this.isRecording ? $r('app.string.rs_save_now') : $r('app.string.rs_start'))
             .width('100%').height(44)
             .margin({ top: 14 })
             .fontSize(15).fontWeight(FontWeight.Bold)
@@ -101,8 +101,8 @@ export struct RecordSheet {
             .onClick(() => this.onSaveNow?.())
 
           Row({ space: 8 }) {
-            Text('自动录像').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Medium)
-            Text(this.autoRecordOn ? '已开启' : '已关闭').fontSize(11)
+            Text($r('app.string.rs_auto')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Medium)
+            Text(this.autoRecordOn ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
               .fontColor(this.autoRecordOn ? '#00E5FF' : '#6E7681')
             Blank()
             Toggle({ type: ToggleType.Switch, isOn: this.autoRecordOn })
@@ -116,7 +116,7 @@ export struct RecordSheet {
 
           Row({ space: 6 }) {
             Text('⏱').fontSize(13).fontColor('#00E5FF')
-            Text('录像时长').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+            Text($r('app.string.rs_duration')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
             Blank()
             Text(`${this.localDurationSec.toFixed(0)}秒`)
               .fontSize(13).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
@@ -125,7 +125,7 @@ export struct RecordSheet {
           .margin({ top: 16, bottom: 10 })
 
           Row({ space: 10 }) {
-            Text('5秒').fontSize(10).fontColor('#8E97A3')
+            Text($r('app.string.rs_5s')).fontSize(10).fontColor('#8E97A3')
             Slider({ value: this.localDurationSec, min: 5, max: 30, step: 5 })
               .layoutWeight(1)
               .selectedColor('#00E5FF')
@@ -137,11 +137,11 @@ export struct RecordSheet {
                   this.onDurationChange?.(v);
                 }
               })
-            Text('30秒').fontSize(10).fontColor('#8E97A3')
+            Text($r('app.string.rs_30s')).fontSize(10).fontColor('#8E97A3')
           }
           .width('100%')
 
-          Text('识别到勾选类别或运动超阈值时按设定时长自动录像；录像中可随时点"立即保存"不等时长直接保存')
+          Text($r('app.string.rs_desc'))
             .fontSize(10).fontColor('#8E97A3')
             .width('100%').margin({ top: 8 })
         }

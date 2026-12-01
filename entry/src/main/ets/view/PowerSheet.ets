@@ -93,7 +93,7 @@ export struct PowerSheet {
           .margin({ top: 10 })
 
         Row() {
-          Text('能耗设置').fontSize(17).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
+          Text($r('app.string.pw_title')).fontSize(17).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
           Blank()
           Text('✕').fontSize(15).fontColor('#8E97A3')
             .padding({ left: 14, right: 14, top: 6, bottom: 6 })
@@ -103,7 +103,7 @@ export struct PowerSheet {
         .padding({ left: 20, right: 10, top: 12 })
 
         // ★ 确认配置置顶（滚动区外常显）：不用滑到底部就能关弹窗
-        Button('确认配置')
+        Button($r('app.string.c_confirm'))
           .width('92%').height(40)
           .margin({ top: 10 })
           .fontSize(14).fontWeight(FontWeight.Bold)
@@ -121,32 +121,32 @@ export struct PowerSheet {
           Column() {
             // ───── 四档选择：省电/标准/性能 + 自定义 ─────
             Row({ space: 8 }) {
-              this.modePill('省电', 0, '#34C759', 'rgba(52,199,89,0.22)')
-              this.modePill('标准', 1, '#0A84FF', 'rgba(10,132,255,0.22)')
-              this.modePill('性能', 2, '#FF9500', 'rgba(255,149,0,0.22)')
-              this.modePill('自定义', 3, '#AF52DE', 'rgba(175,82,222,0.22)')
+              this.modePill($r('app.string.p_saver'), 0, '#34C759', 'rgba(52,199,89,0.22)')
+              this.modePill($r('app.string.p_standard'), 1, '#0A84FF', 'rgba(10,132,255,0.22)')
+              this.modePill($r('app.string.p_perf'), 2, '#FF9500', 'rgba(255,149,0,0.22)')
+              this.modePill($r('app.string.p_custom'), 3, '#AF52DE', 'rgba(175,82,222,0.22)')
             }
             .width('100%')
             .margin({ top: 14 })
 
             if (this.powerMode === 3) {
-              Text('自定义档：恢复上次手动微调的参数；拖动滑条会更新自定义档参数')
+              Text($r('app.string.pw_custom_desc'))
                 .fontSize(10).fontColor('#AF52DE').width('100%').margin({ top: 6 })
             }
 
             // ★ 三档参数对照：直观展示各档默认参数（三档各不相同），滑条两端为可调范围
             Column({ space: 0 }) {
-              Text('三档参数对照')
+              Text($r('app.string.pw_compare'))
                 .fontSize(11).fontColor('#8E97A3')
                 .width('100%').margin({ bottom: 6 })
               ForEach(POWER_PRESETS, (p: number[], mode: number) => {
                 Row({ space: 6 }) {
-                  Text(['省电', '标准', '性能'][mode])
+                  Text(this.presetName(mode))
                     .fontSize(11)
                     .fontColor(this.powerMode === mode ? this.presetColor(mode) : '#8E97A3')
                     .fontWeight(FontWeight.Bold)
                     .width(30)
-                  Text(`帧间隔${p[0]}ms · 识别${p[1]}/${p[2]}ms · 文字${(p[3] / 1000).toFixed(0)}s · 水深${p[4]}ms · ${p[5]}线程`)
+                  Text($r('app.string.pw_preset_row', p[0], p[1], p[2], Math.floor(p[3] / 1000), p[4], p[5]))
                     .fontSize(10)
                     .fontColor(this.powerMode === mode ? '#EDEFF2' : '#6E7681')
                     .layoutWeight(1)
@@ -163,20 +163,20 @@ export struct PowerSheet {
             .border({ width: 1, color: 'rgba(255,255,255,0.06)' })
 
             // ───── 节奏参数滑条 ─────（idx 对应 localVals 下标，松手提交）
-            this.sliderRow(0, '◐', '预览帧间隔', 20, 100, 10,
+            this.sliderRow(0, '◐', $r('app.string.pw_preview_gap'), 20, 100, 10,
               (v: number): void => { this.onRenderMsChange?.(v); })
-            this.sliderRow(1, '◎', '识别间隔 · 有目标', 100, 1000, 50,
+            this.sliderRow(1, '◎', $r('app.string.pw_gap_active'), 100, 1000, 50,
               (v: number): void => { this.onYoloMsChange?.(v); })
-            this.sliderRow(2, '○', '识别间隔 · 空闲', 300, 2000, 100,
+            this.sliderRow(2, '○', $r('app.string.pw_gap_idle'), 300, 2000, 100,
               (v: number): void => { this.onYoloIdleMsChange?.(v); })
-            this.sliderRow(3, '⌗', '文字识别间隔', 1000, 10000, 500,
+            this.sliderRow(3, '⌗', $r('app.string.pw_ocr_gap'), 1000, 10000, 500,
               (v: number): void => { this.onOcrMsChange?.(v); })
-            this.sliderRow(4, '≈', '水深采样间隔', 100, 1000, 50,
+            this.sliderRow(4, '≈', $r('app.string.pw_depth_gap'), 100, 1000, 50,
               (v: number): void => { this.onSensorMsChange?.(v); })
-            this.sliderRow(5, '☰', '推理线程数', 2, 8, 2,
+            this.sliderRow(5, '☰', $r('app.string.pw_threads'), 2, 8, 2,
               (v: number): void => { this.onThreadsChange?.(v); })
 
-            Text('间隔越小越流畅也越耗电；省电档适合长时间挂机，性能档适合快速追踪目标')
+            Text($r('app.string.pw_desc'))
               .fontSize(10).fontColor('#8E97A3')
               .width('100%').margin({ top: 10 })
           }
@@ -198,6 +198,12 @@ export struct PowerSheet {
     .width('100%').height('100%')
   }
 
+  // ★ 档位名称资源（省电/标准/性能）：对照表按档位取本地化名称
+  private presetName(mode: number): Resource {
+    if (mode === 0) return $r('app.string.p_saver');
+    if (mode === 1) return $r('app.string.p_standard');
+    return $r('app.string.p_perf');
+  }
   // ★ 档位配色（省电绿/标准蓝/性能橙/自定义紫）：pill 与对照表共用
   private presetColor(mode: number): string {
     if (mode === 0) return '#34C759';
@@ -208,7 +214,7 @@ export struct PowerSheet {
 
   // ★ 模式 pill：选中用各档专属配色高亮，点击选档（自定义档走独立回调恢复上次微调）
   @Builder
-  modePill(text: string, mode: number, activeColor: string, activeBg: string) {
+  modePill(text: ResourceStr, mode: number, activeColor: string, activeBg: string) {
     Text(text)
       .fontSize(13)
       .fontColor(this.powerMode === mode ? activeColor : '#8E97A3')
@@ -231,7 +237,7 @@ export struct PowerSheet {
 
   // ★ 滑条行：数值/文案在体内直读 this.localVals/localLabels（状态直读才随拖动刷新）
   @Builder
-  sliderRow(idx: number, icon: string, title: string,
+  sliderRow(idx: number, icon: string, title: ResourceStr,
     min: number, max: number, step: number,
     onChange: (v: number) => void) {
     Column() {

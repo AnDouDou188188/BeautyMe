@@ -109,7 +109,7 @@ export struct TableResultPopup {
   }
 
   // ★ 复制到系统剪贴板并 toast 反馈（成功文案由调用方传入，失败统一提示）
-  private copyWithToast(text: string, toastOk: string): void {
+  private copyWithToast(text: string, toastOk: ResourceStr): void {
     try {
       const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, text);
       pasteboard.getSystemPasteboard().setData(data)
@@ -117,7 +117,7 @@ export struct TableResultPopup {
           try { promptAction.showToast({ message: toastOk, duration: 1500 }); } catch (_) {}
         })
         .catch((): void => {
-          try { promptAction.showToast({ message: '复制失败', duration: 1500 }); } catch (_) {}
+          try { promptAction.showToast({ message: $r('app.string.c_copy_fail'), duration: 1500 }); } catch (_) {}
         });
     } catch (_) {
       try { promptAction.showToast({ message: '复制失败', duration: 1500 }); } catch (_) {}
@@ -129,12 +129,12 @@ export struct TableResultPopup {
       // ── 标题行：状态圆点 + 标题 + loading 转圈/规模·耗时徽标 + 关闭 ✕ ──
       Row({ space: 8 }) {
         Row().width(6).height(6).borderRadius(3).backgroundColor('#FF9500')
-        Text('表格识别结果')
+        Text($r('app.string.trp_title'))
           .fontSize(16).fontColor('#FFFFFF').fontWeight(FontWeight.Bold).layoutWeight(1)
         if (this.loading) {
           Row({ space: 5 }) {
             LoadingProgress().width(12).height(12).color('#FFD60A')
-            Text('识别中…')
+            Text($r('app.string.trp_ing'))
               .fontSize(10).fontColor('#FFD60A')
           }
           .padding({ left: 8, right: 8, top: 3, bottom: 3 })
@@ -142,7 +142,7 @@ export struct TableResultPopup {
           .backgroundColor('rgba(255,214,10,0.12)')
           .border({ width: 1, color: 'rgba(255,214,10,0.35)' })
         } else {
-          Text(`${this.rows} 行 × ${this.cols} 列 · ${this.elapsedMs} ms`)
+          Text($r('app.string.trp_size', this.rows, this.cols, this.elapsedMs))
             .fontSize(10).fontColor('#FFD60A')
             .padding({ left: 8, right: 8, top: 3, bottom: 3 })
             .borderRadius(9)
@@ -169,7 +169,7 @@ export struct TableResultPopup {
               .backgroundColor('#000000')
           }
           LoadingProgress().width(46).height(46).color('#FFD60A')
-          Text('正在识别表格结构')
+          Text($r('app.string.trp_struct'))
             .fontSize(15).fontColor('#3E3A33').fontWeight(FontWeight.Bold)
           Text(this.loadingHint)
             .fontSize(11).fontColor('#6B6355')
@@ -259,7 +259,7 @@ export struct TableResultPopup {
 
       // ── 底部操作行：loading 态只留"关闭"；结果态为 复制文本(TSV)/复制HTML/关闭 ──
       if (this.loading) {
-        Button('关闭')
+        Button($r('app.string.c_close'))
           .fontSize(12).fontColor('#D7DAE1')
           .padding({ left: 4, right: 4 })
           .backgroundColor('rgba(255,255,255,0.08)')
@@ -269,23 +269,23 @@ export struct TableResultPopup {
           .onClick(() => this.onClose?.())
       } else {
         Row({ space: 8 }) {
-          Button('复制文本')
+          Button($r('app.string.trp_copy_text'))
             .fontSize(12).fontColor('#003B44')
             .padding({ left: 4, right: 4 })
             .backgroundColor('#FFD60A')
             .borderRadius(18)
             .height(34)
             .layoutWeight(1)
-            .onClick(() => this.copyWithToast(this.buildTsv(), '已复制表格文本（可粘贴 Excel）'))
-          Button('复制HTML')
+            .onClick(() => this.copyWithToast(this.buildTsv(), $r('app.string.trp_copied_text')))
+          Button($r('app.string.trp_copy_html'))
             .fontSize(12).fontColor('#003B44')
             .padding({ left: 4, right: 4 })
             .backgroundColor('#00E5FF')
             .borderRadius(18)
             .height(34)
             .layoutWeight(1)
-            .onClick(() => this.copyWithToast(this.html, '已复制表格 HTML'))
-          Button('关闭')
+            .onClick(() => this.copyWithToast(this.html, $r('app.string.trp_copied_html')))
+          Button($r('app.string.c_close'))
             .fontSize(12).fontColor('#D7DAE1')
             .padding({ left: 4, right: 4 })
             .backgroundColor('rgba(255,255,255,0.08)')

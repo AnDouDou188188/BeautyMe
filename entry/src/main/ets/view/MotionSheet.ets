@@ -55,7 +55,7 @@ export struct MotionSheet {
           .margin({ top: 10 })
 
         Row() {
-          Text('运动设置').fontSize(17).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
+          Text($r('app.string.mo_title')).fontSize(17).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
           Blank()
           Text('✕').fontSize(15).fontColor('#8E97A3')
             .padding({ left: 14, right: 14, top: 6, bottom: 6 })
@@ -65,7 +65,7 @@ export struct MotionSheet {
         .padding({ left: 20, right: 10, top: 12 })
 
         // ★ 确认配置置顶：不用滑到底部就能关弹窗
-        Button('确认配置')
+        Button($r('app.string.c_confirm'))
           .width('92%').height(40)
           .margin({ top: 10 })
           .fontSize(14).fontWeight(FontWeight.Bold)
@@ -81,8 +81,8 @@ export struct MotionSheet {
         // ── 运动检测总开关行 ──
         Column() {
           Row({ space: 8 }) {
-            Text('运动检测').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Medium)
-            Text(this.motionEnabled ? '已开启' : '已关闭').fontSize(11)
+            Text($r('app.string.mo_motion')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Medium)
+            Text(this.motionEnabled ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
               .fontColor(this.motionEnabled ? '#00E5FF' : '#6E7681')
             Blank()
             Toggle({ type: ToggleType.Switch, isOn: this.motionEnabled })
@@ -97,7 +97,7 @@ export struct MotionSheet {
           // ── 触发灵敏度滑条：5%~95% step5，松手才按 0~1 提交父组件 ──
           Row({ space: 6 }) {
             Text('◐').fontSize(13).fontColor('#00E5FF')
-            Text('触发灵敏度').fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
+            Text($r('app.string.mo_sens')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
             Blank()
             Text(`${this.localSensPct.toFixed(0)}%`)
               .fontSize(13).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
@@ -123,7 +123,7 @@ export struct MotionSheet {
           }
           .width('100%')
 
-          Text('画面运动幅度达到灵敏度阈值时，HUD 标红并触发自动录像')
+          Text($r('app.string.mo_desc'))
             .fontSize(10).fontColor('#8E97A3')
             .width('100%').margin({ top: 8 })
         }

@@ -1,6 +1,10 @@
 # HmFish — 鸿蒙智能探鱼相机 / Smart Fishing Camera for HarmonyOS
 
-![Version](https://img.shields.io/badge/version-2.2-blue) ![Platform](https://img.shields.io/badge/platform-HarmonyOS%20NEXT-green) ![Offline](https://img.shields.io/badge/inference-100%25%20on--device-orange)
+![Version](https://img.shields.io/badge/version-2.3-blue) ![Platform](https://img.shields.io/badge/platform-HarmonyOS%20NEXT-green) ![Offline](https://img.shields.io/badge/inference-100%25%20on--device-orange)
+
+> **v2.3 全面中英双语 / Full bilingual UI (Chinese ⇄ English)**：全界面 i18n —— 三份资源目录（base / zh_CN / en_US）覆盖全部文本（HUD、底部面板、九个设置 Sheet、结果弹窗、更新面板、位置弹窗、人脸详情卡、AI 修复/人脸分析面板与所有 toast），HUD 徽标行新增语言胶囊一键中英切换（`i18n.System.setAppPreferredLanguage` 即时生效并持久化，重启自动恢复）· YOLO 类别名双语（每个模型配中英两份 labels，HUD 徽标与预览画框标签随界面语言切换：`yolo26m` 80 类 / `fishm` 21 种淡水鱼；TTS 播报保持中文）· USB/相机连接、表格识别计时、相册 AI 修复全流程文案、自动录像理由等动态文案全部本地化 · 语音层（TTS 播报、语音命令、唤醒词）为中文引擎，保持中文不翻译。
+>
+> **v2.3 full bilingual UI (Chinese ⇄ English)**: complete i18n — three resource directories (base / zh_CN / en_US) cover every string (HUD, bottom panel, all nine settings sheets, result popups, update panel, geo popup, face detail card, the album AI-restore / face-analysis panels and every toast), and a new language pill in the HUD row toggles Chinese ⇄ English instantly (`i18n.System.setAppPreferredLanguage`, persisted and restored on restart) · bilingual YOLO class names (each model ships Chinese + English label files; HUD badges and on-frame box labels follow the UI language for `yolo26m`'s 80 classes and `fishm`'s 21 freshwater species, while TTS stays Chinese) · dynamic strings localized throughout: USB/camera connection, table-recognition timer, the album AI-restore flow, and auto-record reasons · the voice layer (TTS broadcast, voice commands, wake word) is a Chinese engine and intentionally stays Chinese.
 
 > **v2.2 画中画后台识别 + 应用内自动更新 + 语音命令 / PiP background, in-app updates & voice commands**：微信式画中画悬浮窗（按 Home 退出后相机预览 + YOLO 识别在小窗继续，录像/语音播报/自动录像不中断；小窗 HUD 芯片显示 REC 计时与识别计数，播放/暂停按钮控制推理；识别设置内一键开关，3s 看门狗兜底回退省电路径）· 应用内 GitHub 自动更新（每小时后台检查 + 24h 节流；发现新版本弹窗提示，支持稍后提醒 3 天/跳过此版本；流式下载断点续传 + 5 次自动重试，下载完成存到下载目录一键安装；GitHub 不可达时可打开发布页浏览器下载；HUD 电池旁版本胶囊 `v2.2` / `⤓ 新版本` 点击打开更新面板）· 离线语音命令（端侧识别 + 热词注入 + 拼音级模糊纠错 NLU + 多轮对话澄清/确认，语音控制全部功能："开始录像""截图""打开人脸识别""变焦两倍""省电模式"等，识别设置内开关，悬浮麦克风入口）
 >
@@ -97,9 +101,9 @@ HmFish is a smart fishing-camera app for HarmonyOS NEXT. It unifies USB underwat
 
 ### 应用内自动更新 / In-App Auto-Update
 
-**中文** 应用每小时后台检查一次 GitHub Releases（24 小时内不重复，可在更新面板关闭自动检查）。发现新版本时弹出更新提示（版本号、更新说明、安装包大小），支持"立即更新 / 稍后提醒（3 天）/ 跳过此版本"。下载采用 HTTP 流式 + Range 断点续传，网络中断自动重试最多 5 次（3s/10s/30s/60s 退避）；下载完成后经系统保存选择器存入"下载"目录，点击 hap 文件即可安装（普通应用无静默安装权限）。GitHub 无法访问（国内网络常见）时可一键打开发布页用浏览器下载。入口：HUD 第一行电池旁的版本胶囊（`v2.2` 灰色 / `⤓ 新版本` 青色）。
+**中文** 应用每小时后台检查一次 GitHub Releases（24 小时内不重复，可在更新面板关闭自动检查）。发现新版本时弹出更新提示（版本号、更新说明、安装包大小），支持"立即更新 / 稍后提醒（3 天）/ 跳过此版本"。下载采用 HTTP 流式 + Range 断点续传，网络中断自动重试最多 5 次（3s/10s/30s/60s 退避）；下载完成后经系统保存选择器存入"下载"目录，点击 hap 文件即可安装（普通应用无静默安装权限）。GitHub 无法访问（国内网络常见）时可一键打开发布页用浏览器下载。入口：HUD 第一行电池旁的版本胶囊（`v2.3` 灰色 / `⤓ 新版本` 青色）。
 
-**English** The app checks GitHub Releases hourly in the background (throttled to once per 24 hours; auto-check can be disabled in the update panel). When a newer version is found, an update dialog pops up (version, release notes, package size) with "Update now / Remind me later (3 days) / Skip this version". Downloads are streamed with HTTP Range resume and up to 5 automatic retries (3s/10s/30s/60s backoff); the finished hap is saved to the Downloads folder via the system save picker — tap it to install (ordinary apps cannot install silently). When GitHub is unreachable (common on mainland networks), one tap opens the releases page in a browser. Entry point: the version pill next to the battery in the first HUD row (`v2.2` gray / `⤓ new version` cyan).
+**English** The app checks GitHub Releases hourly in the background (throttled to once per 24 hours; auto-check can be disabled in the update panel). When a newer version is found, an update dialog pops up (version, release notes, package size) with "Update now / Remind me later (3 days) / Skip this version". Downloads are streamed with HTTP Range resume and up to 5 automatic retries (3s/10s/30s/60s backoff); the finished hap is saved to the Downloads folder via the system save picker — tap it to install (ordinary apps cannot install silently). When GitHub is unreachable (common on mainland networks), one tap opens the releases page in a browser. Entry point: the version pill next to the battery in the first HUD row (`v2.3` gray / `⤓ new version` cyan).
 
 ### 语音命令 / Voice Commands
 

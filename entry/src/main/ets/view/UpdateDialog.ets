@@ -37,17 +37,17 @@ export struct UpdateDialog {
     Column() {
       Column({ space: 10 }) {
         // ── 标题：按状态切换 ──
-        Text(this.checking ? '正在检查更新'
-          : (this.downloading ? '正在下载新版本'
-            : (this.errorMsg.length > 0 ? '更新失败'
-              : `发现新版本 ${this.tag}`)))
+        Text(this.checking ? $r('app.string.ud_checking')
+          : (this.downloading ? $r('app.string.ud_downloading')
+            : (this.errorMsg.length > 0 ? $r('app.string.ud_failed')
+              : $r('app.string.ud_found_fmt', this.tag))))
           .fontSize(16).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
 
         // ── ① 检查中 ──
         if (this.checking) {
           Row({ space: 8 }) {
             LoadingProgress().width(22).height(22).color('#00E5FF')
-            Text('正在连接 GitHub 检查新版本…')
+            Text($r('app.string.ud_connecting'))
               .fontSize(12).fontColor('#9FE8FF')
           }.margin({ top: 4, bottom: 4 })
         }
@@ -59,7 +59,7 @@ export struct UpdateDialog {
               .fontSize(13).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
           }
           if (this.sizeText.length > 0) {
-            Text(`安装包大小 ${this.sizeText}`)
+            Text($r('app.string.ud_size', this.sizeText))
               .fontSize(11).fontColor('#8E97A3')
           }
           if (this.notes.length > 0) {
@@ -73,7 +73,7 @@ export struct UpdateDialog {
             .width('100%')
             .margin({ top: 2 })
           } else {
-            Text('更新说明详见发布页')
+            Text($r('app.string.ud_notes'))
               .fontSize(11).fontColor('#8E97A3')
           }
         }
@@ -92,7 +92,7 @@ export struct UpdateDialog {
           .width('100%')
           .margin({ top: 4 })
 
-          Text('下载中断会自动断点续传，最多自动重试 5 次')
+          Text($r('app.string.ud_resume'))
             .fontSize(10).fontColor('#8E97A3')
             .margin({ top: 2 })
         }
@@ -107,55 +107,55 @@ export struct UpdateDialog {
 
         // ── 按钮区：按状态切换 ──
         if (this.downloading) {
-          Button('取消下载')
+          Button($r('app.string.ud_cancel_dl'))
             .fontSize(13).fontColor('#FFFFFF').backgroundColor('rgba(255,255,255,0.12)')
             .borderRadius(17).height(34).width('100%')
             .margin({ top: 6 })
             .onClick((): void => { this.onCancelDownload?.(); })
         } else if (this.checking) {
-          Button('取消')
+          Button($r('app.string.c_cancel'))
             .fontSize(13).fontColor('#8E97A3').backgroundColor(Color.Transparent)
             .borderRadius(17).height(34).width('100%')
             .margin({ top: 6 })
             .onClick((): void => { this.onClose?.(); })
         } else if (this.errorMsg.length > 0) {
           Row({ space: 10 }) {
-            Button('重试')
+            Button($r('app.string.c_retry'))
               .fontSize(13).fontColor('#062A33').backgroundColor('#00E5FF')
               .borderRadius(17).height(34).layoutWeight(1)
               .onClick((): void => { this.onRetry?.(); })
-            Button('打开发布页')
+            Button($r('app.string.ud_open_page'))
               .fontSize(13).fontColor('#E6F7FF').backgroundColor('rgba(255,255,255,0.10)')
               .borderRadius(17).height(34).layoutWeight(1)
               .onClick((): void => { this.onOpenReleases?.(); })
           }
           .width('100%')
           .margin({ top: 10 })
-          Button('关闭')
+          Button($r('app.string.c_close'))
             .fontSize(13).fontColor('#8E97A3').backgroundColor(Color.Transparent)
             .borderRadius(17).height(32).width('100%')
             .margin({ top: 2 })
             .onClick((): void => { this.onClose?.(); })
         } else {
-          Button('立即更新')
+          Button($r('app.string.ud_update_now'))
             .fontSize(14).fontWeight(FontWeight.Bold)
             .fontColor('#062A33').backgroundColor('#00E5FF')
             .borderRadius(18).height(38).width('100%')
             .margin({ top: 8 })
             .onClick((): void => { this.onUpdateNow?.(); })
           Row({ space: 10 }) {
-            Button('稍后提醒')
+            Button($r('app.string.ud_later'))
               .fontSize(13).fontColor('#E6F7FF').backgroundColor('rgba(255,255,255,0.10)')
               .borderRadius(17).height(34).layoutWeight(1)
               .onClick((): void => { this.onSnooze?.(); })
-            Button('跳过此版本')
+            Button($r('app.string.ud_skip'))
               .fontSize(13).fontColor('#8E97A3').backgroundColor('rgba(255,255,255,0.10)')
               .borderRadius(17).height(34).layoutWeight(1)
               .onClick((): void => { this.onSkip?.(); })
           }
           .width('100%')
           .margin({ top: 10 })
-          Text('打开发布页（浏览器下载）')
+          Text($r('app.string.ud_open_dl'))
             .fontSize(11).fontColor('#00E5FF')
             .margin({ top: 10 })
             .onClick((): void => { this.onOpenReleases?.(); })

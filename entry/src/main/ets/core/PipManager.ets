@@ -53,7 +53,7 @@ struct PipHudPanel {
         Text(`REC ${pipFmtSec(this.data.recSec)}`)
           .fontSize(10).fontColor('#FF8A80').fontWeight(FontWeight.Bold)
       }
-      Text(`鱼 ${this.data.detCount}`)
+      Text($r('app.string.pip_fish', this.data.detCount))
         .fontSize(10).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
     }
     .padding({ left: 9, right: 9, top: 4, bottom: 4 })

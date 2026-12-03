@@ -23,7 +23,6 @@ export interface AppSettings {
   modelId: string;
   // ★ 所有设置立即持久化：功能开关与旋转状态也纳入（此前重启即丢）
   yoloEnabled: boolean;
-  ocrEnabled: boolean;
   motionEnabled: boolean;
   depthEnabled: boolean;
   rotateAngle: number;
@@ -40,17 +39,7 @@ export interface AppSettings {
   powerThreads: number;
   // ★ 自定义档参数（最近一次手动微调的六项值）：点"自定义"按钮恢复这套参数
   powerCustom: number[];
-  // ★ OCR 模型集 + det 阈值三件套（长按 OCR 弹窗设置）
-  ocrModelId: string;
-  ocrDbScore: number;
-  ocrDbBox: number;
-  ocrUnclip: number;
-  ocrThreads: number;
-  // ★ 语音播报（识别设置弹窗开关+音量）+ 自动录像触发音效（开关+自定义 MP3）
-  speechOn: boolean;
-  speechVolume: number;
-  // ★ YOLO 识别结果朗读（识别设置内独立开关，默认关闭）
-  detectSpeak: boolean;
+  // ★ 自动录像触发音效（开关+自定义 MP3）
   recordSoundOn: boolean;
   recordSoundName: string;
   recordSoundPath: string;
@@ -70,8 +59,6 @@ export interface AppSettings {
   aiDenoise: number;
   aiClarity: number;
   aiColorRestore: number;
-  // ★ 人脸识别开关（SCRFD 检测 + 106 关键点连线框 + 性别年龄颜值标注 + HUD）
-  faceEnabled: boolean;
   // ★ mode 枚举 v3 迁移标记：v1/v2 的 2/3/4/5（旧多模型）→ v3 的 2（AI超分）
   usbEnhanceV2: boolean;
   usbEnhanceV3: boolean;
@@ -80,10 +67,6 @@ export interface AppSettings {
   usbParamModeMigrated: boolean;
   // ★ 画中画（后台悬浮小窗）开关：退后台时用 PiP 小窗继续看画面（默认开）
   pipEnabled: boolean;
-  // ★ 语音命令开关：说唤醒词唤醒后下指令，AI 模糊识别纠正后执行（默认关）
-  voiceCmdEnabled: boolean;
-  // ★ 语音唤醒词（默认"钓鱼"，可自定义 2~8 字）
-  vcWakeWord: string;
   // ★ 应用内自动更新：自动检查开关 / 跳过的版本 tag / 稍后提醒截止时间戳 / 上次检查时间戳
   updateAutoCheck: boolean;
   updateSkipTag: string;
@@ -91,6 +74,8 @@ export interface AppSettings {
   updateLastCheck: number;
   // ★ 界面语言（'' = 跟随系统；'zh-Hans' / 'en-Latn-US' = 用户手动切换过的偏好语言）
   appLang: string;
+  // ★ 隐私政策同意标记：未同意前不申请任何权限（AGC 审核硬性要求）
+  privacyAgreed: boolean;
 }
 
 // ★ preferences 文件名：带版本号——跨大版本结构不兼容时换文件名即可整体重置
@@ -122,7 +107,6 @@ export class SettingsStore {
       alertSound: true,
       modelId: '',
       yoloEnabled: true,
-      ocrEnabled: false,
       motionEnabled: false,
       depthEnabled: false,
       rotateAngle: 0,
@@ -136,14 +120,6 @@ export class SettingsStore {
       powerOcrMs: 4000,
       powerThreads: 8,
       powerCustom: [40, 300, 800, 4000, 250, 8],
-      ocrModelId: 'paddle',
-      ocrDbScore: 0.5,
-      ocrDbBox: 0.3,
-      ocrUnclip: 1.6,
-      ocrThreads: 4,
-      speechOn: true,
-      speechVolume: 30,
-      detectSpeak: false,
       recordSoundOn: true,
       recordSoundName: '',
       recordSoundPath: '',
@@ -157,18 +133,16 @@ export class SettingsStore {
       aiDenoise: 50,
       aiClarity: 50,
       aiColorRestore: 60,
-      faceEnabled: false,
       usbEnhanceV2: false,
       usbEnhanceV3: false,
       usbParamModeMigrated: false,
       pipEnabled: true,
-      voiceCmdEnabled: false,
-      vcWakeWord: '钓鱼',
       updateAutoCheck: true,
       updateSkipTag: '',
       updateSnoozeUntil: 0,
       updateLastCheck: 0,
-      appLang: ''
+      appLang: '',
+      privacyAgreed: false
     };
     if (!SettingsStore.pref) return r;
     const p = SettingsStore.pref;
@@ -182,14 +156,13 @@ export class SettingsStore {
     r.alertSound = await p.get('alertSound', true) as boolean;
     r.modelId = await p.get('modelId', '') as string;
     r.yoloEnabled = await p.get('yoloEnabled', true) as boolean;
-    r.ocrEnabled = await p.get('ocrEnabled', false) as boolean;
     r.motionEnabled = await p.get('motionEnabled', false) as boolean;
     r.depthEnabled = await p.get('depthEnabled', false) as boolean;
     r.rotateAngle = await p.get('rotateAngle', 0) as number;
     // ★ 水深模型参数：浑浊度 + 摄像头重量
     r.depthTurbidity = await p.get('depthTurbidity', 1) as number;
     r.depthWeightG = await p.get('depthWeightG', 30) as number;
-    // ★ 能耗模式 + OCR 模型/参数
+    // ★ 能耗模式与各档参数
     r.powerMode = await p.get('powerMode', 1) as number;
     r.powerRenderMs = await p.get('powerRenderMs', 40) as number;
     r.powerYoloMs = await p.get('powerYoloMs', 300) as number;
@@ -200,14 +173,6 @@ export class SettingsStore {
     // ★ 自定义档参数：非法/缺失回退标准预设
     r.powerCustom = parseNumList(await p.get('powerCustom', '40,300,800,4000,250,8') as string);
     if (r.powerCustom.length !== 6) r.powerCustom = [40, 300, 800, 4000, 250, 8];
-    r.ocrModelId = await p.get('ocrModelId', 'paddle') as string;
-    r.ocrDbScore = await p.get('ocrDbScore', 0.5) as number;
-    r.ocrDbBox = await p.get('ocrDbBox', 0.3) as number;
-    r.ocrUnclip = await p.get('ocrUnclip', 1.6) as number;
-    r.ocrThreads = await p.get('ocrThreads', 4) as number;
-    r.speechOn = await p.get('speechOn', true) as boolean;
-    r.speechVolume = await p.get('speechVolume', 30) as number;
-    r.detectSpeak = await p.get('detectSpeak', false) as boolean;
     r.recordSoundOn = await p.get('recordSoundOn', true) as boolean;
     r.recordSoundName = await p.get('recordSoundName', '') as string;
     r.recordSoundPath = await p.get('recordSoundPath', '') as string;
@@ -233,7 +198,6 @@ export class SettingsStore {
     } else {
       r.usbSaturation = oldSaturation;
     }
-    r.faceEnabled = await p.get('faceEnabled', false) as boolean;
     // ★ AI 增强附加模块（0~100，未存储时用推荐默认）
     r.aiDenoise = await p.get('aiDenoise', 50) as number;
     r.aiClarity = await p.get('aiClarity', 50) as number;
@@ -242,20 +206,15 @@ export class SettingsStore {
     r.usbEnhanceV2 = await p.get('usbEnhanceV2', false) as boolean;
     r.usbEnhanceV3 = await p.get('usbEnhanceV3', false) as boolean;
     r.usbParamModeMigrated = await p.get('usbParamModeMigrated', false) as boolean;
-    // ★ 画中画 + 语音命令 + 应用内更新设置
+    // ★ 画中画 + 应用内更新设置
     r.pipEnabled = await p.get('pipEnabled', true) as boolean;
-    r.voiceCmdEnabled = await p.get('voiceCmdEnabled', false) as boolean;
-    r.vcWakeWord = await p.get('vcWakeWord', '钓鱼') as string;
-    // ★ 唤醒词默认值迁移：旧默认"小鱼" → 新默认"钓鱼"（用户自定义值不受影响）
-    if (r.vcWakeWord === '小鱼') {
-      r.vcWakeWord = '钓鱼';
-      await p.put('vcWakeWord', '钓鱼');
-    }
     r.updateAutoCheck = await p.get('updateAutoCheck', true) as boolean;
     r.updateSkipTag = await p.get('updateSkipTag', '') as string;
     r.updateSnoozeUntil = await p.get('updateSnoozeUntil', 0) as number;
     r.updateLastCheck = await p.get('updateLastCheck', 0) as number;
     r.appLang = await p.get('appLang', '') as string;
+    // ★ 隐私同意门：未同意（默认 false）→ Index 只弹隐私弹窗，不申请任何权限
+    r.privacyAgreed = await p.get('privacyAgreed', false) as boolean;
     if (!r.usbEnhanceV3) {
       if (r.usbEnhanceMode >= 2 && r.usbEnhanceMode <= 5) {
         r.usbEnhanceMode = 2;
@@ -286,7 +245,6 @@ export class SettingsStore {
     if (s.alertSound !== undefined) await p.put('alertSound', s.alertSound);
     if (s.modelId !== undefined) await p.put('modelId', s.modelId);
     if (s.yoloEnabled !== undefined) await p.put('yoloEnabled', s.yoloEnabled);
-    if (s.ocrEnabled !== undefined) await p.put('ocrEnabled', s.ocrEnabled);
     if (s.motionEnabled !== undefined) await p.put('motionEnabled', s.motionEnabled);
     if (s.depthEnabled !== undefined) await p.put('depthEnabled', s.depthEnabled);
     if (s.rotateAngle !== undefined) await p.put('rotateAngle', s.rotateAngle);
@@ -300,14 +258,6 @@ export class SettingsStore {
     if (s.powerOcrMs !== undefined) await p.put('powerOcrMs', s.powerOcrMs);
     if (s.powerThreads !== undefined) await p.put('powerThreads', s.powerThreads);
     if (s.powerCustom !== undefined) await p.put('powerCustom', s.powerCustom.join(','));
-    if (s.ocrModelId !== undefined) await p.put('ocrModelId', s.ocrModelId);
-    if (s.ocrDbScore !== undefined) await p.put('ocrDbScore', s.ocrDbScore);
-    if (s.ocrDbBox !== undefined) await p.put('ocrDbBox', s.ocrDbBox);
-    if (s.ocrUnclip !== undefined) await p.put('ocrUnclip', s.ocrUnclip);
-    if (s.ocrThreads !== undefined) await p.put('ocrThreads', s.ocrThreads);
-    if (s.speechOn !== undefined) await p.put('speechOn', s.speechOn);
-    if (s.speechVolume !== undefined) await p.put('speechVolume', s.speechVolume);
-    if (s.detectSpeak !== undefined) await p.put('detectSpeak', s.detectSpeak);
     if (s.recordSoundOn !== undefined) await p.put('recordSoundOn', s.recordSoundOn);
     if (s.recordSoundName !== undefined) await p.put('recordSoundName', s.recordSoundName);
     if (s.recordSoundPath !== undefined) await p.put('recordSoundPath', s.recordSoundPath);
@@ -321,18 +271,16 @@ export class SettingsStore {
     if (s.aiDenoise !== undefined) await p.put('aiDenoise', s.aiDenoise);
     if (s.aiClarity !== undefined) await p.put('aiClarity', s.aiClarity);
     if (s.aiColorRestore !== undefined) await p.put('aiColorRestore', s.aiColorRestore);
-    if (s.faceEnabled !== undefined) await p.put('faceEnabled', s.faceEnabled);
     if (s.usbEnhanceV2 !== undefined) await p.put('usbEnhanceV2', s.usbEnhanceV2);
     if (s.usbEnhanceV3 !== undefined) await p.put('usbEnhanceV3', s.usbEnhanceV3);
     if (s.usbParamModeMigrated !== undefined) await p.put('usbParamModeMigrated', s.usbParamModeMigrated);
     if (s.pipEnabled !== undefined) await p.put('pipEnabled', s.pipEnabled);
-    if (s.voiceCmdEnabled !== undefined) await p.put('voiceCmdEnabled', s.voiceCmdEnabled);
-    if (s.vcWakeWord !== undefined) await p.put('vcWakeWord', s.vcWakeWord);
     if (s.updateAutoCheck !== undefined) await p.put('updateAutoCheck', s.updateAutoCheck);
     if (s.updateSkipTag !== undefined) await p.put('updateSkipTag', s.updateSkipTag);
     if (s.updateSnoozeUntil !== undefined) await p.put('updateSnoozeUntil', s.updateSnoozeUntil);
     if (s.updateLastCheck !== undefined) await p.put('updateLastCheck', s.updateLastCheck);
     if (s.appLang !== undefined) await p.put('appLang', s.appLang);
+    if (s.privacyAgreed !== undefined) await p.put('privacyAgreed', s.privacyAgreed);
     if (s.enabledLabels !== undefined) await p.put('enabledLabels', s.enabledLabels.join(','));
     if (s.alertLabels !== undefined) await p.put('alertLabels', s.alertLabels.join(','));
     await p.flush();

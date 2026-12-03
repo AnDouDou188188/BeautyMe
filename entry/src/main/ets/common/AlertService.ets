@@ -1,12 +1,12 @@
-// ★ 自动录像触发音效服务：目标触发自动录像时先播提示音（再接 TTS 播报）。
+// ★ 自动录像触发音效服务：目标触发自动录像时先播提示音。
 //   默认 rawfile/alarm.mp3，支持用户自定义 MP3（沙箱路径）与按录像时长截断播放。
 //   播放链路为纯 ArkTS（AVPlayer），与 native（libentry.so）无交互；
-//   静音判定复用 SpeechService.isRingerSilent，保证"静音模式下一切不出声"
+//   静音判定内置于本服务（isRingerSilent），保证"静音模式下一切不出声"
 import { media } from '@kit.MediaKit';
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
-import { SpeechService } from './SpeechService';
+import { audio } from '@kit.AudioKit';
 
 /**
  * 自动录像触发音效：
@@ -32,6 +32,17 @@ export class AlertService {
   // ★ 自定义 MP3 沙箱路径（空串 = 默认 alarm.mp3）
   customPath: string = '';
 
+  // ★ 静音判定：铃声模式非响铃（静音/震动）时，一切提示音都不播
+  static isRingerSilent(): boolean {
+    try {
+      const mgr = audio.getAudioManager().getVolumeManager()
+        .getVolumeGroupManagerSync(audio.DEFAULT_VOLUME_GROUP_ID);
+      return mgr.getRingerModeSync() !== audio.AudioRingMode.RINGER_MODE_NORMAL;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // ★ 播放完成回调（onFinished）：播放真正结束（completed/stopped/error/未播放）后触发，
   //   调用方用它串联后续语音（先 MP3 告警、再 TTS 播报）
   // ★ maxPlayMs：最多播放多久（录像时长）；MP3 比它短则全播，比它长只播高潮段
@@ -40,7 +51,7 @@ export class AlertService {
       if (onFinished) onFinished();
       return;
     }
-    if (SpeechService.isRingerSilent()) {
+    if (AlertService.isRingerSilent()) {
       if (onFinished) onFinished();
       return;
     }

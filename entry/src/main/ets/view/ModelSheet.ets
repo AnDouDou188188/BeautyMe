@@ -31,20 +31,11 @@ export struct ModelSheet {
   @Prop checkedLabels: number[] = [];
   @Prop confThresh: number = 0.25;
   @Prop yoloEnabled: boolean = true;
-  // ★ 语音播报：开关 + 音量（0~100，静音模式下自动不播）
-  @Prop speechOn: boolean = true;
-  @Prop speechVolume: number = 30;
-  // ★ YOLO 识别结果朗读（独立开关，默认关闭）：只控制"识别到xx N条"的实时朗读
-  @Prop detectSpeakOn: boolean = false;
   // ★ 触发音效：自动录像触发时的提示音（默认内置报警音，可选自定义 MP3，可试听）
   @Prop recordSoundOn: boolean = true;
   @Prop recordSoundName: string = '';
   // ★ 画中画后台识别：退出应用后以悬浮窗继续相机预览+YOLO 识别（录像/播报不停）
   @Prop pipEnabled: boolean = false;
-  // ★ 语音命令：说唤醒词唤醒后下指令，离线 AI 模糊识别+拼音/口音纠正后执行全部功能
-  @Prop voiceCmdOn: boolean = false;
-// ★ 唤醒词（默认"钓鱼"，可自定义 2~8 字，支持四川话口音）
-@Prop vcWakeWord: string = '钓鱼';
 
   // ── 交互回调：关闭/选模型/勾类别/阈值提交/各开关切换/音效选择·试听·恢复 ──
   onClose?: () => void;
@@ -52,26 +43,19 @@ export struct ModelSheet {
   onToggleLabel?: (idx: number) => void;
   onConfChange?: (v: number) => void;
   onYoloToggle?: () => void;
-  onSpeechToggle?: () => void;
-  onSpeechVolumeChange?: (v: number) => void;
-  onDetectSpeakToggle?: () => void;
   onSoundToggle?: () => void;
   onPickSound?: () => void;
   onPreviewSound?: () => void;
   onResetSound?: () => void;
   onPipToggle?: () => void;
-  onVoiceCmdToggle?: () => void;
-  onWakeWordChange?: (w: string) => void;
 
   @State appear: boolean = false;
   // ★ 滑条本地缓冲：拖动期间只更新本地值，松手才提交父组件
   @State localConfPct: number = 25;
-  @State localVolume: number = 30;
 
-  // ★ 入场：百分比/音量本地缓冲对齐父状态；延时 30ms 置 appear 触发上滑动画
+  // ★ 入场：百分比本地缓冲对齐父状态；延时 30ms 置 appear 触发上滑动画
   aboutToAppear(): void {
     this.localConfPct = this.confThresh * 100;
-    this.localVolume = this.speechVolume;
     setTimeout(() => { this.appear = true; }, 30);
   }
 
@@ -225,77 +209,6 @@ export struct ModelSheet {
             }
             .width('100%')
 
-            // ★ 语音播报：点击按钮/设置切换/识别结果语音反馈；静音模式自动禁声
-            Row({ space: 8 }) {
-              Text('🔊').fontSize(14).fontColor('#00E5FF')
-              Text($r('app.string.ms_speak')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
-              Text(this.speechOn ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
-                .fontColor(this.speechOn ? '#00E5FF' : '#6E7681')
-              Blank()
-              Toggle({ type: ToggleType.Switch, isOn: this.speechOn })
-                .selectedColor('#00E5FF')
-                .onChange((isOn: boolean) => {
-                  if (isOn !== this.speechOn) this.onSpeechToggle?.();
-                })
-            }
-            .width('100%')
-            .margin({ top: 20 })
-
-            if (this.speechOn) {
-              Row({ space: 6 }) {
-                Text('🔉').fontSize(13).fontColor('#00E5FF')
-                Text($r('app.string.ms_vol')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
-                Blank()
-                Text(`${this.localVolume.toFixed(0)}%`)
-                  .fontSize(13).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
-              }
-              .width('100%')
-              .margin({ top: 14, bottom: 8 })
-
-              Row({ space: 10 }) {
-                Text('0%').fontSize(10).fontColor('#8E97A3')
-                Slider({ value: this.localVolume, min: 0, max: 100, step: 5 })
-                  .layoutWeight(1)
-                  .selectedColor('#00E5FF')
-                  .trackColor('rgba(255,255,255,0.15)')
-                  .blockColor('#FFFFFF')
-                  .onChange((v: number, mode: SliderChangeMode) => {
-                    this.localVolume = v;
-                    // ★ 松手提交：父组件保存并播报一句示例，让用户听到实际音量
-                    if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) {
-                      this.onSpeechVolumeChange?.(v);
-                    }
-                  })
-                Text('100%').fontSize(10).fontColor('#8E97A3')
-              }
-              .width('100%')
-
-              Text($r('app.string.ms_speak_desc'))
-                .fontSize(10).fontColor('#8E97A3')
-                .width('100%').margin({ top: 6 })
-
-              // ★ YOLO 识别结果朗读（独立开关，默认关闭）：
-              //   开启后实时朗读"识别到草鱼3条、鲫鱼1条"
-              Row({ space: 8 }) {
-                Text('📢').fontSize(14).fontColor('#00E5FF')
-                Text($r('app.string.ms_readaloud')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
-                Text(this.detectSpeakOn ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
-                  .fontColor(this.detectSpeakOn ? '#00E5FF' : '#6E7681')
-                Blank()
-                Toggle({ type: ToggleType.Switch, isOn: this.detectSpeakOn })
-                  .selectedColor('#00E5FF')
-                  .onChange((isOn: boolean) => {
-                    if (isOn !== this.detectSpeakOn) this.onDetectSpeakToggle?.();
-                  })
-              }
-              .width('100%')
-              .margin({ top: 14 })
-
-              Text($r('app.string.ms_readaloud_desc'))
-                .fontSize(10).fontColor('#8E97A3')
-                .width('100%').margin({ top: 6 })
-            }
-
             // ★ 触发音效：自动录像触发时播放提示音（可自定义 MP3、可试听）
             Row({ space: 8 }) {
               Text('🔔').fontSize(14).fontColor('#00E5FF')
@@ -366,71 +279,6 @@ export struct ModelSheet {
             Text($r('app.string.ms_pip_desc'))
               .fontSize(10).fontColor('#8E97A3')
               .width('100%').margin({ top: 6 })
-
-            // ★ 语音命令：说唤醒词（默认"钓鱼"）唤醒 → 再说命令 → 离线 AI 识别 +
-            //   拼音/四川话口音模糊纠正 → 执行录像/截图/识别/画质/模型/能耗等全部功能
-            Row({ space: 8 }) {
-              Text('🎤').fontSize(14).fontColor('#00E5FF')
-              Text($r('app.string.ms_voice')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
-              Text(this.voiceCmdOn ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
-                .fontColor(this.voiceCmdOn ? '#00E5FF' : '#6E7681')
-              Blank()
-              Toggle({ type: ToggleType.Switch, isOn: this.voiceCmdOn })
-                .selectedColor('#00E5FF')
-                .onChange((isOn: boolean) => {
-                  if (isOn !== this.voiceCmdOn) this.onVoiceCmdToggle?.();
-                })
-            }
-            .width('100%')
-            .margin({ top: 20 })
-
-            Column({ space: 1 }) {
-              Text($r('app.string.ms_voice_desc_1')).fontSize(10).fontColor('#8E97A3')
-              Text($r('app.string.ms_voice_desc_2')).fontSize(10).fontColor('#8E97A3')
-              Text($r('app.string.ms_voice_desc_3')).fontSize(10).fontColor('#8E97A3')
-            }
-              .alignItems(HorizontalAlign.Start)
-              .width('100%').margin({ top: 6 })
-
-            // ── 唤醒词自定义：2~8 字，默认"钓鱼"，说完自动保存 ──
-            if (this.voiceCmdOn) {
-              Row({ space: 8 }) {
-                Text($r('app.string.ms_wakeword')).fontSize(13).fontColor('#EDEFF2')
-                TextInput({ text: this.vcWakeWord, placeholder: $r('app.string.ms_wakeword_ph') })
-                  .fontSize(13)
-                  .fontColor('#00E5FF')
-                  .placeholderColor('#6E7681')
-                  .placeholderFont({ size: 13 })
-                  .backgroundColor('#141A21')
-                  .borderRadius(8)
-                  .height(36)
-                  .maxLength(8)
-                  .layoutWeight(1)
-                  .onChange((t: string) => {
-                    this.vcWakeWord = t;
-                  })
-                  .onSubmit(() => {
-                    this.onWakeWordChange?.(this.vcWakeWord);
-                  })
-                  .onBlur(() => {
-                    this.onWakeWordChange?.(this.vcWakeWord);
-                  })
-                Text($r('app.string.c_save')).fontSize(12).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
-                  .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-                  .borderRadius(10)
-                  .backgroundColor('rgba(0,229,255,0.18)')
-                  .border({ width: 1, color: '#00E5FF' })
-                  .onClick(() => {
-                    this.onWakeWordChange?.(this.vcWakeWord);
-                  })
-              }
-              .width('100%')
-              .margin({ top: 10 })
-
-              Text($r('app.string.ms_wakeword_hint'))
-                .fontSize(10).fontColor('#8E97A3')
-                .width('100%').margin({ top: 6 })
-            }
 
             // ── 识别模型横向列表：点卡片切换模型（Index 负责卸载/热加载） ──
             this.SectionTitle('◆', $r('app.string.ms_model'), $r('app.string.ms_tap_switch'))

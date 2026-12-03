@@ -5,8 +5,8 @@
 // ║  本文件是应用唯一 @Entry 页面，负责把所有子系统"总装"成一个完整相机应用：      ║
 // ║   1. 相机预览：双层 XComponent（cam_raw 原始层 + preview 显示层），           ║
 // ║      手机摄像头（后置/前置）与 USB/UVC 外接摄像头两条供帧链路                 ║
-// ║   2. AI 能力调度：YOLO 目标识别 / OCR 文字识别 / 表格识别(SLANet) /           ║
-// ║      人脸识别(SCRFD) / 水深估计 / 运动检测 / AI 超分增强，全部端侧推理         ║
+// ║   2. AI 能力调度：YOLO 目标识别（fishm/yolo 双模型切换）/ 水深估计 /          ║
+// ║      运动检测 / AI 超分增强，全部端侧推理                                     ║
 // ║   3. HUD 与交互：TopHudView（顶部状态徽标）、BottomPanel（底部控制）、        ║
 // ║      十余个设置弹窗（识别/画质/能耗/记录/位置…）                              ║
 // ║   4. 媒体产出：截图入相册、AVRecorder 录像（native 直供 NV12 帧不中断预览）    ║
@@ -15,10 +15,10 @@
 // ║ 【核心数据流】                                                               ║
 // ║   相机帧 → native 管线(libentry.so, yuv_pipeline.cpp) →                     ║
 // ║     ├─ 处理后 RGBA 推到 preview XComponent 的 surface（用户看到的画面）      ║
-// ║     ├─ YOLO/水深/运动/人脸 结果 → tsfn 回调 → VisionController 节流分发 →    ║
-// ║     │    onResult/onOcrText/onOcrProgress → 本页 @State → HUD 刷新           ║
+// ║     ├─ YOLO/水深/运动 结果 → tsfn 回调 → VisionController 节流分发 →        ║
+// ║     │    onResult → 本页 @State → HUD 刷新                                   ║
 // ║     └─ 录像帧(NV12) 直供 AVRecorder 的 surface（编码不走 JS 层）             ║
-// ║   反向控制：本页调用 entry.xxx()（setOcrEnabled/setPipelineTiming/           ║
+// ║   反向控制：本页调用 entry.xxx()（setYoloEnabled/setPipelineTiming/          ║
 // ║     setUsbEnhance/uvcStartStreaming…）原子热更新 native 管线参数              ║
 // ║                                                                              ║
 // ║ 【两条供帧链路】                                                             ║
@@ -28,23 +28,22 @@
 // ║   两者最终汇入同一套 native 处理/显示/录像管线，页面状态无差别消费             ║
 // ║                                                                              ║
 // ║ 【生命周期骨架】                                                             ║
-// ║   aboutToAppear：权限申请→设置恢复→模型加载→回调注册→各功能恢复               ║
+// ║   aboutToAppear：隐私同意门（未同意不申请权限）→ continueAfterConsent：       ║
+// ║                  权限申请→设置恢复→模型加载→回调注册→各功能恢复               ║
 // ║   XComponent.onLoad → startOrRestoreCamera → startCamera/USB 重连            ║
 // ║   onPageHide：停管线/停 USB 取流/带超时释放相机（息屏不占带宽）               ║
 // ║   onPageShow：按退出前摄像头恢复（USB 优先重连，拔出则回退后置）              ║
-// ║   aboutToDisappear：清全部定时器/监听/TTS，带超时释放相机与录像资源           ║
+// ║   aboutToDisappear：清全部定时器/监听，带超时释放相机与录像资源               ║
 // ╚═══════════════════════════════════════════════════════════════════════════╝
 import { CameraService } from '../camera/CameraService';
 import { CameraSource, CameraStatusEvent } from '../camera/UsbCameraState';
 import { SettingsStore } from '../common/SettingsStore';
 import { ModelManager } from '../common/ModelManager';
-import { OcrManager, OcrModelSet } from '../common/OcrManager';
 import { AlertService } from '../common/AlertService';
 import { UsbDeviceScanner, UsbCamInfo, UsbPipeHandle } from '../common/UsbDeviceScanner';
 import { LoadingOverlay } from '../components/LoadingOverlay';
 
-import { RestoreProgressEffect } from '../components/RestoreProgressEffect';
-import { TopHudView, DepthRecord, FaceHudRow } from '../view/TopHudView';
+import { TopHudView, DepthRecord } from '../view/TopHudView';
 import { GeoService } from '../core/GeoService';
 import { BottomPanel, PANEL_OCCUPIED_VP } from '../view/BottomPanel';
 import { ModelSheet } from '../view/ModelSheet';
@@ -53,21 +52,15 @@ import { MotionSheet } from '../view/MotionSheet';
 import { DepthSheet } from '../view/DepthSheet';
 import { RecordSheet } from '../view/RecordSheet';
 import { PowerSheet } from '../view/PowerSheet';
-import { OcrSheet } from '../view/OcrSheet';
 import { RecTimerPopup } from '../view/RecTimerPopup';
-import { OcrResultPopup } from '../view/OcrResultPopup';
-import { TableResultPopup, TableCellData } from '../view/TableResultPopup';
 import { UsbDeviceSheet } from '../view/UsbDeviceSheet';
 import { UpdateSheet } from '../view/UpdateSheet';
 import { UpdateDialog } from '../view/UpdateDialog';
 import { PipManager } from '../core/PipManager';
 import { AppUpdater, ReleaseInfo } from '../core/AppUpdater';
-import { VoiceCommandEngine, VcSessionCallbacks } from '../core/VoiceCommandEngine';
-import { VoiceNlu, VcEntry, VcCandidate, VcAnalysis, VcPolarity } from '../core/VoiceNlu';
 import { VisionController } from '../core/VisionController';
 import { MediaController } from '../core/MediaController';
 import { Det, Merged } from '../common/Types';
-import { SpeechService } from '../common/SpeechService';
 import { POWER_PRESETS } from '../common/PowerPresets';
 import { common, abilityAccessCtrl, Permissions, bundleManager, wantAgent, Want } from '@kit.AbilityKit';
 import { backgroundTaskManager } from '@kit.BackgroundTasksKit';
@@ -77,6 +70,7 @@ import { image } from '@kit.ImageKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { picker } from '@kit.CoreFileKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
+import { media } from '@kit.MediaKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { batteryInfo } from '@kit.BasicServicesKit';
@@ -84,94 +78,7 @@ import { i18n } from '@kit.LocalizationKit';
 
 const SENSOR_ROTATION = 90;
 
-// ★ 表格识别 native JSON 原始模型（字段可选，逐个校验后再转 TableCellData）
-interface TableParsed {
-  rows?: number;
-  cols?: number;
-  cells?: CellParsed[];
-  html?: string;
-  // ★ 结构框标注图路径（loading/结果态弹窗顶部预览）
-  boxed?: string;
-  ms?: number;
-  t_struct?: number;
-  t_ocr?: number;
-  error?: string;
-}
 
-interface CellParsed {
-  r?: number;
-  c?: number;
-  rs?: number;
-  cs?: number;
-  h?: number;
-  t?: string;
-}
-
-// ★ 人脸识别 HUD 信息（native getFaceInfo 返回 JSON 的结构）
-interface FaceHudItem {
-  // 人脸序号（=数组位置，兼容保留）
-  i?: number;
-  // ★ 跨帧跟踪 id（libocr g_tracks 分配：同一张脸持续存在时不变，离场 3s 回收
-  //   再入为新 id）。配色/详情面板/箭头跟随一律按 tid 认脸——数组下标随
-  //   检测置信度排序跳变，不能作为身份
-  tid?: number;
-  gender: number;
-  age: number;
-  beauty: number;
-  // 颜值分项（各 0~100，-1=未知）：对称/眼形/眉形/鼻形/嘴形/三庭/眼型
-  comps?: number[];
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-interface FaceHudInfo {
-  count: number;
-  // display 像素尺寸：box 归一化后映射到屏幕坐标画详情箭头
-  dw?: number;
-  dh?: number;
-  // ★ analyzeFaces（相册静图）专用：人脸模型是否就绪（相机 getFaceInfo 无此字段）
-  ready?: boolean;
-  faces: FaceHudItem[];
-}
-
-// ★ 相册批量人脸识别单张结果：≤960 预览像素图（翻页时切回显示）+ 该张
-//   人脸列表 + 送检尺寸（box 坐标系）。像素图所有权归结果数组，
-//   albumPreviewPm 仅借用其中一张（换图/清结果时统一释放）
-interface AlbumFaceResult {
-  pm: image.PixelMap;
-  faces: FaceHudItem[];
-  dw: number;
-  dh: number;
-}
-
-// ★ 人脸详情面板分项条数据
-interface FaceCompBar {
-  name: string;
-  v: number;
-}
-
-// ★ 人脸框映射到屏幕坐标后的矩形（vp）：箭头终点 / 点框命中判定共用
-interface FaceScreenRect {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-}
-
-// ★ 每人脸配色（6 色循环，与 C++ 端 kFacePalette 完全一致）：
-//   连线框/外框/标注/HUD 圆点/详情箭头/详情面板描边同色
-const FACE_PALETTE: string[] = ['#00EBB2', '#FF9F40', '#50AAFF', '#FF64AA', '#BC8CFF', '#FFD750'];
-
-// ★ 按跨帧跟踪 id 取色：key=(tid-1)%6 与 C++ DrawFaceOverlay 的 (trackId-1)%6
-//   完全一致——tid 是稳定身份，配色/箭头/详情不随置信度排序跳变；
-//   tid 无效（<=0，旧数据兜底）时退回数组序号 fallbackIdx
-function faceColorOfTid(tid: number, fallbackIdx: number): string {
-  const key = tid > 0 ? tid - 1 : fallbackIdx;
-  const i = key % 6;
-  return FACE_PALETTE[i < 0 ? i + 6 : i];
-}
 
 // ★ 能耗三档预设固定值已抽到 common/PowerPresets.ets（Index 应用 + PowerSheet 展示共享）
 
@@ -256,9 +163,9 @@ function measureFor(name: string): string {
 
 // ═══════════════ 页面主体（struct Index）═══════════════
 // 成员排布约定（自上而下）：
-//   ① @State 响应式状态区（按功能分组：画面/识别/OCR/能耗/人脸/录像/USB…）
+//   ① @State 响应式状态区（按功能分组：画面/识别/能耗/录像/USB…）
 //   ② private 服务实例与非响应式内部状态（定时器句柄、锁标志、Canvas 上下文）
-//   ③ 功能方法区（位置循环/录像计时/持久化/生命周期/模型/人脸/表格/相机/USB）
+//   ③ 功能方法区（位置循环/录像计时/持久化/生命周期/模型/相机/USB）
 //   ④ build()：全屏 Stack 逐层叠放（预览层 → HUD → 弹层 → 弹窗 → loading 遮罩）
 @Entry
 @Component
@@ -369,7 +276,6 @@ struct Index {
   @State modelId: string = '';
 
   @State yoloEnabled: boolean = true;
-  @State ocrEnabled: boolean = false;
   @State motionEnabled: boolean = false;
   // ★ 运动触发灵敏度（默认 20%，弹窗可调、持久化）
   @State motionSens: number = 0.35;
@@ -402,29 +308,6 @@ struct Index {
   @State depthWeightG: number = 30;
   @State recordSheetVisible: boolean = false;
   @State recordDurationSec: number = 10;
-  @State ocrText: string = '';
-  @State ocrPopupVisible: boolean = false;
-  // ★ 表格结构识别（SLANet）：识别中防重入 + 结果弹窗数据
-  @State tableBusy: boolean = false;
-  @State tablePopupVisible: boolean = false;
-  @State tableRows: number = 0;
-  @State tableCols: number = 0;
-  @State tableCells: TableCellData[] = [];
-  @State tableHtml: string = '';
-  @State tableElapsedMs: number = 0;
-  // ★ 表格识别"先弹窗后加载"交互：点击立即弹 loading 面板，
-  //   模型加载/推理后台进行，完成后面板原地切换为结果
-  @State tableLoading: boolean = false;
-  @State tableLoadingHint: string = '';
-  // ★ 表格识别预览图路径：loading 态=采集帧/结构框标注图，结果态=结构框标注图
-  @State tablePreviewPath: string = '';
-  private tableSeq: number = 0;          // 放弃识别（识别中关闭弹窗）后使在途回调失效
-  private tableTimerId: number = -1;     // loading 已用时计时器
-  private tableElapsedSec: number = 0;
-  private tableStage: string = '';
-  // ★ OCR 识别进度：只在 HUD"识别中"徽标显示，不再画在画面上
-  @State ocrDone: number = 0;
-  @State ocrTotal: number = 0;
 
   // ★ 能耗模式（0省电/1标准/2性能/3自定义）+ 六项节奏参数 + 设置弹窗
   @State powerMode: number = 1;
@@ -438,13 +321,6 @@ struct Index {
   @State powerCustom: number[] = [40, 300, 800, 1500, 250, 8];
   @State powerSheetVisible: boolean = false;
 
-  // ★ OCR 模型集（长按 OCR 弹窗选择）+ det 阈值三件套
-  @State ocrSheetVisible: boolean = false;
-  @State ocrModelId: string = 'paddle';
-  @State ocrModelSets: OcrModelSet[] = [];
-  @State ocrDbScore: number = 0.5;
-  @State ocrDbBox: number = 0.3;
-  @State ocrUnclip: number = 1.6;
 
   // ★ 位置信息弹窗（复制地址/坐标）+ 当前地名（HUD 位置行展示）
   @State geoPopupVisible: boolean = false;
@@ -453,53 +329,10 @@ struct Index {
   @State geoLon: number = 0;
 
   @State albumThumb: image.PixelMap | undefined = undefined;
-  // ★ 相册按钮：预览手机相册最新一张照片
-  @State albumPreviewVisible: boolean = false;
-  @State albumPreviewPm: image.PixelMap | undefined = undefined;
-  // ★ AI 旧照片修复：PhotoViewPicker 多选 URI（≤9 张）与修复进行中标志
-  @State pendingRestoreUris: string[] = [];
-
-  // ★ AI 修复进度特效状态：总进度 0..1（模拟曲线）+ 当前张序号（-1=模型
-  //   加载阶段）+ 随机特效类型（每张照片换）+ 阶段文案（标题下进度行显示）
-  @State restoreProgress: number = 0;
-  @State restorePhotoIdx: number = -1;
-  @State restoreEffectType: number = 0;
-  @State restoreStageText: string = '';
-
-  // 修复进度模拟循环的定时器句柄与当前照片起点毫秒（驱动进度逼近曲线）
-  private restoreTimerId: number = -1;
-  private restorePhotoStartMs: number = 0;
-  @State restoring: boolean = false;
   @State autoRecordOn: boolean = false;
 
-  // ★ 相册照片人脸识别 + 颜值打分：复用 initFace 三模型（SCRFD/106 点/
-  //   性别年龄）对当前预览静图分析；分析中标志 + 结果列表 + 送检图尺寸
-  //   （box 坐标系）+ 照片显示区尺寸（contain-fit 映射）+ 选中脸详情下标
-  //   （-1=未选，点人脸框弹出分项卡）
-  @State faceAnalyzing: boolean = false;
-  @State albumFaces: FaceHudItem[] = [];
-  @State albumFaceDw: number = 0;
-  @State albumFaceDh: number = 0;
-  @State photoAreaW: number = 0;
-  @State photoAreaH: number = 0;
-  @State albumFaceDetailIdx: number = -1;
-  // ★ 批量人脸识别（多选照片逐张评分）：每张结果（≤960 预览像素图 + 人脸
-  //   列表 + 送检尺寸）攒入 albumFaceResults，完成后 ‹ › 翻页浏览各张
-  @State albumFaceResults: AlbumFaceResult[] = [];
-  @State albumFaceResultIdx: number = -1;
-  // 批量识别进度（覆盖层文案）：总张数与当前第几张（-1=尚未开始）
-  @State faceAnalyzeTotal: number = 1;
-  @State faceAnalyzeIdx: number = -1;
-  // 人脸模型是否已成功加载（initFace 成功后置 true；相机开关与相册分析
-  // 共用同一组模型，避免每次分析重复 initFace 数秒加载）
-  private faceModelsReady: boolean = false;
 
-  // ★ 语音播报（识别设置弹窗开关+音量）+ 自动录像触发音效（开关+自定义 MP3）
-  @State speechOn: boolean = true;
-  @State speechVolume: number = 30;
-  // ★ YOLO 识别结果朗读（识别设置内独立开关，默认关闭）：
-  //   开启后实时朗读"识别到草鱼3条、鲫鱼1条"；语音播报总开关关闭时同样不播
-  @State detectSpeakOn: boolean = false;
+  // ★ 自动录像触发音效（开关+自定义 MP3）
   @State recordSoundOn: boolean = true;
   @State recordSoundName: string = '';
   private recordSoundPath: string = '';
@@ -519,31 +352,7 @@ struct Index {
   @State aiDenoise: number = 50;
   @State aiClarity: number = 50;
   @State aiColorRestore: number = 60;
-  // ★ 人脸识别（SCRFD + 106 关键点连线框 + 性别年龄颜值标注 + HUD 同步）
-  @State faceEnabled: boolean = false;
-  // ★ 每人脸一行摘要（彩色圆点+文本+"详细"链接），250ms 轮询刷新
-  @State faceHudRows: FaceHudRow[] = [];
-  // 最新一帧人脸数据（详情面板/箭头实时取数）；必须 @State：detailSummary/
-  // detailBeautyText/detailCompList 经 detailFace() 读它，private 时无响应式
-  // 依赖 → 详情面板分值永不刷新（HUD 行读 @State faceHudRows 所以正常）
-  @State faceHudFaces: FaceHudItem[] = [];
-  // display 像素尺寸（box → 屏幕坐标映射用）
-  private faceHudDw: number = 0;
-  private faceHudDh: number = 0;
-  // ★ 人脸详情面板：点某脸"详细"弹出，箭头从面板指向该脸连线框顶中心
-  @State faceDetailVisible: boolean = false;
-  // ★ 详情面板锁定的跨帧跟踪 id（libocr tid，同脸不变）：
-  //   按 tid 而非数组下标跟人——下标随置信度排序跳变，会跟错人/弹错详情
-  @State faceDetailTid: number = -1;
-  // 面板实测高度（onAreaChange 回填，箭头起点=面板底部中心才准）
-  @State faceDetailPanelH: number = 0;
-  // ★ 人脸头像：从最新显示帧（含连线框的 rgbaBuf_）按人脸框裁出小图，面板头部展示
-  @State faceDetailAvatar: image.PixelMap | null = null;
-  private lastAvatarMs: number = 0;
-  private faceArrowCtx: CanvasRenderingContext2D =
-    new CanvasRenderingContext2D(new RenderingContextSettings(true));
   @State pictureSheetVisible: boolean = false;
-  private faceInfoTimer: number = -1;
 
   // ★ 电池电量（置信度旁显示）：batterySOC 0~100，-1 表示尚未取到；60s 轮询刷新
   @State batterySoc: number = -1;
@@ -592,38 +401,11 @@ struct Index {
   private updateCheckingNow: boolean = false;
   private updateDownloadCanceled: boolean = false;
 
-  // ═══════════════ 语音命令（VoiceCommandEngine + VoiceNlu 概率式对话）═══════════════
-  // ★ 总开关（识别设置内）+ 聆听态（麦克风按钮变色）+ 对话气泡实时文本
-  @State voiceCmdEnabled: boolean = false;
-  @State vcListening: boolean = false;
-  @State vcBubble: string = '';
-  @State vcBubbleVisible: boolean = false;
-  @State vcPartial: string = '';
-  // 离线识别引擎（含热词注入 + 拼音纠错 NLU 在外层 VoiceNlu）
-  private vcEngine: VoiceCommandEngine = new VoiceCommandEngine();
-  // 对话状态机：0 空闲 / 1 澄清二选一 / 2 确认 / 3 追问目标（只听到"打开"）
-  private vcDialog: number = 0;
-  // 澄清/确认暂存的候选意图
-  private vcCandidates: VcCandidate[] = [];
-  // 追问目标时记住的极性（开/关）
-  private vcPendingPolarity: VcPolarity = VcPolarity.NONE;
-  // 撤销支持：最近一次可撤销的开关动作
-  private vcLastToggleAction: string = '';
-  // 气泡自动隐藏定时器
-  private vcBubbleTimer: number = -1;
-  // 聆听呼吸动画开关 + 驱动定时器
-  @State private vcPulse: boolean = false;
-  private vcPulseTimer: number = -1;
-  // 唤醒词（默认"钓鱼"，识别设置可自定义 2~8 字）+ 唤醒监听循环运行态
-  @State vcWakeWord: string = '钓鱼';
-  @State vcWakeActive: boolean = false;
-  // 唤醒重试退避：连续失败次数与重试定时器（2s 起指数退避，30s 封顶）
-  private vcWakeFailCount: number = 0;
-  private vcWakeRetryTimer: number = -1;
-  // ★ 命令模式：唤醒后进入，持续聆听命令（一句可含多个，逐个批量执行），
-  //   没声音/说"完毕"/超时自动退出回唤醒监听
-  private vcCmdMode: boolean = false;
-  private vcCmdContinueTimer: number = -1;
+  // ═══════════════ 隐私同意门（AGC 审核硬性要求：同意前不申请任何权限）═══════════════
+  // privacyVisible：隐私同意弹窗可见；privacyConsentDone：已同意（拦相机 onLoad 等敏感能力）
+  @State privacyVisible: boolean = false;
+  private privacyConsentDone: boolean = false;
+
 
   // ★ USB 层（usbManager）设备列表弹窗，照抄 Android UsbManager + 设备选择 Dialog
   @State usbSheetVisible: boolean = false;
@@ -631,9 +413,7 @@ struct Index {
 
   private cameraService: CameraService = new CameraService();
   private models: ModelManager = new ModelManager();
-  private ocr: OcrManager = new OcrManager();
   private alertService: AlertService = new AlertService();
-  private speech: SpeechService = new SpeechService();
   private vision: VisionController = new VisionController();
   private media: MediaController = new MediaController();
   private usbScanner: UsbDeviceScanner = new UsbDeviceScanner();
@@ -697,7 +477,6 @@ struct Index {
         autoRecord: this.autoRecordOn,
         recordDurationMs: this.recordDurationMs,
         yoloEnabled: this.yoloEnabled,
-        ocrEnabled: this.ocrEnabled,
         motionEnabled: this.motionEnabled,
         depthEnabled: this.depthEnabled,
         rotateAngle: this.rotateAngle,
@@ -711,13 +490,6 @@ struct Index {
         powerOcrMs: this.powerOcrMs,
         powerThreads: this.powerThreads,
         powerCustom: this.powerCustom,
-        ocrModelId: this.ocrModelId,
-        ocrDbScore: this.ocrDbScore,
-        ocrDbBox: this.ocrDbBox,
-        ocrUnclip: this.ocrUnclip,
-        speechOn: this.speechOn,
-        speechVolume: this.speechVolume,
-        detectSpeak: this.detectSpeakOn,
         recordSoundOn: this.recordSoundOn,
         recordSoundName: this.recordSoundName,
         recordSoundPath: this.recordSoundPath,
@@ -731,20 +503,19 @@ struct Index {
         aiDenoise: this.aiDenoise,
         aiClarity: this.aiClarity,
         aiColorRestore: this.aiColorRestore,
-        faceEnabled: this.faceEnabled,
         pipEnabled: this.pipEnabled,
-        voiceCmdEnabled: this.voiceCmdEnabled,
-        vcWakeWord: this.vcWakeWord,
         updateAutoCheck: this.updateAutoCheck,
         appLang: this.appLangExplicit
       });
     }, 150);
   }
 
+
   // ═══════════════ 生命周期：aboutToAppear（启动总装）═══════════════
-  // 执行顺序：日志自检 → 屏幕/折叠监听 → 权限申请 → 常亮+安全区 →
-  //           设置恢复(含旧版迁移) → YOLO 模型加载 → native 开关同步 →
-  //           字体/OCR/人脸/超分恢复 → 回调注册 → USB 插拔监听 → 位置循环
+  // 执行顺序：日志自检 → 语言检测 → 屏幕/折叠监听 → 常亮+安全区 →
+  //           设置加载 → 隐私同意门（未同意不申请任何权限）→
+  //           continueAfterConsent：权限申请 → 设置恢复(含 YOLO) → 模型加载 →
+  //           native 开关同步 → 回调注册 → USB 插拔监听 → 位置循环
   async aboutToAppear(): Promise<void> {
     try {
       // ★ 落盘日志自检：每次启动写一行，重连 PC 后检查 files/uvc_debug.log 是否存在即可确认通路
@@ -758,11 +529,6 @@ struct Index {
         this.appLangEn = false;
       }
       this.loadingMsg = this.tr($r('app.string.i_init'));
-      // ★ 回声抑制挂接：TTS 播报开始 → 静音识别引擎（播报内容不再被麦克风
-      //   识别成命令）；播报结束 → 300ms 尾音后解除静音、恢复挂起的监听
-      this.speech.onSpeakingChange = (speaking: boolean): void => {
-        this.onTtsSpeakingChange(speaking);
-      };
       // ★ 折叠屏展开/折叠、屏幕旋转：预览区按最近一次内容比例重新适配屏幕尺寸
       //   （display 尺寸更新略滞后于事件，补一次 500ms 延迟重算确保用上新尺寸）
       this.displayChangeListener = (displayId: number): void => {
@@ -784,7 +550,6 @@ struct Index {
         }, 500);
       };
       try { display.on('foldStatusChange', this.foldStatusListener); } catch (_) {}
-      // ★ 核心：在这里加上动态权限申请，解决 camera permission denied
       const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
       // ★ 识别/录像过程中屏幕不得自动息屏：主窗口常亮
       try {
@@ -799,6 +564,56 @@ struct Index {
           }
         });
       } catch (_) {}
+
+      // ★ 隐私同意门（AGC 审核硬性要求）：设置加载先于权限申请完成；
+      //   未同意隐私政策前不申请任何权限、不初始化任何敏感能力
+      await SettingsStore.init(ctx);
+      const s = await SettingsStore.load();
+      // ★ 语言恢复：用户点过语言按钮则按持久化值强制（'' = 跟随系统）
+      this.appLangExplicit = s.appLang;
+      if (s.appLang === 'en' || s.appLang === 'zh') {
+        this.appLangEn = s.appLang === 'en';
+        try { i18n.System.setAppPreferredLanguage(s.appLang === 'en' ? 'en-Latn-US' : 'zh-Hans'); } catch (_) {}
+        this.loadingMsg = this.tr($r('app.string.i_init'));
+      }
+      if (!s.privacyAgreed) {
+        this.privacyConsentDone = false;
+        this.privacyVisible = true;
+        this.loading = false;
+        return;
+      }
+      this.privacyConsentDone = true;
+      await this.continueAfterConsent();
+    } catch (e) {
+      console.error('[aboutToAppear]', e);
+      this.loading = false;
+    }
+  }
+
+  // ★ 隐私同意：落盘同意标志后继续初始化（此后才首次申请相机/麦克风权限）
+  private async onPrivacyAgree(): Promise<void> {
+    this.privacyVisible = false;
+    this.privacyConsentDone = true;
+    SettingsStore.save({ privacyAgreed: true });
+    this.loading = true;
+    this.loadingMsg = this.tr($r('app.string.i_init'));
+    await this.continueAfterConsent();
+  }
+
+  // ★ 隐私拒绝：不同意则不提供任何服务，直接退出应用
+  private onPrivacyDecline(): void {
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      ctx.terminateSelf();
+    } catch (_) {}
+  }
+
+  // ★ 同意后初始化：权限申请 → 设置恢复(含 YOLO 全套) → 模型加载 →
+  //   native 开关同步 → 回调注册 → USB 插拔监听 → 位置循环
+  private async continueAfterConsent(): Promise<void> {
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      // ★ 动态权限申请（同意隐私政策后才首次发起）
       const atManager = abilityAccessCtrl.createAtManager();
       const permissions: Array<Permissions> = ['ohos.permission.CAMERA', 'ohos.permission.MICROPHONE'];
       try {
@@ -812,18 +627,9 @@ struct Index {
         console.error('请求权限失败', err);
       }
 
-      // ---- 下面是你原本的代码，一行没改 ----
       try { entry.stopPipeline(); } catch (_) {}
 
-      await SettingsStore.init(ctx);
       const s = await SettingsStore.load();
-      // ★ 语言恢复：用户点过语言按钮则按持久化值强制（'' = 跟随系统）
-      this.appLangExplicit = s.appLang;
-      if (s.appLang === 'en' || s.appLang === 'zh') {
-        this.appLangEn = s.appLang === 'en';
-        try { i18n.System.setAppPreferredLanguage(s.appLang === 'en' ? 'en-Latn-US' : 'zh-Hans'); } catch (_) {}
-        this.loadingMsg = this.tr($r('app.string.i_init'));
-      }
       this.hudOpacity = s.hudOpacity;
       this.confThresh = s.confThresh;
       this.motionSens = s.motionSens;
@@ -838,7 +644,6 @@ struct Index {
       this.autoRecordOn = s.autoRecord;
       // ★ 所有设置立即保存并完整恢复：功能开关与旋转状态重启不丢
       this.yoloEnabled = s.yoloEnabled;
-      this.ocrEnabled = s.ocrEnabled;
       this.motionEnabled = s.motionEnabled;
       this.depthEnabled = s.depthEnabled;
       this.rotateAngle = s.rotateAngle;
@@ -848,14 +653,14 @@ struct Index {
       // ★ 水深模型参数 + 自动录像时长恢复
       this.depthTurbidity = s.depthTurbidity;
       this.depthWeightG = s.depthWeightG;
-      // ★ 能耗模式 + OCR 模型/参数恢复
+      // ★ 能耗模式恢复
       this.powerMode = s.powerMode;
       this.powerRenderMs = s.powerRenderMs;
       this.powerYoloMs = s.powerYoloMs;
       this.powerYoloIdleMs = s.powerYoloIdleMs;
       this.powerSensorMs = s.powerSensorMs;
       this.powerOcrMs = s.powerOcrMs;
-      // ★ 旧版迁移：旧标准档 OCR 间隔 4000ms 滞后明显，统一迁到新标准 1500ms
+      // ★ 旧版迁移：旧标准档触发间隔 4000ms 滞后明显，统一迁到新标准 1500ms
       if (this.powerOcrMs === 4000) {
         this.powerOcrMs = 1500;
       }
@@ -863,18 +668,26 @@ struct Index {
       // ★ 自定义档参数恢复（非法长度回退标准预设）
       this.powerCustom = s.powerCustom.length === 6
         ? s.powerCustom : [40, 300, 800, 1500, 250, 8];
-      this.ocrModelId = s.ocrModelId;
-      this.ocrDbScore = s.ocrDbScore;
-      this.ocrDbBox = s.ocrDbBox;
-      this.ocrUnclip = s.ocrUnclip;
-      // ★ 语音播报 + 触发音效恢复（自定义 MP3 文件校验存在才启用）
-      this.speechOn = s.speechOn;
-      this.speechVolume = s.speechVolume;
-      this.detectSpeakOn = s.detectSpeak;
+      // ★ 触发音效恢复（自定义 MP3 文件校验存在才启用）
       this.recordSoundOn = s.recordSoundOn;
       this.recordSoundName = s.recordSoundName;
       this.recordSoundPath = s.recordSoundPath;
-      // ★ 识别框显示 + USB 画质增强 + 人脸识别恢复
+      this.alertService.enabled = this.recordSoundOn;
+      this.alertService.customPath = this.recordSoundPath;
+      if (this.recordSoundPath.length > 0) {
+        try {
+          if (!fs.accessSync(this.recordSoundPath)) {
+            this.recordSoundPath = '';
+            this.recordSoundName = '';
+            this.alertService.customPath = '';
+          }
+        } catch (_) {
+          this.recordSoundPath = '';
+          this.recordSoundName = '';
+          this.alertService.customPath = '';
+        }
+      }
+      // ★ 识别框显示 + USB 画质增强恢复
       this.drawBoxesOn = s.drawBoxesOn;
       this.usbBrightness = s.usbBrightness;
       this.usbSharpness = s.usbSharpness;
@@ -885,11 +698,8 @@ struct Index {
       this.aiDenoise = s.aiDenoise;
       this.aiClarity = s.aiClarity;
       this.aiColorRestore = s.aiColorRestore;
-      this.faceEnabled = s.faceEnabled;
-      // ★ 画中画后台识别 + 语音命令 + 应用内更新设置恢复
+      // ★ 画中画后台识别 + 应用内更新设置恢复
       this.pipEnabled = s.pipEnabled;
-      this.voiceCmdEnabled = s.voiceCmdEnabled;
-      this.vcWakeWord = s.vcWakeWord;
       this.updateAutoCheck = s.updateAutoCheck;
       this.updateSkipTag = s.updateSkipTag;
       this.updateSnoozeUntil = s.updateSnoozeUntil;
@@ -911,31 +721,14 @@ struct Index {
         }
         SettingsStore.save({ usbParamModeMigrated: true });
       }
-      this.speech.enabled = this.speechOn;
-      this.speech.volumePct = this.speechVolume;
-      this.alertService.enabled = this.recordSoundOn;
-      this.alertService.customPath = this.recordSoundPath;
-      if (this.recordSoundPath.length > 0) {
-        try {
-          if (!fs.accessSync(this.recordSoundPath)) {
-            this.recordSoundPath = '';
-            this.recordSoundName = '';
-            this.alertService.customPath = '';
-          }
-        } catch (_) {
-          this.recordSoundPath = '';
-          this.recordSoundName = '';
-          this.alertService.customPath = '';
-        }
-      }
       let durSec = Math.round(s.recordDurationMs / 1000);
       if (durSec < 5) durSec = 5;
       if (durSec > 30) durSec = 30;
       this.recordDurationSec = durSec;
       this.recordDurationMs = durSec * 1000;
 
+      // ★ YOLO 模型加载：保存的模型不存在时回退默认模型，最终兜底 yolo26m_640
       await this.models.init(ctx);
-      // 兜底：保存的模型不存在时回退默认模型，最终兜底 yolo26m_640
       if (this.modelId === '' || !this.models.findById(this.modelId)) {
         this.modelId = this.models.getDefaultId();
       }
@@ -975,18 +768,14 @@ struct Index {
             this.applyUsbEnhanceSettings();
             this.persistSettings();
             this.showToast(this.tr($r('app.string.i_sr_recover_fail')));
-            this.speak('超分模型恢复失败');
           }
         });
-      }
-      // ★ 人脸识别恢复：rawfile 提取三模型 + initFace + native 开关 + HUD 轮询
-      if (this.faceEnabled) {
-        this.startFace();
       }
       // ★ 电池电量：置信度旁显示，60s 轮询刷新
       this.startBatteryPoll();
       // ★ 应用更新：每小时 tick + 启动 20s 首检（内部 24h 节流）
       this.scheduleUpdateChecks();
+      // ★ YOLO 上次是关闭的：native 侧同步关闭（开启时 initYolo 链路已就绪）
       if (!this.yoloEnabled) {
         try { entry.setYoloEnabled(false); } catch (_) {}
       }
@@ -1004,20 +793,6 @@ struct Index {
       // ★ 能耗模式：节奏参数 + 推理线程数立即应用（native 原子热更新）
       this.applyPowerParams();
 
-      // ★ OCR 模型集列表刷新（内置 paddle + 外部模型目录扫描）
-      this.ocrModelSets = this.ocr.listSets(ctx);
-      // ★ OCR 上次是开启的：按退出前的模型集恢复引擎（异步，不阻塞启动）
-      if (this.ocrEnabled) {
-        const ocrOk = await this.ocr.initSet(ctx, this.ocrModelId);
-        if (ocrOk) {
-          this.applyOcrParams();
-          try { entry.setOcrEnabled(true); } catch (_) {}
-        } else {
-          this.ocrEnabled = false;
-          this.persistSettings();
-        }
-      }
-
       try {
         this.fontSandboxPath = await this.copyFontToSandbox(ctx);
         if (this.fontSandboxPath) entry.setFontPath(this.fontSandboxPath);
@@ -1032,21 +807,6 @@ struct Index {
         this.depthCm = depth;
         this.pushDepthRecord(depth);
         this.checkAutoRecord(list);
-        this.announceDetections(merged);
-      };
-
-      this.vision.onOcrText = (text: string): void => {
-        // ★ 弹窗打开期间：已有内容则冻结不刷新（防止阅读时被新结果刷掉），无内容允许填充
-        if (this.ocrPopupVisible && this.ocrText.length > 0) {
-          return;
-        }
-        this.ocrText = text;
-      };
-
-      // ★ OCR 识别进度只进 HUD"识别中"徽标（不再画在画面上）
-      this.vision.onOcrProgress = (done: number, total: number): void => {
-        this.ocrDone = done;
-        this.ocrTotal = total;
       };
 
       const usb = this.cameraService.getUsbState();
@@ -1067,15 +827,24 @@ struct Index {
       // ★ 位置水印循环：当前地名解析（系统逆地理免费优先，高德/百度 Key 在 GeoService 顶部补充）
       this.startGeoLoop();
 
-      // ★ 语音命令：冷启动设置已恢复，直接进入唤醒监听循环
-      //   （首个 onPageShow 被 pageHidden=false 守卫拦截，不会重复启动）
-      if (this.voiceCmdEnabled) {
-        this.startVcWakeLoop();
-      }
+      // ★ 首次同意时预览 XComponent 已 onLoad 过（当时被同意门拦截）：
+      //   此处手动启动相机链路；已同意的冷启动仍由 onLoad 正常触发
+      let cameraStarted = false;
+      try {
+        const rawId = this.rawCtrl.getXComponentSurfaceId();
+        const previewId = this.xcController.getXComponentSurfaceId();
+        if (rawId && previewId) {
+          this.startOrRestoreCamera(rawId, previewId);
+          this.setupPip();
+          cameraStarted = true;
+        }
+      } catch (_) {}
 
-      this.loading = false;
+      if (!cameraStarted) {
+        this.loading = false;
+      }
     } catch (e) {
-      console.error('[aboutToAppear]', e);
+      console.error('[continueAfterConsent]', e);
       this.loading = false;
     }
   }
@@ -1088,9 +857,6 @@ struct Index {
   onPageHide(): void {
     this.pageHidden = true;
     this.persistSettings();
-    // ★ 语音命令：退后台停唤醒监听（麦克风不跨生命周期持有）
-    this.stopVcWakeLoop();
-    this.vcDialog = 0;
     // ★ PiP 保活：预览在跑 + 控制器就绪 → 相机/管线/识别原样保留，
     //   尝试主动拉起小窗并武装 3s 看门狗（未拉起 → stopForBackground 省电）
     if (this.pipEnabled && this.pipReady && this.previewReady && !this.switching) {
@@ -1111,15 +877,6 @@ struct Index {
     // ★ 回前台释放画中画保活长时任务（两条恢复路径共用）
     this.stopPipKeepAliveTask();
     this.maybeCheckUpdate(false);
-    // ★ 语音命令：回前台恢复唤醒监听循环
-    if (this.voiceCmdEnabled) {
-      this.startVcWakeLoop();
-    }
-    // ★ 人脸 HUD 轮询：退后台已停（见 stopForBackground），回前台按开关恢复；
-    //   startFaceInfoPoll 幂等（先停后启），PiP 保活路径未停时重复调用无副作用
-    if (this.faceEnabled) {
-      this.startFaceInfoPoll();
-    }
     const self = this;
     // ★ PiP 保活恢复：管线一直在跑，无需重建相机——停小窗、恢复推理开关、
     //   surface 变了重绑、恢复识别结果分发即可
@@ -1164,9 +921,23 @@ struct Index {
   }
 
   // ★ 按退出前选中的摄像头恢复：USB → 重连；否则直接启动手机摄像头
+  //   USB 在位（插着摄像头冷启动 / 后台挂起期间插入）→ 无视上次位置直接切 USB 画面，
+  //   与前台热插入 notifyUsbAttached 同语义；复用 2.5s 去重令牌防止回前台补投的
+  //   插播公共事件与本恢复路径双重连接（connectUsbDevice 不可重入）：
+  //   令牌未过期 = notifyUsbAttached 刚发起连接 → 跳过 startCamera 由该流程独占，
+  //   连接失败由其内部 restoreCamera 回退，不与手机相机互踩
   private startOrRestoreCamera(rawId: string, previewId: string): void {
     if (this.cameraPosition === 2) {
       this.resumeUsbCamera();
+      return;
+    }
+    const cams = UsbDeviceScanner.scan();
+    if (cams.length > 0) {
+      if (Date.now() - this.lastUsbNotifyMs > 2500) {
+        this.lastUsbNotifyMs = Date.now();
+        this.appendUvcLog('restore: usb camera present, auto switch');
+        this.connectUsbDevice(cams[0]);
+      }
       return;
     }
     this.startCamera(rawId, previewId);
@@ -1231,38 +1002,9 @@ struct Index {
     if (!this.yoloEnabled) { this.detList = []; this.mergedList = []; }
     // ★ 照抄 Android toggleRecognize 文案
     this.showToast(this.tr(this.yoloEnabled ? $r('app.string.i_yolo_on') : $r('app.string.i_yolo_off')));
-    this.speak(this.yoloEnabled ? '已开启识别' : '已关闭识别');
     this.persistSettings();
   }
 
-  // ═══════════════ OCR 文字识别（开关/参数/模型集切换）═══════════════
-  // 引擎：OcrManager 管理 RapidOCR 模型集（内置 paddle/paddle5 + 外部目录扫描）；
-  // 触发：native 端场景变化+间隔判定（g_trigger_interval_ms，默认 1500ms），
-  //       ArkTS 侧仅控制开关、det 阈值与间隔参数下发
-  private async toggleOcr(): Promise<void> {
-    if (this.ocrEnabled) {
-      this.ocrEnabled = false;
-      try { entry.setOcrEnabled(false); } catch (_) {}
-      this.ocrText = '';
-      this.ocrDone = 0;
-      this.ocrTotal = 0;
-      this.speak('已关闭文字识别');
-      this.persistSettings();
-      return;
-    }
-    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-    const ok = await this.ocr.initSet(ctx, this.ocrModelId);
-    if (!ok) {
-      this.showToast(this.tr($r('app.string.i_ocr_fail')));
-      return;
-    }
-    this.ocrEnabled = true;
-    this.applyOcrParams();
-    try { entry.setOcrEnabled(true); } catch (_) {}
-    this.showToast(this.tr($r('app.string.i_ocr_on')));
-    this.speak('文字识别已开启');
-    this.persistSettings();
-  }
 
   // ★ 能耗模式：节奏参数 + 推理线程数统一应用（启动恢复/预设/滑条共用）
   private applyPowerParams(): void {
@@ -1274,11 +1016,6 @@ struct Index {
     try { entry.setOcrTriggerInterval(this.powerOcrMs); } catch (_) {}
   }
 
-  // ★ OCR 参数：det 阈值三件套 + 定时识别间隔（引擎加载后立即生效）
-  private applyOcrParams(): void {
-    try { entry.setOcrDetParams(this.ocrDbScore, this.ocrDbBox, this.ocrUnclip); } catch (_) {}
-    try { entry.setOcrTriggerInterval(this.powerOcrMs); } catch (_) {}
-  }
 
   // ★ 能耗三档预设：固定参数表立即应用 + 立即保存
   private applyPowerPreset(mode: number): void {
@@ -1296,7 +1033,6 @@ struct Index {
     const presetNames: Resource[] = [$r('app.string.p_saver'), $r('app.string.p_standard'),
       $r('app.string.p_perf')];
     this.showToast(this.tr($r('app.string.p_switched_to'), this.tr(presetNames[mode])));
-    this.speak(['已切换到省电模式', '已切换到标准模式', '已切换到性能模式'][mode]);
   }
 
   // ★ 能耗滑条微调：任一滑条拖动 → 自定义档，立即应用 + 立即保存
@@ -1316,48 +1052,8 @@ struct Index {
     this.applyPowerParams();
     this.persistSettings();
     this.showToast(this.tr($r('app.string.p_switched_to'), this.tr($r('app.string.p_custom'))));
-    this.speak('已切换到自定义模式');
   }
 
-  // ★ OCR 模型集切换：释放旧引擎 → 按新模型集路径初始化 → 恢复参数与开关
-  private async selectOcrSet(id: string): Promise<void> {
-    if (id === this.ocrModelId) return;
-    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-    const wasEnabled = this.ocrEnabled;
-    this.ocrModelId = id;
-    this.persistSettings();
-    const ok = await this.ocr.switchSet(ctx, id);
-    if (!ok) {
-      this.showToast(this.tr($r('app.string.i_model_fail')));
-      // 回退旧模型集
-      this.ocrModelId = this.ocr.currentSetId !== '' ? this.ocr.currentSetId : 'paddle';
-      this.persistSettings();
-      return;
-    }
-    this.applyOcrParams();
-    if (wasEnabled || this.ocrEnabled) {
-      try { entry.setOcrEnabled(true); } catch (_) {}
-    }
-    const set = this.findOcrSetName(id);
-    this.showToast(this.tr($r('app.string.i_switched_fmt'), set));
-    this.speak(`已切换到${set}`);
-    this.persistSettings();
-  }
-
-  private findOcrSetName(id: string): string {
-    for (let i = 0; i < this.ocrModelSets.length; i++) {
-      if (this.ocrModelSets[i].id === id) return this.ocrModelSets[i].name;
-    }
-    return id;
-  }
-
-  // ★ OCR 模型集短名（HUD 徽标用）：内置两套映射"普通/票据"，自定义取前 4 字
-  private shortOcrSetName(): string {
-    if (this.ocrModelId === 'paddle') return this.tr($r('app.string.ocr_short_general'));
-    if (this.ocrModelId === 'paddle5') return this.tr($r('app.string.ocr_short_receipt'));
-    const n = this.findOcrSetName(this.ocrModelId);
-    return n.length > 4 ? n.substring(0, 4) : n;
-  }
 
   private applyConfThresh(v: number): void {
     this.confThresh = v;
@@ -1373,7 +1069,6 @@ struct Index {
     if (!this.motionEnabled) { this.motionLevel = 0; }
     // ★ 照抄 Android toggleMotion 文案
     this.showToast(this.tr(this.motionEnabled ? $r('app.string.i_motion_on') : $r('app.string.i_motion_off')));
-    this.speak(this.motionEnabled ? '已开启运动检测' : '已关闭运动检测');
     this.persistSettings();
   }
 
@@ -1383,14 +1078,9 @@ struct Index {
     entry.setDepthEnabled(this.depthEnabled);
     if (!this.depthEnabled) { this.depthCm = 0; }
     this.showToast(this.tr(this.depthEnabled ? $r('app.string.i_depth_on') : $r('app.string.i_depth_off')));
-    this.speak(this.depthEnabled ? '已开启水深检测' : '已关闭水深检测');
     this.persistSettings();
   }
 
-  // ★ 语音播报：统一出口（静音模式/开关关闭在 SpeechService 内部拦截）
-  private speak(text: string): void {
-    this.speech.speak(text);
-  }
 
   // ═══════════════ i18n 辅助：资源取串 / 语言切换 / 模型名裁剪 ═══════════════
   // ★ tr：Resource → 当前语言字符串（toast/拼接场景用；Text/Button 直接 $r 即可）；
@@ -1413,13 +1103,16 @@ struct Index {
     this.persistSettings();
   }
 
-  // ★ 类别名显示列表：英文界面且英文标签就绪（与中文表等长）时用英文，否则回退中文
+  // ★ 类别名显示列表：英文界面且英文标签就绪（与中文表等长）时用英文，否则回退中文。
+  //   必须 slice() 拷贝：@State 数组被 ArkUI 包装为状态观察代理（JSProxy），
+  //   代理对象传入 native 后 napi_get_array_length 解析失败会静默返回，
+  //   导致识别框标签拿不到类名（回退显示序号）；slice() 产物是真正的普通数组
   private displayClassNames(): string[] {
     if (this.appLangEn && this.modelLabels.length > 0 &&
       this.modelLabelsEn.length === this.modelLabels.length) {
-      return this.modelLabelsEn;
+      return this.modelLabelsEn.slice();
     }
-    return this.modelLabels;
+    return this.modelLabels.slice();
   }
 
   // ★ 徽标模型名：去掉分辨率后缀（yolo26m_640 → yolo26m）
@@ -1427,72 +1120,21 @@ struct Index {
     return this.modelId.replace(/_\d+$/, '');
   }
 
-  // ★ 摄像头名称（界面语言版）：camLabel 保持中文供语音播报，界面提示用本方法
+  // ★ 摄像头名称（界面语言版）：界面提示用本方法
   private camLabelLocal(): string {
     if (this.cameraPosition === 2) return this.tr($r('app.string.cam_usb_short'));
     return this.cameraPosition === 1
       ? this.tr($r('app.string.cam_front_full')) : this.tr($r('app.string.cam_back_full'));
   }
 
-  // ★ 颜值分项名（native comps 数组顺序 → 本地化名）
-  private faceCompName(i: number): string {
-    const keys: Resource[] = [$r('app.string.fc_symmetry'), $r('app.string.fc_eye_shape'),
-      $r('app.string.fc_brow'), $r('app.string.fc_nose'), $r('app.string.fc_mouth'),
-      $r('app.string.fc_ratio'), $r('app.string.fc_eye_type')];
-    if (i < 0 || i >= keys.length) return '';
-    return this.tr(keys[i]);
-  }
 
-  // ★ AI 修复进度特效名（fx_* 按特效索引取本地化名）
-  private restoreEffectName(i: number): string {
-    const keys: Resource[] = [$r('app.string.fx_starlight'), $r('app.string.fx_ripple'),
-      $r('app.string.fx_flow'), $r('app.string.fx_scan')];
-    if (i < 0 || i >= keys.length) return '';
-    return this.tr(keys[i]);
-  }
 
-  // ★ 识别结果语音播报：类名+数量自然语言（"识别到草鱼3条、鲫鱼1条"）
-  //   识别循环高频回调，SpeechService 内部节流（内容变化 5 秒/同内容 15 秒）
-  private announceDetections(merged: Merged[]): void {
-    if (!this.detectSpeakOn || !this.speechOn || !this.yoloEnabled || merged.length === 0) return;
-    const parts: string[] = [];
-    for (let i = 0; i < merged.length && i < 3; i++) {
-      parts.push(`${merged[i].name}${merged[i].count}${measureFor(merged[i].name)}`);
-    }
-    this.speech.announceDetections(`识别到${parts.join('、')}`);
-  }
-
-  // ★ 语音播报开关（识别设置弹窗）
-  private toggleSpeech(): void {
-    this.speechOn = !this.speechOn;
-    this.speech.enabled = this.speechOn;
-    this.speak(this.speechOn ? '语音播报已开启' : '语音播报已关闭');
-    this.persistSettings();
-  }
-
-  // ★ 语音播报音量（0~100，线性映射 TTS 音量 0~1）
-  private onSpeechVolumeChange(v: number): void {
-    this.speechVolume = v;
-    this.speech.volumePct = v;
-    this.persistSettings();
-    // ★ 松手即试听：播报一句让用户听到调整后的实际音量
-    this.speak(`播报音量${v}%`);
-  }
-
-  // ★ YOLO 识别结果朗读开关（识别设置内，默认关闭）：只控制"识别到xx N条"的实时朗读
-  private toggleDetectSpeak(): void {
-    this.detectSpeakOn = !this.detectSpeakOn;
-    this.showToast(this.tr(this.detectSpeakOn ? $r('app.string.i_read_on') : $r('app.string.i_read_off')));
-    this.speak(this.detectSpeakOn ? '已开启识别朗读' : '已关闭识别朗读');
-    this.persistSettings();
-  }
 
   // ★ 识别框/标签画面显示开关：关闭后画面不画框/文字（识别、朗读、自动录像不受影响）
   private toggleDrawBoxes(): void {
     this.drawBoxesOn = !this.drawBoxesOn;
     try { entry.setDrawBoxesEnabled(this.drawBoxesOn); } catch (_) {}
     this.showToast(this.tr(this.drawBoxesOn ? $r('app.string.i_boxes_show') : $r('app.string.i_boxes_hide')));
-    this.speak(this.drawBoxesOn ? '已显示识别框和文字' : '已隐藏识别框和文字');
     this.persistSettings();
   }
 
@@ -1518,38 +1160,12 @@ struct Index {
     this.applyUsbEnhanceSettings();
     this.persistSettings();
     this.showToast(this.tr($r('app.string.i_uw_reset')));
-    this.speak('已恢复默认值');
   }
 
   // ★ SR 模型会话已加载标志：srInit 非幂等（重复调用重建 onnxruntime 会话），
   //   加载成功后置 true，USB 增强（mode 2）与相册 AI 修复共用同一会话不再重载
   private srModelReady: boolean = false;
 
-  // ★ 上色模型（DDColor-L，约 241MB）会话已加载标志：colorInit 加载耗时数秒，
-  //   成功后常驻（黑白照片上色与相册 AI 修复共用），不重复加载
-  private colorModelReady: boolean = false;
-
-  // ★ AI 上色模型确保加载：rawfile 提取 ddcolor.onnx（241MB 一次性拷贝）到沙箱
-  //   + native 异步建会话（DDColor-L：黑白/棕褐照片 → 自然彩色，端侧推理）
-  private async ensureColorModel(): Promise<boolean> {
-    if (this.colorModelReady) return true;
-    try {
-      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      const name = 'ddcolor.onnx';
-      const dest = `${ctx.filesDir}/${name}`;
-      if (!fs.accessSync(dest)) {
-        const data = await ctx.resourceManager.getRawFileContent(`models/${name}`);
-        const file = fs.openSync(dest, fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC);
-        fs.writeSync(file.fd, data.buffer);
-        fs.closeSync(file);
-      }
-      const ok = await entry.initColor(dest, this.powerThreads);
-      this.colorModelReady = ok;
-      return ok;
-    } catch (e) {
-      return false;
-    }
-  }
 
   // ★ AI 超分模型确保加载：rawfile 提取到沙箱 + native 加载（QuickSRNetMedium x4）
   private async ensureSrModel(): Promise<boolean> {
@@ -1587,7 +1203,6 @@ struct Index {
       const ok = await this.initSrModel(mode);
       if (!ok) {
         this.showToast(this.tr($r('app.string.i_sr_fail')));
-        this.speak('超分模型加载失败');
         mode = 1;
       }
     }
@@ -1652,733 +1267,6 @@ struct Index {
     this.persistSettings();
   }
 
-  // ═══════════════ 人脸识别（SCRFD 检测 + 106 关键点 + 性别年龄颜值）═══════════════
-  // 数据链：native 每 250ms 轮询 getFaceInfo() → faceHudFaces/faceHudRows →
-  //         HUD 每人脸一行摘要；详情面板（头像/分项条/箭头）按需弹出
-  // ★ 人脸识别：rawfile 提取三模型（SCRFD det_500m / 2d106det / genderage）+ initFace
-  private async initFaceModels(): Promise<boolean> {
-    try {
-      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      const names: string[] = ['det_500m.onnx', '2d106det.onnx', 'genderage.onnx'];
-      const paths: string[] = [];
-      for (const name of names) {
-        const dest = `${ctx.filesDir}/${name}`;
-        if (!fs.accessSync(dest)) {
-          const data = await ctx.resourceManager.getRawFileContent(`models/${name}`);
-          const file = fs.openSync(dest, fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC);
-          fs.writeSync(file.fd, data.buffer);
-          fs.closeSync(file);
-        }
-        paths.push(dest);
-      }
-      const ok = await entry.initFace(paths[0], paths[1], paths[2], this.powerThreads);
-      // 加载成功置就绪标志：相机开关与相册静图分析共用同一组模型，
-      // 后续分析不再重复数秒级的模型加载
-      if (ok) {
-        this.faceModelsReady = true;
-      }
-      return ok;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  // ★ 相册静图人脸识别 + 颜值打分：当前预览图（源图或修复结果）读像素 →
-  //   native analyzeFaces（长边 >1280 自动降采样；SCRFD 检测 + 106 关键点 +
-  //   性别年龄 + 几何颜值）→ JSON 解析为 FaceHudItem 列表驱动框叠加。
-  //   送检尺寸（albumFaceDw/Dh）与显示区尺寸（photoAreaW/H）共同做
-  //   contain-fit 映射定位人脸框；点框弹分项详情卡
-  // ★ 相册人脸识别 + 颜值打分（支持批量）：多选照片 → 逐张解码源图识别，
-  //   实时切预览展示当前张，完成后 ‹ › 翻页浏览各张人脸框/详情卡；无待处理
-  //   清单（如修复完成后的结果图）→ 仅识别当前预览图。模型与相机人脸识别
-  //   共用（首次提取 rawfile + initFace 数秒）；送检尺寸（albumFaceDw/Dh）
-  //   与显示区尺寸（photoAreaW/H）共同做 contain-fit 映射定位人脸框
-  private async analyzeAlbumFaces(): Promise<void> {
-    if (this.faceAnalyzing || this.restoring) return;
-    const uris = this.pendingRestoreUris;
-    if (uris.length === 0 && !this.albumPreviewPm) return;
-    // 模型懒加载：与相机人脸识别共用（首次提取 rawfile + initFace 数秒）
-    if (!this.faceModelsReady) {
-      this.showToast(this.tr($r('app.string.i_face_loading')));
-      const ok = await this.initFaceModels();
-      if (!ok) {
-        this.showToast(this.tr($r('app.string.i_face_fail')));
-        return;
-      }
-    }
-    this.faceAnalyzing = true;
-    this.faceAnalyzeTotal = uris.length > 0 ? uris.length : 1;
-    this.faceAnalyzeIdx = -1;
-    this.albumFaces = [];
-    this.albumFaceDetailIdx = -1;
-    // 批量结果先攒本地：全部完成后一次性提交 albumFaceResults（上一轮结果
-    // 的像素图在新预览就位前一直存活，翻页/预览不会踩已释放对象）
-    const results: AlbumFaceResult[] = [];
-    try {
-      if (uris.length === 0) {
-        // ── 单张：识别当前预览图（不改变像素图所有权）──
-        this.faceAnalyzeIdx = 0;
-        const pm = this.albumPreviewPm;
-        if (pm) {
-          const one = await this.analyzeOnePm(pm);
-          if (one === undefined) {
-            this.showToast(this.tr($r('app.string.i_face_ready')));
-          } else {
-            this.albumFaceDw = one.dw;
-            this.albumFaceDh = one.dh;
-            this.albumFaces = one.faces;
-            // 上一轮批量结果仍被翻页浏览：同步刷新当前张数据保持一致
-            if (this.albumFaceResultIdx >= 0 && this.albumFaceResultIdx < this.albumFaceResults.length) {
-              this.albumFaceResults[this.albumFaceResultIdx].faces = one.faces;
-              this.albumFaceResults[this.albumFaceResultIdx].dw = one.dw;
-              this.albumFaceResults[this.albumFaceResultIdx].dh = one.dh;
-            }
-            if (one.faces.length === 0) {
-              this.showToast(this.tr($r('app.string.i_face_none')));
-            } else {
-              this.speak(`检测到${one.faces.length}张人脸`);
-            }
-          }
-        }
-      } else {
-        // ── 批量：逐张解码源图 → 识别 → 实时切预览，完成后可翻页浏览 ──
-        // 上一轮批量结果先快照断开（翻页不再引用），其像素图待新预览首次
-        // 就位后统一释放——先换新图再释放旧图，预览不出空档
-        const oldResults: AlbumFaceResult[] = this.albumFaceResults;
-        this.albumFaceResults = [];
-        this.albumFaceResultIdx = -1;
-        const oldPrev = this.albumPreviewPm;
-        let swapped = false;
-        for (let i = 0; i < uris.length; i++) {
-          this.faceAnalyzeIdx = i;
-          const pm = await this.decodeForRestore(uris[i]);
-          if (!pm) {
-            continue;                           // 单张解码失败跳过，不中断整批
-          }
-          let one: AlbumFaceResult | undefined = undefined;
-          let failed = false;
-          try {
-            one = await this.analyzeOnePm(pm);
-          } catch (e) {
-            failed = true;
-          }
-          if (failed || one === undefined) {
-            // 识别异常：保留已出结果提前结束；undefined=模型未就绪
-            this.showToast(this.tr(failed ? $r('app.string.i_face_keep') : $r('app.string.i_face_ready')));
-            break;
-          }
-          results.push(one);
-          // 实时切预览到刚识别完的照片：pm 所有权归结果数组，预览仅借用，
-          // 直接换引用（不走 swapAlbumPreview——那会释放仍在结果里的像素图）
-          this.albumPreviewPm = pm;
-          this.albumFaces = one.faces;
-          this.albumFaceDw = one.dw;
-          this.albumFaceDh = one.dh;
-          if (!swapped) {
-            // 新预览首次就位：释放旧预览与上一轮批量结果持有的其余像素图
-            if (oldPrev) {
-              try { oldPrev.release(); } catch (_) {}
-            }
-            for (const r of oldResults) {
-              if (r.pm !== oldPrev) {
-                try { r.pm.release(); } catch (_) {}
-              }
-            }
-            swapped = true;
-          }
-        }
-        if (swapped) {
-          this.albumFaceResults = results;
-          this.albumFaceResultIdx = results.length - 1;
-          // 汇总播报：累计人脸数（0 张也提交结果，翻页仍可查看各张照片）
-          let sum = 0;
-          for (const r of results) {
-            sum += r.faces.length;
-          }
-          if (sum === 0) {
-            this.showToast(this.tr($r('app.string.i_face_none')));
-          } else {
-            this.speak(`检测到${sum}张人脸`);
-          }
-        } else {
-          // 整批解码失败：恢复上一轮结果引用，不清状态
-          this.albumFaceResults = oldResults;
-        }
-      }
-    } catch (e) {
-      // 单张路径 analyzeOnePm 抛异常（读像素/解析失败）等意外错误兜底
-      this.showToast(this.tr($r('app.string.i_face_analyze')));
-    } finally {
-      this.faceAnalyzing = false;
-    }
-  }
-
-  // ★ 单张像素图人脸分析：读像素 → native analyzeFaces（BGRA/RGBA 自适应，
-  //   长边>1280 自动降采样）→ JSON 解析。返回带送检尺寸的结果；模型未就绪
-  //   返回 undefined；读像素/解析异常向上抛由调用方兜底
-  private async analyzeOnePm(pm: image.PixelMap): Promise<AlbumFaceResult | undefined> {
-    const info = await pm.getImageInfo();
-    const w = info.size.width;
-    const h = info.size.height;
-    const isBgra = info.pixelFormat === image.PixelMapFormat.BGRA_8888;
-    const buf = new ArrayBuffer(w * h * 4);
-    await pm.readPixelsToBuffer(buf);
-    const json = await entry.analyzeFaces(buf, w, h, isBgra);
-    const r = JSON.parse(json) as FaceHudInfo;
-    if (r.ready !== undefined && !r.ready) {
-      return undefined;
-    }
-    const faces: FaceHudItem[] =
-      r.faces !== undefined && r.faces !== null ? r.faces : [];
-    const res: AlbumFaceResult = {
-      pm: pm,
-      faces: faces,
-      dw: r.dw !== undefined && r.dw > 0 ? r.dw : w,
-      dh: r.dh !== undefined && r.dh > 0 ? r.dh : h
-    };
-    return res;
-  }
-
-  // ★ 批量识别结果翻页：切预览到指定张（像素图所有权归结果数组，预览仅
-  //   借用，直接换引用不释放），同步切人脸列表与送检尺寸
-  private showFaceResultAt(idx: number): void {
-    if (idx < 0 || idx >= this.albumFaceResults.length) {
-      return;
-    }
-    const r = this.albumFaceResults[idx];
-    this.albumPreviewPm = r.pm;
-    this.albumFaces = r.faces;
-    this.albumFaceDw = r.dw;
-    this.albumFaceDh = r.dh;
-    this.albumFaceDetailIdx = -1;
-    this.albumFaceResultIdx = idx;
-  }
-
-  // ★ 释放批量识别结果持有的全部像素图：预览正借用其中一张时先断开引用
-  //   再释放（调用方同一 tick 内会立即换上新图，预览不会出现空档）
-  private clearFaceResults(): void {
-    if (this.albumFaceResults.length === 0) {
-      return;
-    }
-    const cur = this.albumPreviewPm;
-    // ★ 性能：循环内不直接写状态变量（避免逐次触发状态依赖更新），先记标志、循环外一次写入
-    let detachPreview = false;
-    for (const r of this.albumFaceResults) {
-      if (cur === r.pm) {
-        detachPreview = true;
-      }
-      try { r.pm.release(); } catch (_) {}
-    }
-    if (detachPreview) {
-      this.albumPreviewPm = undefined;
-    }
-    this.albumFaceResults = [];
-    this.albumFaceResultIdx = -1;
-  }
-
-  // ★ 汇总行文案：批量（多张照片逐张识别）显示累计检测数与平均颜值；
-  //   单张沿用检测数 + 点框看分项提示
-  private albumFaceSummaryText(): string {
-    if (this.albumFaceResults.length > 1) {
-      let sum = 0;
-      let bSum = 0;
-      let bN = 0;
-      for (const r of this.albumFaceResults) {
-        sum += r.faces.length;
-        for (const f of r.faces) {
-          if (f.beauty >= 0) {
-            bSum += f.beauty;
-            bN++;
-          }
-        }
-      }
-      const avg = bN > 0 ? this.tr($r('app.string.i_avg_beauty_fmt'), Math.round(bSum / bN)) : '';
-      return this.tr($r('app.string.i_album_fmt'), this.albumFaceResults.length, sum, avg);
-    }
-    return this.tr($r('app.string.i_album_hint_fmt'), this.albumFaces.length, this.albumAvgBeautyText());
-  }
-
-  // ───────── 人脸框 contain-fit 映射（送检图坐标 → 照片显示区 vp 坐标）─────────
-  // Image 用 objectFit(Contain) 显示：实际显示矩形 = min(容器/图) 等比缩放居中。
-  // faceBoxScale 求 vp/送检px 比例，faceBoxLeft/Top 加上居中偏移定位框左上角
-
-  private faceBoxScale(): number {
-    if (this.albumFaceDw <= 0 || this.albumFaceDh <= 0 ||
-      this.photoAreaW <= 0 || this.photoAreaH <= 0) {
-      return 0;
-    }
-    return Math.min(this.photoAreaW / this.albumFaceDw, this.photoAreaH / this.albumFaceDh);
-  }
-
-  private faceBoxLeft(f: FaceHudItem): number {
-    const s = this.faceBoxScale();
-    return (this.photoAreaW - this.albumFaceDw * s) / 2 + f.x * s;
-  }
-
-  private faceBoxTop(f: FaceHudItem): number {
-    const s = this.faceBoxScale();
-    return (this.photoAreaH - this.albumFaceDh * s) / 2 + f.y * s;
-  }
-
-  private faceBoxW(f: FaceHudItem): number {
-    return Math.max(24, f.w * this.faceBoxScale());
-  }
-
-  private faceBoxH(f: FaceHudItem): number {
-    return Math.max(24, f.h * this.faceBoxScale());
-  }
-
-  // 框上标签：性别 + 年龄 + 颜值（未知项跳过，全未知显示"人脸"）
-  private faceLabelText(f: FaceHudItem): string {
-    let t = '';
-    if (f.gender === 0) {
-      t = this.tr($r('app.string.i_g_f'));
-    } else if (f.gender === 1) {
-      t = this.tr($r('app.string.i_g_m'));
-    }
-    if (f.age >= 0) {
-      t += this.tr($r('app.string.i_age_fmt'), f.age);
-    }
-    if (f.beauty >= 0) {
-      t += ` ${this.tr($r('app.string.i_beauty_inline'), f.beauty)}`;
-    }
-    return t.length > 0 ? t : this.tr($r('app.string.i_face_word'));
-  }
-
-  // 详情卡标题：性别 + 年龄（不含颜值，颜值单独大字展示）
-  private faceGenderAgeText(f: FaceHudItem): string {
-    let t = '';
-    if (f.gender === 0) {
-      t = this.tr($r('app.string.i_g_f'));
-    } else if (f.gender === 1) {
-      t = this.tr($r('app.string.i_g_m'));
-    }
-    if (f.age >= 0) {
-      t += ` ${this.tr($r('app.string.i_age_fmt'), f.age)}`;
-    }
-    return t.length > 0 ? t : this.tr($r('app.string.i_g_u'));
-  }
-
-  // 汇总行文案：平均颜值（无有效样本返回空串）
-  private albumAvgBeautyText(): string {
-    let sum = 0;
-    let cnt = 0;
-    for (const f of this.albumFaces) {
-      if (f.beauty >= 0) {
-        sum += f.beauty;
-        cnt++;
-      }
-    }
-    return cnt > 0 ? this.tr($r('app.string.i_avg_beauty_fmt'), Math.round(sum / cnt)) : '';
-  }
-
-  // ★ 人脸识别开关：开启时加载模型，失败回退；关闭停 HUD 轮询
-  private async toggleFace(): Promise<void> {
-    this.faceEnabled = !this.faceEnabled;
-    if (this.faceEnabled) {
-      const ok = await this.initFaceModels();
-      if (!ok) {
-        this.showToast(this.tr($r('app.string.i_face_fail')));
-        this.speak('人脸模型加载失败');
-        this.faceEnabled = false;
-      }
-    }
-    try { entry.setFaceEnabled(this.faceEnabled); } catch (_) {}
-    if (this.faceEnabled) {
-      this.startFaceInfoPoll();
-    } else {
-    this.stopFaceInfoPoll();
-      this.faceHudRows = [];
-      this.faceHudFaces = [];
-      this.closeFaceDetail();
-    }
-    this.showToast(this.tr(this.faceEnabled ? $r('app.string.i_face_on') : $r('app.string.i_face_off')));
-    this.speak(this.faceEnabled ? '已开启人脸识别' : '已关闭人脸识别');
-    this.persistSettings();
-  }
-
-  // ★ 人脸识别启动（重启恢复路径）：确保模型加载 + native 开关 + HUD 轮询
-  private async startFace(): Promise<void> {
-    const ok = await this.initFaceModels();
-    if (!ok) {
-      this.faceEnabled = false;
-      this.persistSettings();
-      return;
-    }
-    try { entry.setFaceEnabled(true); } catch (_) {}
-    this.startFaceInfoPoll();
-  }
-
-  // ★ HUD 人脸信息轮询：250ms 拉一次 getFaceInfo JSON → 每人脸一行摘要 + 详情箭头实时刷新
-  private startFaceInfoPoll(): void {
-    this.stopFaceInfoPoll();
-    this.faceInfoTimer = setInterval((): void => {
-      this.refreshFaceHud();
-    }, 250);
-  }
-
-  private stopFaceInfoPoll(): void {
-    if (this.faceInfoTimer !== -1) {
-      clearInterval(this.faceInfoTimer);
-      this.faceInfoTimer = -1;
-    }
-  }
-
-  private refreshFaceHud(): void {
-    if (!this.faceEnabled) return;
-    try {
-      const json = entry.getFaceInfo();
-      const info = JSON.parse(json) as FaceHudInfo;
-      const faces: FaceHudItem[] =
-        info.faces !== undefined && info.faces !== null ? info.faces : [];
-      this.faceHudFaces = faces;
-      this.faceHudDw = info.dw !== undefined && info.dw !== null ? info.dw : 0;
-      this.faceHudDh = info.dh !== undefined && info.dh !== null ? info.dh : 0;
-      const rows: FaceHudRow[] = [];
-      const max = Math.min(faces.length, 4);
-      for (let i = 0; i < max; ++i) {
-        rows.push(this.buildFaceRow(i, faces[i], info.count));
-      }
-      // ★ 新数组实例驱动重绘：详情面板/箭头随每次轮询取最新数据
-      this.faceHudRows = rows;
-    } catch (_) {}
-    this.drawFaceArrow();
-    this.refreshFaceDetailAvatar();
-  }
-
-  // ★ 每人脸一行摘要：性别/年龄/颜值 + 失分项 top3；超过 4 人最后一行带"等N人"
-  private buildFaceRow(idx: number, f: FaceHudItem, totalCount: number): FaceHudRow {
-    let text = '';
-    if (f.gender === 0) {
-      text = this.tr($r('app.string.i_g_f'));
-    } else if (f.gender === 1) {
-      text = this.tr($r('app.string.i_g_m'));
-    }
-    if (f.age >= 0) {
-      text += ` ${this.tr($r('app.string.i_age_fmt'), f.age)}`;
-    }
-    if (f.beauty >= 0) {
-      text += ` ${this.tr($r('app.string.i_beauty_inline'), f.beauty)}`;
-    }
-    // 失分项：7 分项中得分最低的 3 项（对称/眼形/眉形/鼻形/嘴形/三庭/眼型）
-    const comps = f.comps;
-    if (comps !== undefined && comps !== null && comps.length === 7) {
-      const order: number[] = [0, 1, 2, 3, 4, 5, 6];
-      order.sort((a: number, b: number): number => comps[a] - comps[b]);
-      const worstParts: string[] = [];
-      for (let i = 0; i < 3; ++i) {
-        const v = comps[order[i]];
-        if (v < 0) continue;
-        worstParts.push(`${this.faceCompName(order[i])}${v}`);
-      }
-      if (worstParts.length > 0) {
-        text += ' ' + this.tr($r('app.string.i_lost_fmt'), worstParts.join(' '));
-      }
-    }
-    if (idx === 3 && totalCount > 4) {
-      text += ' ' + this.tr($r('app.string.i_more_fmt'), totalCount);
-    }
-    if (text.length === 0) {
-      text = this.tr($r('app.string.i_face_detected'));
-    }
-    // ★ 配色与"详细"定位都按 tid（跨帧稳定身份）：tid>0 用 tid，旧数据退回序号
-    const ftid = f.tid !== undefined && f.tid !== null ? f.tid : 0;
-    return { idx: idx, tid: ftid, text: text, color: faceColorOfTid(ftid, idx) };
-  }
-
-  // ★ 打开某张人脸的详情面板（HUD 行"详细"胶囊 / 点击预览识别框）：
-  //   入参为跨帧跟踪 id（tid）——详情面板按它跨轮询跟踪同一张脸
-  private openFaceDetail(tid: number): void {
-    if (tid <= 0) return;
-    this.faceDetailTid = tid;
-    this.faceDetailVisible = true;
-    this.lastAvatarMs = 0;
-    this.refreshFaceDetailAvatar();
-    this.drawFaceArrow();
-  }
-
-  // ★ 关闭详情面板并释放头像 PixelMap（防泄漏；延迟释放避免 Image 还引用着已释放图）
-  private closeFaceDetail(): void {
-    this.faceDetailVisible = false;
-    const old = this.faceDetailAvatar;
-    this.faceDetailAvatar = null;
-    if (old !== null) {
-      setTimeout((): void => { try { old.release(); } catch (_) {} }, 200);
-    }
-  }
-
-  // ★ 详情面板锚点：HUD 顶部偏移 + 固定间距（面板水平居中，箭头从其底部中心出发）
-  private faceDetailPanelY(): number {
-    return this.hudTopOffset + 186;
-  }
-
-  // ★ 人脸框 → 屏幕坐标矩形（vp）：box 归一化（dw/dh）→ 预览区居中映射；
-  //   箭头终点与"点识别框弹详情"的命中判定共用
-  private faceScreenRect(f: FaceHudItem): FaceScreenRect | null {
-    if (this.faceHudDw <= 0 || this.faceHudDh <= 0) {
-      return null;
-    }
-    try {
-      const d = display.getDefaultDisplaySync();
-      const vpw = d.width / d.densityPixels;
-      const vph = d.height / d.densityPixels;
-      const pw = this.previewW > 0 ? this.previewW : vpw;
-      const ph = this.previewH > 0 ? this.previewH : vph;
-      const offX = (vpw - pw) / 2;
-      const offY = (vph - ph) / 2;
-      const x1 = offX + (f.x / this.faceHudDw) * pw;
-      const y1 = offY + (f.y / this.faceHudDh) * ph;
-      const x2 = offX + ((f.x + f.w) / this.faceHudDw) * pw;
-      const y2 = offY + ((f.y + f.h) / this.faceHudDh) * ph;
-      return { x1: x1, y1: y1, x2: x2, y2: y2 };
-    } catch (_) {
-      return null;
-    }
-  }
-
-  // ★ 点击预览画面：命中某张人脸的识别框（含 12vp 容差）→ 弹出该脸详情
-  //   入参是 XComponent 本地坐标（预览矩形内），先加居中偏移换算到
-  //   预览 Stack 旋转前坐标——faceScreenRect 同在该坐标系，旋转角度下也成立
-  private handleFaceFrameTap(localX: number, localY: number): void {
-    if (!this.faceEnabled || this.faceHudFaces.length === 0) {
-      this.appendUvcLog(`[tap] skip enabled=${this.faceEnabled} faces=${this.faceHudFaces.length}`);
-      return;
-    }
-    try {
-      const d = display.getDefaultDisplaySync();
-      const vpw = d.width / d.densityPixels;
-      const vph = d.height / d.densityPixels;
-      const pw = this.previewW > 0 ? this.previewW : vpw;
-      const ph = this.previewH > 0 ? this.previewH : vph;
-      const x = localX + (vpw - pw) / 2;
-      const y = localY + (vph - ph) / 2;
-      const tol = 12;
-      let firstRect = 'null';
-      for (let i = 0; i < this.faceHudFaces.length; ++i) {
-        const f = this.faceHudFaces[i];
-        const rect = this.faceScreenRect(f);
-        if (rect === null) {
-          continue;
-        }
-        if (i === 0) {
-          firstRect = `(${rect.x1.toFixed(0)},${rect.y1.toFixed(0)})-(${rect.x2.toFixed(0)},${rect.y2.toFixed(0)})`;
-        }
-        if (x >= rect.x1 - tol && x <= rect.x2 + tol && y >= rect.y1 - tol && y <= rect.y2 + tol) {
-          const ftid = f.tid !== undefined && f.tid !== null ? f.tid : 0;
-          this.appendUvcLog(`[tap] HIT face tid=${ftid} tap=(${x.toFixed(0)},${y.toFixed(0)})`);
-          this.openFaceDetail(ftid);
-          return;
-        }
-      }
-      this.appendUvcLog(`[tap] MISS local=(${localX.toFixed(0)},${localY.toFixed(0)}) tap=(${x.toFixed(0)},${y.toFixed(0)})` +
-        ` faces=${this.faceHudFaces.length} rect0=${firstRect} pw=${pw.toFixed(0)} ph=${ph.toFixed(0)}`);
-    } catch (_) {}
-  }
-
-  // ★ 刷新详情面板头像：captureLatestFrame 拿最新显示帧（含连线框的 RGBA），
-  //   按人脸框裁正方形小图（周边留 12% 余量带上发型/下巴），≥800ms 节流
-  private refreshFaceDetailAvatar(): void {
-    if (!this.faceDetailVisible) {
-      return;
-    }
-    const now = Date.now();
-    if (now - this.lastAvatarMs < 800) {
-      return;
-    }
-    this.lastAvatarMs = now;
-    try {
-      const f = this.detailFace();
-      if (f === null || this.faceHudDw <= 0 || this.faceHudDh <= 0) {
-        return;
-      }
-      const buf = entry.captureLatestFrame() as ArrayBuffer;
-      const s = entry.getFrameSize() as number[];
-      if (!buf || buf.byteLength <= 0 || !s || s.length < 2 || s[0] <= 0 || s[1] <= 0) {
-        return;
-      }
-      const imgW = s[0];
-      const imgH = s[1];
-      if (imgW < 8 || imgH < 8) {
-        return;
-      }
-      // 人脸框（display px）→ 帧像素坐标
-      const kx = imgW / this.faceHudDw;
-      const ky = imgH / this.faceHudDh;
-      let cx = Math.round(f.x * kx);
-      let cy = Math.round(f.y * ky);
-      let cw = Math.round(f.w * kx);
-      let ch = Math.round(f.h * ky);
-      // 周边留 12% 余量，并裁成近似正方形（Image objectFit=Cover 下不变形）
-      const padX = Math.round(cw * 0.12);
-      const padY = Math.round(ch * 0.12);
-      cx = Math.max(0, cx - padX);
-      cy = Math.max(0, cy - padY);
-      cw = Math.min(imgW - cx, cw + padX * 2);
-      ch = Math.min(imgH - cy, ch + padY * 2);
-      const side = Math.min(cw, ch);
-      cx += Math.floor((cw - side) / 2);
-      cy += Math.floor((ch - side) / 2);
-      if (side < 8) {
-        return;
-      }
-      // 手工裁剪 RGBA（不依赖 PixelMap.crop）：逐行拷贝 side×side
-      const src = new Uint8Array(buf);
-      const dst = new ArrayBuffer(side * side * 4);
-      const dst8 = new Uint8Array(dst);
-      for (let row = 0; row < side; ++row) {
-        const srcOff = ((cy + row) * imgW + cx) * 4;
-        dst8.set(src.subarray(srcOff, srcOff + side * 4), row * side * 4);
-      }
-      const pm = image.createPixelMapSync(dst, {
-        size: { width: side, height: side },
-        srcPixelFormat: image.PixelMapFormat.RGBA_8888,
-      });
-      const old = this.faceDetailAvatar;
-      this.faceDetailAvatar = pm;
-      if (old !== null) {
-        setTimeout((): void => { try { old.release(); } catch (_) {} }, 200);
-      }
-    } catch (_) {}
-  }
-
-  // ★ 当前详情面板对应的人脸（按跨帧跟踪 tid 匹配；人脸离开画面返回 null）：
-  //   tid 不随置信度排序/数组重排变化，面板锁定的是"这张脸"而不是"这个下标"
-  private detailFace(): FaceHudItem | null {
-    // ★ 性能：状态变量（faceDetailTid/faceHudFaces）缓存到局部变量，避免循环内反复读取
-    const wantTid = this.faceDetailTid;
-    if (wantTid <= 0) {
-      return null;
-    }
-    const faces = this.faceHudFaces;
-    const n = faces.length;
-    for (let i = 0; i < n; ++i) {
-      const f = faces[i];
-      const ftid = f.tid !== undefined && f.tid !== null ? f.tid : 0;
-      if (ftid === wantTid) {
-        return f;
-      }
-    }
-    return null;
-  }
-
-  private detailSummary(): string {
-    const f = this.detailFace();
-    if (f === null) {
-      return '';
-    }
-    let s = this.tr($r('app.string.i_g_u'));
-    if (f.gender === 0) {
-      s = this.tr($r('app.string.i_g_f'));
-    } else if (f.gender === 1) {
-      s = this.tr($r('app.string.i_g_m'));
-    }
-    if (f.age >= 0) {
-      s += ` · ${this.tr($r('app.string.i_age_fmt'), f.age)}`;
-    }
-    return s;
-  }
-
-  private detailBeautyText(): string {
-    const f = this.detailFace();
-    if (f === null || f.beauty < 0) {
-      return '';
-    }
-    return this.tr($r('app.string.i_beauty_fmt'), f.beauty);
-  }
-
-  private detailCompList(): FaceCompBar[] {
-    const list: FaceCompBar[] = [];
-    const f = this.detailFace();
-    if (f !== null && f.comps !== undefined && f.comps !== null && f.comps.length === 7) {
-      for (let i = 0; i < 7; ++i) {
-        const v = f.comps[i];
-        list.push({ name: this.faceCompName(i), v: v >= 0 ? Math.round(v) : 0 });
-      }
-    }
-    return list;
-  }
-
-  // ★ 分项条配色：≥70 绿 / ≥40 黄 / 其余红
-  private compBarColor(v: number): string {
-    if (v >= 70) return '#34C759';
-    if (v >= 40) return '#FFD60A';
-    return '#FF6B5E';
-  }
-
-  // ★ 复制当前详情人脸信息（性别/年龄/颜值/7 分项）到剪贴板
-  private copyFaceInfo(): void {
-    const f = this.detailFace();
-    if (f === null) {
-      this.showToast(this.tr($r('app.string.i_face_left')));
-      return;
-    }
-    let text = this.detailSummary();
-    if (f.beauty >= 0) {
-      text += ` ${this.tr($r('app.string.i_beauty_inline'), f.beauty)}`;
-    }
-    if (f.comps !== undefined && f.comps !== null && f.comps.length === 7) {
-      const parts: string[] = [];
-      for (let i = 0; i < 7; ++i) {
-        if (f.comps[i] >= 0) {
-          parts.push(`${this.faceCompName(i)}${f.comps[i]}`);
-        }
-      }
-      if (parts.length > 0) {
-        text += ' ' + this.tr($r('app.string.i_comps_fmt'), parts.join(' '));
-      }
-    }
-    this.copyGeoText(text, this.tr($r('app.string.i_face_info')));
-  }
-
-  // ★ 详情箭头：面板底部中心 → 人脸连线框顶中心，颜色与人脸框一致；
-  //   每次 250ms 轮询重画，人脸移动箭头实时跟随
-  private drawFaceArrow(): void {
-    if (!this.faceDetailVisible || this.faceDetailTid <= 0) {
-      return;
-    }
-    try {
-      const d = display.getDefaultDisplaySync();
-      const vpw = d.width / d.densityPixels;
-      const vph = d.height / d.densityPixels;
-      const ctx = this.faceArrowCtx;
-      ctx.clearRect(0, 0, vpw, vph);
-      const f = this.detailFace();
-      if (f === null) {
-        return;
-      }
-      // 人脸框顶中心（共享映射：faceScreenRect）
-      const rect = this.faceScreenRect(f);
-      if (rect === null) {
-        return;
-      }
-      const ex = (rect.x1 + rect.x2) / 2;
-      const ey = rect.y1;
-      // 箭头起点：详情面板底部中心（面板 y 固定锚在 HUD 下方，高度实测回填）
-      const sx = vpw / 2;
-      const sy = this.faceDetailPanelY() +
-        (this.faceDetailPanelH > 0 ? this.faceDetailPanelH : 220);
-      const color = faceColorOfTid(this.faceDetailTid, 0);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.lineTo(ex, ey);
-      ctx.stroke();
-      // 箭头头部（两撇）+ 框顶圆点
-      const ang = Math.atan2(ey - sy, ex - sx);
-      const head = 12;
-      ctx.beginPath();
-      ctx.moveTo(ex, ey);
-      ctx.lineTo(ex - head * Math.cos(ang - 0.42), ey - head * Math.sin(ang - 0.42));
-      ctx.moveTo(ex, ey);
-      ctx.lineTo(ex - head * Math.cos(ang + 0.42), ey - head * Math.sin(ang + 0.42));
-      ctx.stroke();
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(ex, ey, 4, 0, Math.PI * 2);
-      ctx.fill();
-    } catch (_) {}
-  }
 
   // ★ 电池电量刷新（置信度旁显示）：batterySOC 静态快照需轮询读新值
   private refreshBattery(): void {
@@ -2402,14 +1290,13 @@ struct Index {
     this.recordSoundOn = !this.recordSoundOn;
     this.alertService.enabled = this.recordSoundOn;
     this.showToast(this.tr(this.recordSoundOn ? $r('app.string.i_sound_on') : $r('app.string.i_sound_off')));
-    this.speak(this.recordSoundOn ? '已开启触发音效' : '已关闭触发音效');
     this.persistSettings();
   }
 
   // ★ 试听当前触发音效（自定义 MP3 或默认提示音）：静音模式明确提示
   //   试听同样按录像时长截断：短于录像全播，长于录像只播高潮段，避免音乐一直播
   private previewRecordSound(): void {
-    if (SpeechService.isRingerSilent()) {
+    if (AlertService.isRingerSilent()) {
       this.showToast(this.tr($r('app.string.i_muted')));
       return;
     }
@@ -2443,7 +1330,6 @@ struct Index {
       this.alertService.customPath = dest;
       this.persistSettings();
       this.showToast(this.tr($r('app.string.i_sel_fmt'), name));
-      this.speak(`已选择 ${name}`);
       // ★ 选完立即试听：同样按录像时长截断（短于录像全播，长于录像只播高潮段）
       this.alertService.play(ctx, undefined, this.recordDurationMs);
     } catch (e) {
@@ -2463,7 +1349,6 @@ struct Index {
     this.alertService.customPath = '';
     this.persistSettings();
     this.showToast(this.tr($r('app.string.i_sound_reset')));
-    this.speak('已恢复默认提示音');
   }
 
   // ★ 水深模型参数：水的浑浊度（0清澈/1微浑/2浑浊）
@@ -2525,7 +1410,6 @@ struct Index {
       this.alertLabels = saved !== null ? saved : [];
       this.persistSettings();
       this.showToast(this.tr($r('app.string.i_model_switched')));
-      this.speak('已切换模型');
     } else {
       this.showToast(this.tr($r('app.string.i_model_fail_short')));
     }
@@ -2538,7 +1422,7 @@ struct Index {
     if (this.switching || this.loading || this.releasingCamera || this.pageHidden) return;
     // ---- 照抄 Android applyDetections：YOLO 命中勾选类别触发 ----
     if (this.yoloEnabled && this.alertLabels.length > 0) {
-      // ★ hits=中文类名（语音播报）；hitsLocal=界面语言类名（toast reason 显示）
+      // ★ hits=中文类名；hitsLocal=界面语言类名（toast reason 显示）
       const hits: string[] = [];
       const hitsLocal: string[] = [];
       const counts: Record<string, number> = {};
@@ -2552,7 +1436,7 @@ struct Index {
         }
       }
       if (hits.length > 0) {
-        // ★ 语音文案：发现+类名+量词+数量（"发现草鱼3条、人1个"），MP3 播完后播报
+        // ★ 触发摘要：发现+类名+量词+数量（"发现草鱼3条、人1个"）
         let announce = '发现';
         for (let i = 0; i < hits.length; i++) {
           announce += `${hits[i]}${counts[hits[i]]}${measureFor(hits[i])}`;
@@ -2567,7 +1451,7 @@ struct Index {
     if (this.motionEnabled && this.motionLevel >= this.motionSens) {
       const pct = Math.round(this.motionLevel * 100);
       const sec = Math.round(this.recordDurationMs / 1000);
-      // ★ reason=界面语言（toast）；announce=中文（TTS 播报契约）
+      // ★ reason=界面语言（toast）；announce=中文触发摘要
       this.startAutoRecord(this.tr($r('app.string.i_motion_fmt'), pct),
         `运动检测${pct}%，开始自动录像${sec}秒`);
     }
@@ -2578,7 +1462,6 @@ struct Index {
     this.persistSettings();
     // ★ 照抄 Android toggleAutoRecord 文案
     this.showToast(this.tr(this.autoRecordOn ? $r('app.string.i_autorec_on') : $r('app.string.i_autorec_off')));
-    this.speak(this.autoRecordOn ? '已开启自动记录' : '已关闭自动记录');
   }
 
   private beginAutoRecordCooldown(): void {
@@ -2639,9 +1522,8 @@ struct Index {
       const r = await this.media.saveToGallery(ctx, path, true);
       if (r.success) {
         this.showToast(this.tr($r('app.string.i_rec_saved')));
-        this.speak('录像已保存到相册');
-        // ★ 录像入册后同步刷新相册缩略图（与截图行为一致）
-        this.refreshAlbumThumb();
+        // ★ 录像入册后抽帧刷新相册缩略图（与截图行为一致：缩略图=最近一次拍摄画面）
+        await this.updateThumbFromVideo(path);
       }
     }
   }
@@ -2655,15 +1537,11 @@ struct Index {
     // ★ 照抄 Android showTip("$reason，开始自动录像 ${sec}s")
     const sec = Math.round(this.recordDurationMs / 1000);
     try { promptAction.showToast({ message: this.tr($r('app.string.i_autorec_start_fmt'), reason, sec), duration: 3000 }); } catch (_) {}
-    // ★ 先播 MP3 告警音；MP3 播放结束且语音开关开启时，再播报"发现xx N条"
-    //   （MP3 未配置/静音模式时回调立即触发，语音不延迟）
+    // ★ 先播 MP3 告警音（MP3 未配置/静音模式时回调立即触发）
     //   MP3 时长上限=录像时长：比录像短全播，比录像长只播高潮段（35% 处起）
     try {
       const actx = this.getUIContext().getHostContext() as common.UIAbilityContext;
       this.alertService.play(actx, (): void => {
-        if (this.speechOn) {
-          this.speak(announce.length > 0 ? announce : `${reason}，开始自动录像${sec}秒`);
-        }
       }, this.recordDurationMs);
     } catch (_) {}
     // ★ 照抄 Android autoRecord：到时自动停录；先立即停表（编码器 flush ~2s 不计入显示时长），
@@ -2690,11 +1568,10 @@ struct Index {
     if (path) {
       const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
       const r = await this.media.saveToGallery(ctx, path, true);
-      // ★ 照抄 Android onComplete：提示「自动录像完成」并延迟刷新相册
+      // ★ 照抄 Android onComplete：提示「自动录像完成」并抽帧刷新相册缩略图
       if (r.success) {
         this.showToast(this.tr($r('app.string.i_autorec_done')));
-        this.speak('自动录像完成');
-        this.refreshAlbumThumb();
+        await this.updateThumbFromVideo(path);
       } else if (r.reason !== 'canceled') {
         // ★ 保存失败不再静默：明确告知用户，避免"录像去哪了"的困惑
         this.showToast(this.tr($r('app.string.i_rec_fail_fmt'), r.reason));
@@ -2728,243 +1605,57 @@ struct Index {
     }
   }
 
-  // ★ 相册按钮：系统 PhotoViewPicker 多选照片（免 READ_IMAGEVIDEO 权限，默认打开
-  //   手机相册图库），选中后预览首张并可对全部所选照片执行 AI 高清彩色修复。
-  //   （旧实现 helper.getAssets 直查媒体库需 ACL 受限权限，永远失败导致
-  //    "暂无可预览的相册图片"——改走系统选择器彻底绕开权限问题）
+  // ★ 相册按钮：打开系统图库选片器（PhotoViewPicker 免 READ_IMAGEVIDEO 受限权限，
+  //   v2.3 同款交互）。三方应用无法直查媒体库"最新照片/视频"，按钮缩略图走本应用
+  //   拍摄缓存：截图后写入 album_thumb.jpg（见 onShot），录像后由下方抽帧覆盖
   private async openAlbumPicker(): Promise<void> {
-    // 修复/人脸分析进行中禁止重开选择器（防止覆盖在修清单与进度状态）
-    if (this.restoring) {
-      this.showToast(this.tr($r('app.string.i_restore_busy')));
-      return;
-    }
-    if (this.faceAnalyzing) {
-      this.showToast(this.tr($r('app.string.i_face_busy')));
-      return;
-    }
     try {
       const photoPicker = new photoAccessHelper.PhotoViewPicker();
       const selectOpt = new photoAccessHelper.PhotoSelectOptions();
       selectOpt.MIMEType = photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
-      selectOpt.maxSelectNumber = 9;
-      const res: photoAccessHelper.PhotoSelectResult = await photoPicker.select(selectOpt);
-      if (!res.photoUris || res.photoUris.length === 0) return;
-      this.pendingRestoreUris = res.photoUris;
-      // 预览首张（长边 ≤720 解码，与修复流水线输入同规格）
-      const pm = await this.decodeForRestore(res.photoUris[0]);
-      if (!pm) {
-        this.pendingRestoreUris = [];
-        this.showToast(this.tr($r('app.string.i_decode_fail')));
-        return;
-      }
-      // 预览首张（长边 ≤960 解码，与修复流水线输入同规格）；
-      // 换新选图时重置上一次修复的进度/阶段文案（避免残留"修复完成"）
-      this.restoreStageText = '';
-      this.restoreProgress = 0;
-      this.swapAlbumPreview(pm);
-      this.albumPreviewVisible = true;
+      selectOpt.maxSelectNumber = 1;
+      await photoPicker.select(selectOpt);
     } catch (e) {
       this.showToast(this.tr($r('app.string.i_picker_fail')));
     }
   }
 
-  // ★ 解码所选照片：等比缩放至长边 ≤960（SR 超分输入上限——×4 后输出长边
-  //   3840 达 4K 级清晰度，再大会显著拉长单张推理时间），输出像素图供预览
-  //   与修复共用。PhotoViewPicker 返回 file://media/ 相册 URI：须经 fs.openSync
-  //   换 fd 解码，直接 createImageSource(uri) 在部分系统版本会抛异常（"图片
-  //   解码失败"根因）
-  private async decodeForRestore(uri: string): Promise<image.PixelMap | undefined> {
-    let file: fs.File | undefined = undefined;
+  // ★ 录像入册后抽帧刷新相册缩略图：AVImageGenerator 取视频首帧（关键帧，原始分辨率
+  //   避免宽高比失真），编码覆盖 album_thumb.jpg——缩略图始终是最近一次拍摄的画面
+  //   （与截图行为一致，saveToGallery 为 copyFile，源视频在抽帧时仍存在）
+  private async updateThumbFromVideo(videoPath: string): Promise<void> {
+    let videoFile: fs.File | null = null;
+    let gen: media.AVImageGenerator | null = null;
+    let frame: image.PixelMap | null = null;
     try {
-      file = fs.openSync(uri, fs.OpenMode.READ_ONLY);
-      const source = image.createImageSource(file.fd);
-      const info = await source.getImageInfo();
-      const ow = info.size.width;
-      const oh = info.size.height;
-      if (ow <= 0 || oh <= 0) {
-        await source.release();
-        return undefined;
-      }
-      // 等比缩放：目标 desiredSize 按原图宽高比计算，避免拉伸变形
-      const ratio = Math.max(ow, oh) > 960 ? 960 / Math.max(ow, oh) : 1;
-      const dw = Math.max(2, Math.round(ow * ratio));
-      const dh = Math.max(2, Math.round(oh * ratio));
-      const pm = await source.createPixelMap({
-        desiredSize: { width: dw, height: dh }
-      });
-      await source.release();
-      return pm;
-    } catch (e) {
-      return undefined;
-    } finally {
-      if (file) { try { fs.closeSync(file); } catch (_) {} }
-    }
-  }
-
-  // ★ 换预览图：释放旧 PixelMap 后换新图（修复中实时显示当前处理的照片，
-  //   完成后显示修复结果；旧图统一在此释放避免泄漏）。图已变化——清掉上一张
-  //   的人脸识别结果（框/详情卡）与批量识别缓存（其像素图统一释放），
-  //   避免坐标错位叠在新图上
-  private swapAlbumPreview(pm: image.PixelMap): void {
-    this.clearFaceResults();
-    const old = this.albumPreviewPm;
-    this.albumPreviewPm = pm;
-    this.albumFaces = [];
-    this.albumFaceDetailIdx = -1;
-    if (old) {
-      try { old.release(); } catch (_) {}
-    }
-  }
-
-  // ★ 每张照片随机挑一种进度特效（星光/涟漪/流彩/扫描 四选一）
-  private pickRestoreEffect(): void {
-    this.restoreEffectType = Math.floor(Math.random() * 4);
-  }
-
-  private stopRestoreProgressLoop(): void {
-    if (this.restoreTimerId >= 0) {
-      clearInterval(this.restoreTimerId);
-      this.restoreTimerId = -1;
-    }
-  }
-
-  // ★ 修复进度模拟循环（100ms 步进）：模型加载阶段缓慢爬升（封顶 6%，
-  //   表达"已启动但不冒进"）；照片阶段按渐近曲线逼近——est = 1-e^(-t/3.2s)，
-  //   单张封顶 94%（永不提前到 100%，完成由代码直接置 1），整体 =
-  //   (当前张序号 + 当前张进度) / 总张数。native 推理无进度回调，该曲线
-  //   与真实耗时分布（前快后慢）吻合，观感平滑不"假满"
-  private beginRestoreProgressLoop(total: number): void {
-    this.stopRestoreProgressLoop();
-    this.restoreTimerId = setInterval((): void => {
-      // ★ 退后台跳过进度 tick：进度按墙钟（Date.now-start）计算，跳过的
-      //   tick 回前台一次性追平、曲线不变；避免后台 100ms 空转写状态
-      if (this.pageHidden) return;
-      const elapsed = Date.now() - this.restorePhotoStartMs;
-      if (this.restorePhotoIdx < 0) {
-        this.restoreProgress = Math.min(0.06, elapsed / 150000);
-      } else {
-        const est = Math.min(0.94, 1 - Math.exp(-elapsed / 3200));
-        this.restoreProgress = Math.min(0.995, (this.restorePhotoIdx + est) / total);
-      }
-    }, 100);
-  }
-
-  // ★ 单张照片 AI 修复全链路：解码 ≤960 → readPixelsToBuffer → native
-  //   restorePhoto（去噪+超分×4+褪色修复）→ RGBA 像素图 → JPEG 95 → 入系统相册。
-  //   解码后立即把源图换入预览（进度特效覆盖其上）；isFirst：首张成功后
-  //   预览切到修复结果并刷新缩略图缓存（立即看到修复效果）
-  private async restoreOnePhoto(ctx: common.UIAbilityContext, uri: string, isFirst: boolean): Promise<boolean> {
-    const pm = await this.decodeForRestore(uri);
-    if (!pm) return false;
-    // 实时预览当前处理的照片（特效画布叠加其上）；pm 所有权移交预览状态
-    this.swapAlbumPreview(pm);
-    let outPath: string = '';
-    try {
-      // ① 读取像素：按实际 pixelFormat 判断字节序（部分设备解码为 BGRA_8888）
-      const info = await pm.getImageInfo();
-      const w = info.size.width;
-      const h = info.size.height;
-      const isBgra = info.pixelFormat === image.PixelMapFormat.BGRA_8888;
-      const buf = new ArrayBuffer(w * h * 4);
-      await pm.readPixelsToBuffer(buf);
-      // ② native AI 修复（异步数秒，Promise 回调不阻塞 UI）
-      const r = await entry.restorePhoto(buf, w, h, isBgra);
-      if (!r || !r.buf || r.w <= 0 || r.h <= 0) return false;
-      const outPm = image.createPixelMapSync(r.buf, {
-        size: { width: r.w, height: r.h },
-        srcPixelFormat: image.PixelMapFormat.RGBA_8888
-      });
-      // ③ JPEG 编码到沙箱缓存（quality 95 兼顾老照片细节与体积）
-      outPath = `${ctx.cacheDir}/restore_${Date.now()}.jpg`;
-      const file = fs.openSync(outPath, fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC);
-      const packer = image.createImagePacker();
-      await packer.packToFile(outPm, file.fd, { format: 'image/jpeg', quality: 95 });
-      packer.release();
-      fs.closeSync(file);
-      // ④ 入系统相册（复用截图保存链路：直接入库 + 授权过期弹窗兜底）
-      const saveRes = await this.media.saveToGallery(ctx, outPath, false);
-      if (!saveRes.success) return false;
-      if (isFirst) {
-        // 首张：预览切到修复结果（立即看到效果）+ 刷新缩略图（解码大图做缓存）
-        this.swapAlbumPreview(outPm);
-        try { fs.copyFileSync(outPath, `${ctx.filesDir}/album_thumb.jpg`); } catch (_) {}
-        this.loadCachedAlbumThumb();
-      } else {
-        outPm.release();
-      }
-      return true;
-    } catch (e) {
-      return false;
-    } finally {
-      if (outPath) { try { fs.unlinkSync(outPath); } catch (_) {} }
-      // 注意：pm 不在此释放——所有权已移交 albumPreviewPm（下次换图时统一释放）
-    }
-  }
-
-  // ★ AI 高清彩色修复入口：SR/上色模型懒加载 → 逐张修复入相册 → 汇总提示。
-  //   修复 = 边缘保持去噪 + 黑白/棕褐照片 AI 上色（DDColor-L 真黑白上色）
-  //   + AI 超分×4 高清 + 褪色修复（白平衡/对比度/饱和度），全部端侧本地推理。
-  //   全程不用全局 loading 遮罩：预览面板内实时显示当前照片 + 随机进度特效
-  //   （星光/涟漪/流彩/扫描）+ 阶段文案 + 模拟进度条，等待本身可视化
-  private async startPhotoRestore(): Promise<void> {
-    if (this.restoring) return;
-    // 人脸分析进行中禁入：修复会换/释放预览图，读像素会踩已释放对象
-    if (this.faceAnalyzing) {
-      this.showToast(this.tr($r('app.string.i_face_busy')));
-      return;
-    }
-    const uris = this.pendingRestoreUris;
-    if (uris.length === 0) return;
-    this.restoring = true;
-    let okCount = 0;
-    this.restorePhotoIdx = -1;                    // -1 = 模型加载阶段
-    this.restoreProgress = 0;
-    this.restoreStageText = this.tr($r('app.string.i_sr_loading'));
-    this.restorePhotoStartMs = Date.now();
-    this.pickRestoreEffect();
-    this.beginRestoreProgressLoop(uris.length);
-    try {
-      // ① SR 超分模型懒加载（首次数秒；后续复用）
-      const srOk = await this.ensureSrModel();
-      if (!srOk) {
-        // 模型加载失败：仍继续（native 端跳过超分，仅去噪+上色+褪色修复）
-        this.showToast(this.tr($r('app.string.i_sr_model_fail')));
-      }
-      // ② 上色模型懒加载（DDColor-L 241MB，首次加载数秒；黑白/棕褐照片上色）
-      this.restoreStageText = this.tr($r('app.string.i_color_loading'));
-      const colorOk = await this.ensureColorModel();
-      if (!colorOk) {
-        // 上色模型加载失败：仍继续（黑白照片本次仅去噪+超分+褪色修复）
-        this.showToast(this.tr($r('app.string.i_color_fail')));
-      }
+      if (!fs.accessSync(videoPath)) return;
+      const stat = fs.statSync(videoPath);
+      videoFile = fs.openSync(videoPath, fs.OpenMode.READ_ONLY);
+      gen = await media.createAVImageGenerator();
+      const fdSrc: media.AVFileDescriptor = { fd: videoFile.fd, offset: 0, length: stat.size };
+      gen.fdSrc = fdSrc;
+      const fullSize: media.PixelMapParams = {};
+      frame = await gen.fetchFrameByTime(0, media.AVImageQueryOptions.AV_IMAGE_QUERY_NEXT_SYNC, fullSize);
       const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      for (let i = 0; i < uris.length; i++) {
-        // 每张照片：随机换一种进度特效 + 重置该张进度起点
-        this.restorePhotoIdx = i;
-        this.restorePhotoStartMs = Date.now();
-        this.pickRestoreEffect();
-        this.restoreStageText = this.tr($r('app.string.i_restore_banner_fmt'),
-          i + 1, uris.length, this.restoreEffectName(this.restoreEffectType));
-        const ok = await this.restoreOnePhoto(ctx, uris[i], i === 0);
-        if (ok) okCount++;
+      const thumb = fs.openSync(`${ctx.filesDir}/album_thumb.jpg`,
+        fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC);
+      try {
+        const packer = image.createImagePacker();
+        await packer.packToFile(frame, thumb.fd, { format: 'image/jpeg', quality: 85 });
+        await packer.release();
+      } finally {
+        fs.closeSync(thumb);
       }
-      if (okCount > 0) {
-        // 完成：进度直接置满 + 汇总文案；预览面板保留展示修复结果（手动关闭）
-        this.restoreProgress = 1;
-        this.restoreStageText = this.tr($r('app.string.i_restore_done_fmt'), okCount, uris.length);
-        this.showToast(this.tr($r('app.string.i_restore_saved_fmt'), okCount, uris.length));
-        this.speak(`修复完成${okCount}张`);
-        this.refreshAlbumThumb();
-      } else {
-        this.restoreStageText = this.tr($r('app.string.i_restore_fail'));
-        this.showToast(this.tr($r('app.string.i_restore_fail')));
-      }
-      this.pendingRestoreUris = [];
+      await this.refreshAlbumThumb();
+    } catch (e) {
+      console.warn('[album] video frame thumb failed');
     } finally {
-      this.stopRestoreProgressLoop();
-      this.restoring = false;
+      if (frame !== null) { try { await frame.release(); } catch (_) {} }
+      if (gen !== null) { try { await gen.release(); } catch (_) {} }
+      if (videoFile !== null) { try { fs.closeSync(videoFile); } catch (_) {} }
     }
   }
+
 
   private pad2(n: number): string { return n < 10 ? `0${n}` : `${n}`; }
 
@@ -2984,166 +1675,7 @@ struct Index {
     this.depthHistory = [rec].concat(this.depthHistory).slice(0, 3);
   }
 
-  private showOcrPopup(): void {
-    if (!this.ocrEnabled) { this.showToast(this.tr($r('app.string.i_ocr_off'))); return; }
-    this.ocrPopupVisible = true;
-  }
 
-  // ═══════ 表格结构识别（PP-Structure SLANet）═══════
-  // native JSON 原始模型（一次转换，字段可选容错）
-  private doRecognizeTable(): void {
-    if (this.tableBusy) return;
-    this.tableBusy = true;
-    const seq = ++this.tableSeq;
-    // ★ 识别全链路（模型加载+SLANet 推理+全图 OCR）最长约 20s：
-    //   点击立即弹出 loading 面板给反馈，完成后面板原地切换为结果
-    this.tableLoading = true;
-    this.tablePopupVisible = true;
-    this.tablePreviewPath = '';
-    this.startTableElapsedTimer();
-    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-    this.doRecognizeTableAsync(ctx, seq);
-  }
-
-  // ★ loading 面板已用时计时：每秒刷新提示，让用户知道没有死机
-  private startTableElapsedTimer(): void {
-    this.stopTableElapsedTimer();
-    this.tableElapsedSec = 0;
-    this.tableStage = this.tr($r('app.string.i_table_preparing'));
-    this.tableLoadingHint = this.tr($r('app.string.i_table_timer_fmt'), this.tableStage, 0);
-    this.tableTimerId = setInterval((): void => {
-      this.tableElapsedSec++;
-      this.tableLoadingHint = this.tr($r('app.string.i_table_timer_fmt'), this.tableStage, this.tableElapsedSec);
-    }, 1000);
-  }
-
-  private stopTableElapsedTimer(): void {
-    if (this.tableTimerId !== -1) {
-      clearInterval(this.tableTimerId);
-      this.tableTimerId = -1;
-    }
-  }
-
-  // ★ 放弃识别：识别中关闭弹窗 → 在途回调按 seq 静默失效（native 推理照常跑完，仅丢弃结果）
-  private abandonTableRecognition(): void {
-    this.tableSeq++;
-    this.closeTablePopup();
-  }
-
-  private closeTablePopup(): void {
-    this.tablePopupVisible = false;
-    this.tableLoading = false;
-    this.tablePreviewPath = '';
-    this.stopTableElapsedTimer();
-  }
-
-  private async doRecognizeTableAsync(ctx: common.UIAbilityContext, seq: number): Promise<void> {
-    try {
-      // 保证 OCR 引擎就绪（单元格文本匹配依赖全图 OCR 文本行）
-      const ocrOk = await this.ocr.initSet(ctx, this.ocrModelId);
-      if (seq !== this.tableSeq) return;
-      if (!ocrOk) {
-        this.showToast(this.tr($r('app.string.i_ocr_fail')));
-        this.closeTablePopup();
-        return;
-      }
-      // ★ 表格识别依赖 OCR：OCR 未开启时点击"表格"自动开启（短按 OCR 徽标可再关闭）
-      if (!this.ocrEnabled) {
-        this.ocrEnabled = true;
-        this.applyOcrParams();
-        try { entry.setOcrEnabled(true); } catch (_) {}
-        this.persistSettings();
-        this.showToast(this.tr($r('app.string.i_ocr_auto_on')));
-      }
-      // SLANet 表格模型（幂等，首次从 rawfile 解包；预览就绪后已后台预载）
-      const tableOk = await this.ocr.initTable(ctx);
-      if (seq !== this.tableSeq) return;
-      if (!tableOk) {
-        this.showToast(this.tr($r('app.string.i_table_fail_model')));
-        this.closeTablePopup();
-        return;
-      }
-      this.tableStage = this.tr($r('app.string.i_table_ing'));
-      this.tableLoadingHint = this.tr($r('app.string.i_table_timer_fmt'), this.tableStage, this.tableElapsedSec);
-      const json: string = await entry.recognizeTable(ctx.filesDir,
-        (stage: number, path: string): void => { this.onTableEvent(stage, path, seq); });
-      if (seq !== this.tableSeq) return;
-      this.parseTableJson(json);
-    } catch (_) {
-      if (seq !== this.tableSeq) return;
-      this.showToast(this.tr($r('app.string.i_table_fail')));
-      this.closeTablePopup();
-    } finally {
-      // ★ 无条件复位：无论正常完成还是被放弃，识别链结束后都允许再次触发
-      //   （放弃场景下 native 推理仍在跑，保持 busy 到回调结束避免并发识别）
-      this.tableBusy = false;
-    }
-  }
-
-  // ★ SLANet 表格模型后台预载（懒加载）：预览就绪后延时静默加载，
-  //   点击"▦ 表格"时免付首次模型加载等待（initTable 幂等，预载与点击并发安全）
-  private preloadTableModel(): void {
-    setTimeout((): void => {
-      try {
-        const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-        this.ocr.initTable(ctx);
-      } catch (_) {}
-    }, 3000);
-  }
-
-  // ★ native 阶段事件回调（识别线程 → tsfn → JS 线程）：
-  //   stage 1=采集帧 JPEG（loading 态立即显示被识别画面）
-  //   stage 2=结构框标注图 JPEG（切"正在识别文字"阶段，图上绿框=SLANet 结构）
-  private onTableEvent(stage: number, path: string, seq: number): void {
-    if (seq !== this.tableSeq) return;
-    if (stage === 1) {
-      this.tablePreviewPath = path;
-    } else if (stage === 2) {
-      this.tablePreviewPath = path;
-      this.tableStage = this.tr($r('app.string.i_ocr_ing'));
-      this.tableLoadingHint = this.tr($r('app.string.i_table_timer_fmt'), this.tableStage, this.tableElapsedSec);
-    }
-  }
-
-  private parseTableJson(json: string): void {
-    try {
-      const parsed = JSON.parse(json) as TableParsed;
-      if (parsed.error !== undefined && parsed.error.length > 0) {
-        this.showToast(parsed.error);
-        this.closeTablePopup();
-        return;
-      }
-      if (parsed.rows === undefined || parsed.cols === undefined ||
-        parsed.cells === undefined) {
-        this.showToast(this.tr($r('app.string.i_table_fail')));
-        this.closeTablePopup();
-        return;
-      }
-      const cells: TableCellData[] = [];
-      const list: CellParsed[] = parsed.cells;
-      for (let i = 0; i < list.length; i++) {
-        const c = list[i];
-        cells.push(new TableCellData(
-          c.r ?? 0, c.c ?? 0, c.rs ?? 1, c.cs ?? 1, c.h ?? 0, c.t ?? ''));
-      }
-      this.tableRows = parsed.rows;
-      this.tableCols = parsed.cols;
-      this.tableCells = cells;
-      this.tableHtml = parsed.html ?? '';
-      this.tableElapsedMs = parsed.ms ?? 0;
-      // 结构框标注图（事件回调已设置；此处兜底，确保结果态一定显示带框画面）
-      if (parsed.boxed !== undefined && parsed.boxed.length > 0) {
-        this.tablePreviewPath = parsed.boxed;
-      }
-      this.tablePopupVisible = true;
-      // ★ 识别完成：loading 态原地切换为结果（弹窗保持打开，不闪断）
-      this.tableLoading = false;
-      this.stopTableElapsedTimer();
-    } catch (_) {
-      this.showToast(this.tr($r('app.string.i_table_fail')));
-      this.closeTablePopup();
-    }
-  }
 
   private pollPreviewReady(): void {
     const check = (): void => {
@@ -3156,7 +1688,6 @@ struct Index {
           this.previewReady = true;
           // ★ 按实际帧宽高比适配预览区（USB 16:9 竖屏显示为横条不变形；手机摄像头按旋转后比例）
           this.fitPreviewToAspect(s[0] / s[1]);
-          this.preloadTableModel();
           return;
         }
       } catch (_) {}
@@ -3420,11 +1951,10 @@ struct Index {
       await packer.packToFile(pixelMap, file.fd, { format: 'image/jpeg', quality: 98 });
       fs.closeSync(file);
       // ★ WRITE_IMAGEVIDEO 为受限开放权限：主路径依赖底部 SaveButton 点击后的
-      //   短时临时授权直接入库；语音等无授权路径回退系统保存确认弹窗（免权限）
+      //   短时临时授权直接入库；其他无授权路径回退系统保存确认弹窗（免权限）
       const r = await this.media.saveToGallery(abilityCtx, outPath, false);
       if (r.success) {
         this.showToast(this.tr($r('app.string.i_shot_saved')));
-        this.speak('截图已保存');
         try { fs.copyFileSync(outPath, `${abilityCtx.filesDir}/album_thumb.jpg`); } catch (_) {}
         this.refreshAlbumThumb();
       } else if (r.reason !== 'canceled') {
@@ -3495,7 +2025,6 @@ struct Index {
           || this.cameraService.getUsbState().getUsbCamera() !== null;
         // ★ 照抄 Android strings.xml openedsuccess
         if (pos === 2) this.showToast(this.tr($r('app.string.i_usb_ok')));
-        this.speak(`已切换到${this.camLabel()}`);
         this.updateZoomMax();
         this.applyZoomToCamera();
         entry.startPipeline();
@@ -3572,7 +2101,6 @@ struct Index {
     }
     // ★ 与自动录像同款信息展示：开始提示 + 录像计时浮窗（isRecording 驱动）
     this.showToast(this.tr($r('app.string.i_rec_start')));
-    this.speak('开始录像');
     await this.beginRecording(0);
   }
 
@@ -3814,22 +2342,14 @@ struct Index {
   }
 
   // ═══════════════ 生命周期：aboutToDisappear（页面销毁清理）═══════════════
-  // 清全部定时器/监听/轮询 → TTS shutdown → 录像收尾 → 带超时释放相机与音效资源
+  // 清全部定时器/监听/轮询 → 录像收尾 → 带超时释放相机与音效资源
   aboutToDisappear(): void {
     this.vision.stop();
     this.previewReady = false;
     this.stopRecordTimer();
     this.stopUvcWatchdog();
-    this.stopTableElapsedTimer();
     if (this.batteryTimer !== -1) { clearInterval(this.batteryTimer); this.batteryTimer = -1; }
     if (this.geoTimer !== -1) { clearTimeout(this.geoTimer); this.geoTimer = -1; }
-    this.stopFaceInfoPoll();
-    // ★ 语音命令：停唤醒循环 → 销毁 ASR 引擎/采集器 + 清气泡/重试/呼吸动画定时器
-    this.stopVcWakeLoop();
-    this.vcEngine.destroy();
-    if (this.vcBubbleTimer !== -1) { clearTimeout(this.vcBubbleTimer); this.vcBubbleTimer = -1; }
-    if (this.vcPulseTimer !== -1) { clearInterval(this.vcPulseTimer); this.vcPulseTimer = -1; }
-    if (this.ttsResumeTimer !== -1) { clearTimeout(this.ttsResumeTimer); this.ttsResumeTimer = -1; }
     // ★ 画中画 + 更新检查清理：看门狗/HUD 轮询/小时 tick/小窗销毁/长时任务
     this.disarmPipWatchdog();
     this.stopPipHudLoop();
@@ -3846,8 +2366,6 @@ struct Index {
     } catch (_) {}
     this.foldStatusListener = null;
     this.usbScanner.unsubscribe();
-    // ★ TTS 引擎释放：进程内引擎名额有限，退出页面必须 shutdown
-    this.speech.shutdown();
     const self = this;
     (async (): Promise<void> => {
       try { if (self.isRecording) entry.detachRecordSurface(); } catch (_) {}
@@ -3862,17 +2380,12 @@ struct Index {
 
   // ═══════════════ 画中画后台识别（PipManager 保活）═══════════════
   // stopForBackground：退后台标准释放路径（原 onPageHide 逻辑抽出）——
-  //   停语音/停分发/停 USB 取流/带超时释放相机/停 native 管线
+  //   停分发/停 USB 取流/带超时释放相机/停 native 管线
   private stopForBackground(): void {
     this.cameraKeptAlive = false;
     this.stopPipKeepAliveTask();
     this.disarmPipWatchdog();
     this.stopPipHudLoop();
-    // ★ 人脸 HUD 轮询退后台必须停：250ms 一轮 getFaceInfo+JSON.parse+写状态，
-    //   后台持续空转会推高 CPU 峰值（AGC 审核要求后台峰值 < 2%）；
-    //   回前台 onPageShow 按 faceEnabled 恢复
-    this.stopFaceInfoPoll();
-    this.speech.stop();
     this.previewReady = false;
     this.started = false;
     this.vision.stop();
@@ -4199,12 +2712,8 @@ struct Index {
     return `${this.tr($r('app.string.i_date_fmt'), d.getMonth() + 1, d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
   }
 
-  // ═══════════════ 语音命令（唤醒词 + 离线 AI 识别 + 拼音/口音模糊纠错 + 多轮对话）═══════════════
-  // 开关（识别设置/地址栏麦克风）→ 持续静默唤醒监听（说"小鱼小鱼"）→ 答"在呢"→
-  // 命令会话 = 采集→离线识别→NLU 候选打分→执行(≥0.75) / 澄清二选一 /
-  // 确认(0.52~0.75) / 追问目标 / 没听懂(<0.52)；交互结束自动回唤醒监听
 
-  // ★ 画面旋转 90°（BottomPanel 旋转按钮与语音命令共用）
+  // ★ 画面旋转 90°（BottomPanel 旋转按钮）
   private rotatePreview(): void {
     this.rotateAngle = (this.rotateAngle + 90) % 360;
     if (this.rotateAngle === 0) this.rotateText = '水平';
@@ -4216,1034 +2725,16 @@ struct Index {
     this.persistSettings();
   }
 
-  // ★ 麦克风权限（会话前确保；拒绝则提示，不强制）
-  private async ensureMicPermission(): Promise<boolean> {
-    try {
-      const at = abilityAccessCtrl.createAtManager();
-      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      const perms: Array<Permissions> = ['ohos.permission.MICROPHONE'];
-      const res = await at.requestPermissionsFromUser(ctx, perms);
-      return res.authResults.length > 0 && res.authResults[0] === 0;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  // ★ 语音命令总开关（识别设置内 / 地址栏麦克风按钮）：开启即持续唤醒监听
-  private async toggleVoiceCmd(): Promise<void> {
-    if (!this.voiceCmdEnabled) {
-      const ok = await this.ensureMicPermission();
-      if (!ok) {
-        this.showToast(this.tr($r('app.string.i_mic_need')));
-        this.speak('需要麦克风权限');
-        return;
-      }
-    }
-    this.voiceCmdEnabled = !this.voiceCmdEnabled;
-    if (!this.voiceCmdEnabled) {
-      this.stopVcWakeLoop();
-      this.vcDialog = 0;
-      this.hideVcBubble();
-    } else {
-      this.startVcWakeLoop();
-    }
-    this.showToast(this.voiceCmdEnabled
-      ? `已开启语音命令，说“${this.vcWakeWord}${this.vcWakeWord}”唤醒`
-      : this.tr($r('app.string.i_voice_off')));
-    this.speak(this.voiceCmdEnabled
-      ? '语音命令已开启' : '语音命令已关闭');
-    this.persistSettings();
-  }
-
-  // ★ 唤醒词监听循环：开关开启后持续静默聆听（无 UI），听到唤醒词（默认"小鱼"，
-  //   支持叠词/同音/四川话口音）→ 答"在呢"→ 下一句即命令；
-  //   "小鱼，开始录像"唤醒词直接带命令则一并执行。
-  //   单轮 = 一条离线识别会话（25s 兜底），结束自动续下一轮，连续失败指数退避
-  private async startVcWakeLoop(): Promise<void> {
-    if (!this.voiceCmdEnabled || this.vcWakeActive) return;
-    const ok = await this.ensureMicPermission();
-    if (!ok) {
-      this.showToast(this.tr($r('app.string.i_mic_need')));
-      return;
-    }
-    this.vcWakeActive = true;
-    this.vcWakeFailCount = 0;
-    this.runWakeSession();
-  }
-
-  // ★ 停止唤醒监听（开关关闭/退后台/页面卸载）：取消会话、清重试定时器
-  private stopVcWakeLoop(): void {
-    this.vcWakeActive = false;
-    this.vcWakeFailCount = 0;
-    this.vcCmdMode = false;
-    if (this.vcCmdContinueTimer !== -1) {
-      clearTimeout(this.vcCmdContinueTimer);
-      this.vcCmdContinueTimer = -1;
-    }
-    if (this.vcWakeRetryTimer !== -1) {
-      clearTimeout(this.vcWakeRetryTimer);
-      this.vcWakeRetryTimer = -1;
-    }
-    this.vcEngine.cancel();
-    // ★ 关闭语音命令时解除回声抑制静音，防止引擎残留 muted 状态
-    try { this.vcEngine.mute(false); } catch (_) {}
-    this.setVcListening(false);
-  }
-
-  // ★ 唤醒失败退避重试：连续失败越多间隔越长（2s→4s→…→30s 封顶）；
-  //   第 3 次失败起把引擎错误气泡提示给用户（如 1002200001 服务不可用）
-  private scheduleWakeRetry(errMsg: string): void {
-    if (!this.vcWakeActive) return;
-    this.vcWakeFailCount++;
-    const delay = Math.min(2000 * Math.pow(2, this.vcWakeFailCount - 1), 30000);
-    if (this.vcWakeFailCount >= 3 && errMsg.length > 0) {
-      this.showVcBubble(errMsg, 4000);
-    }
-    if (this.vcWakeRetryTimer !== -1) {
-      clearTimeout(this.vcWakeRetryTimer);
-    }
-    this.vcWakeRetryTimer = setTimeout((): void => {
-      this.vcWakeRetryTimer = -1;
-      this.runWakeSession();
-    }, delay);
-  }
-
-  // ★ 单轮静默唤醒监听会话（无卡片 UI；命令聆听才用 startVcListening 大卡片）
-  private async runWakeSession(): Promise<void> {
-    if (!this.vcWakeActive || this.vcEngine.isListening()) return;
-    if (this.switching || this.loading) {
-      this.scheduleWakeRetry('');
-      return;
-    }
-    const cbs: VcSessionCallbacks = {
-      onPartial: (_t: string): void => {},
-      onFinal: (t: string): void => {
-        if (!this.vcWakeActive) return;
-        this.vcWakeFailCount = 0;
-        this.handleVcWakeFinal(t);
-      },
-      onError: (m: string): void => {
-        if (this.vcWakeActive) {
-          this.scheduleWakeRetry(m);
-        }
-      }
-    };
-    const started = await this.vcEngine.startSession(
-      VoiceNlu.collectHotwords(this.dynamicVcEntries(), this.vcWakeWord), cbs, 25000);
-    if (!started && this.vcWakeActive) {
-      this.scheduleWakeRetry('');
-    }
-  }
-
-  // ★ 唤醒词命中分流：唤醒词后带命令 → 直接执行；仅唤醒词 → 答"在呢"进命令模式；
-  //   未命中 → 静默续听下一轮
-  private handleVcWakeFinal(text: string): void {
-    if (!this.vcWakeActive) return;
-    const m = VoiceNlu.matchWakeWord(text, this.vcWakeWord);
-    if (!m.hit) {
-      this.runWakeSession();
-      return;
-    }
-    if (m.rest.trim().length >= 2) {
-      this.enterCmdMode();
-      this.handleVcFinal(m.rest);
-      return;
-    }
-    this.enterCmdMode();
-  }
-
-  // ★ 进入命令模式：只播报"在呢"（帮助提示文字显示不朗读），随后持续听命令
-  private enterCmdMode(): void {
-    this.vcCmdMode = true;
-    this.vcSpeak('在呢');
-    this.showVcBubble('在呢，请说命令（可连续说多个）', 5000);
-    this.startVcListening();
-  }
-
-  // ★ 退出命令模式：回唤醒监听（说"完毕"/没声音/出错/手动取消）
-  private exitCmdMode(msg: string): void {
-    this.vcCmdMode = false;
-    if (this.vcCmdContinueTimer !== -1) {
-      clearTimeout(this.vcCmdContinueTimer);
-      this.vcCmdContinueTimer = -1;
-    }
-    if (msg.length > 0) {
-      this.showVcBubble(msg, 2500);
-    }
-    this.resumeWakeAfterInteraction();
-  }
-
-  // ★ TTS 播报状态变化（回声抑制）：开始 → 立即静音识别引擎；
-  //   结束 → 300ms 尾音后解除静音并补启动挂起的监听（命令模式续听/唤醒续听）
-  private ttsResumeTimer: number = -1;
-  private onTtsSpeakingChange(speaking: boolean): void {
-    if (speaking) {
-      if (this.ttsResumeTimer !== -1) {
-        clearTimeout(this.ttsResumeTimer);
-        this.ttsResumeTimer = -1;
-      }
-      try { this.vcEngine.mute(true); } catch (_) {}
-      return;
-    }
-    if (this.ttsResumeTimer !== -1) {
-      clearTimeout(this.ttsResumeTimer);
-    }
-    this.ttsResumeTimer = setTimeout((): void => {
-      this.ttsResumeTimer = -1;
-      try { this.vcEngine.mute(false); } catch (_) {}
-      if (!this.voiceCmdEnabled) return;
-      // ★ 静音期间到期/结束的会话在此补启动，监听链路不断档
-      if (this.vcCmdMode && !this.vcEngine.isListening()) {
-        this.startVcListening();
-      } else if (this.vcWakeActive && !this.vcCmdMode && !this.vcEngine.isListening()) {
-        this.runWakeSession();
-      }
-    }, 300);
-  }
-
-  // ★ 命令模式内续听：命令反馈后短暂停顿即开下一轮聆听（支持连续多命令）
-  private continueCmdListening(): void {
-    if (!this.vcCmdMode || !this.voiceCmdEnabled) return;
-    if (this.vcCmdContinueTimer !== -1) {
-      clearTimeout(this.vcCmdContinueTimer);
-    }
-    this.vcCmdContinueTimer = setTimeout((): void => {
-      this.vcCmdContinueTimer = -1;
-      if (this.vcCmdMode) {
-        this.startVcListening();
-      }
-    }, 600);
-  }
-
-  // ★ 交互结束回唤醒监听：命令执行完(vcResult)/取消/出错后 1.2s 重启唤醒会话
-  private resumeWakeAfterInteraction(): void {
-    if (!this.voiceCmdEnabled) return;
-    if (!this.vcWakeActive) {
-      this.startVcWakeLoop();
-      return;
-    }
-    if (this.vcWakeRetryTimer !== -1) {
-      clearTimeout(this.vcWakeRetryTimer);
-    }
-    this.vcWakeRetryTimer = setTimeout((): void => {
-      this.vcWakeRetryTimer = -1;
-      this.runWakeSession();
-    }, 1200);
-  }
-
-  // ★ 唤醒词修改（识别设置输入框提交/失焦）：规范化 + 持久化，下轮会话热词自动生效
-  private onVcWakeWordChange(w: string): void {
-    const t = VoiceNlu.normalize(w);
-    const word = t.length >= 2 ? t : '钓鱼';
-    if (word === this.vcWakeWord) return;
-    this.vcWakeWord = word;
-    this.persistSettings();
-    this.showToast(`唤醒词已设为「${word}」`);
-  }
-
-  // ★ 动态命令词条：模型名/模型 id → "用XX模型"（每次会话前重建，热词同步注入）
-  private dynamicVcEntries(): VcEntry[] {
-    const list: VcEntry[] = [];
-    try {
-      const ms = this.models.getModels();
-      for (const m of ms) {
-        if (m.name.length >= 2) {
-          list.push(new VcEntry('model_by_name', m.name, m.id));
-        }
-        if (m.id !== m.name && m.id.length >= 2) {
-          list.push(new VcEntry('model_by_name', m.id, m.id));
-        }
-      }
-    } catch (_) {}
-    return list;
-  }
-
-  // ★ 气泡显示（holdMs=0 常显直到下一次覆盖）
-  private showVcBubble(text: string, holdMs: number): void {
-    if (this.vcBubbleTimer !== -1) {
-      clearTimeout(this.vcBubbleTimer);
-      this.vcBubbleTimer = -1;
-    }
-    this.vcBubble = text;
-    this.vcBubbleVisible = true;
-    if (holdMs > 0) {
-      this.vcBubbleTimer = setTimeout((): void => {
-        this.vcBubbleVisible = false;
-        this.vcBubbleTimer = -1;
-      }, holdMs);
-    }
-  }
-
-  private hideVcBubble(): void {
-    if (this.vcBubbleTimer !== -1) {
-      clearTimeout(this.vcBubbleTimer);
-      this.vcBubbleTimer = -1;
-    }
-    this.vcBubbleVisible = false;
-    this.vcBubble = '';
-  }
-
-  // ★ 聆听态统一入口：置位 + 清实时文本 + 启停呼吸动画定时器
-  private setVcListening(on: boolean): void {
-    this.vcListening = on;
-    if (on) {
-      this.vcPartial = '';
-      if (this.vcPulseTimer === -1) {
-        this.vcPulseTimer = setInterval((): void => {
-          this.vcPulse = !this.vcPulse;
-        }, 600);
-      }
-    } else {
-      if (this.vcPulseTimer !== -1) {
-        clearInterval(this.vcPulseTimer);
-        this.vcPulseTimer = -1;
-      }
-      this.vcPulse = false;
-      this.vcPartial = '';
-    }
-  }
-
-  // ★ 语音命令专属播报：语音播报总开关关闭时也说话（语音交互必须有反馈），
-  //   但尊重系统静音/震动模式（SpeechService 内部 ringer 拦截）
-  private vcSpeak(text: string): void {
-    const prev = this.speech.enabled;
-    this.speech.enabled = true;
-    this.speech.speak(text);
-    this.speech.enabled = prev;
-  }
-
-  // ★ 执行反馈：气泡常显 + 总播报关闭时补一句语音（开启时内部方法已播报）；
-  //   命令模式 → 继续听下一命令；唤醒模式 → 1.2s 后回唤醒监听
-  private vcResult(text: string): void {
-    this.showVcBubble(text, 4000);
-    if (!this.speechOn) {
-      this.vcSpeak(text);
-    }
-    if (this.vcCmdMode) {
-      this.continueCmdListening();
-    } else {
-      this.resumeWakeAfterInteraction();
-    }
-  }
-
-  // ★ 点聆听卡片：取消当前聆听，退出命令模式回唤醒监听
-  private async onTapMic(): Promise<void> {
-    if (this.vcListening) {
-      this.vcEngine.cancel();
-      this.setVcListening(false);
-      this.vcDialog = 0;
-      if (this.vcCmdMode) {
-        this.exitCmdMode('已取消，说唤醒词再叫我');
-      } else {
-        this.showVcBubble('已取消', 1500);
-        this.resumeWakeAfterInteraction();
-      }
-      return;
-    }
-    await this.startVcListening();
-  }
-
-  // ★ 开一轮命令聆听会话（唤醒应答后 / 对话追问自动续听共用；卡片 UI）
-  private async startVcListening(): Promise<void> {
-    if (!this.voiceCmdEnabled || this.vcListening || this.vcEngine.isListening()) return;
-    if (this.switching || this.loading) {
-      this.showVcBubble('相机忙碌，稍后再试', 2000);
-      return;
-    }
-    const ok = await this.ensureMicPermission();
-    if (!ok) {
-      this.showVcBubble(this.tr($r('app.string.i_mic_need_short')), 2200);
-      return;
-    }
-    const cbs: VcSessionCallbacks = {
-      onPartial: (t: string): void => {
-        this.vcPartial = t;
-      },
-      onFinal: (t: string): void => {
-        this.setVcListening(false);
-        this.handleVcFinal(t);
-      },
-      onError: (m: string): void => {
-        this.setVcListening(false);
-        this.vcDialog = 0;
-        this.showVcBubble(m, 3000);
-        this.resumeWakeAfterInteraction();
-      }
-    };
-    this.setVcListening(true);
-    this.showVcBubble(this.tr($r('app.string.i_listen')), 0);
-    const started = await this.vcEngine.startSession(
-      VoiceNlu.collectHotwords(this.dynamicVcEntries(), this.vcWakeWord), cbs);
-    if (!started) {
-      this.setVcListening(false);
-      if (!this.vcBubbleVisible) {
-        this.showVcBubble(this.tr($r('app.string.i_listen_fail')), 2500);
-      }
-      this.resumeWakeAfterInteraction();
-    }
-  }
-
-  // ★ 提问并自动续听（澄清/确认/追问目标 → 用户语音回答）；
-  //   帮助/提示类文案只显示不朗读（显示文字就行了）
-  private askVc(question: string): void {
-    this.showVcBubble(question, 12000);
-    setTimeout((): void => {
-      this.startVcListening();
-    }, 800);
-  }
-
-  // ★ 识别最终文本入口：按对话状态机分流
-  private handleVcFinal(text: string): void {
-    const heard = text.trim();
-    if (heard.length === 0) {
-      this.vcDialog = 0;
-      if (this.vcCmdMode) {
-        // ★ 命令模式没听到声音 → 退出回唤醒监听（"完毕"也有同义口令）
-        this.exitCmdMode('没听到命令，说唤醒词随时再叫我');
-      } else {
-        this.showVcBubble('没听到语音，请再说一次', 2500);
-        this.resumeWakeAfterInteraction();
-      }
-      return;
-    }
-    if (this.vcDialog === 1) {
-      this.resolveVcClarify(heard);
-      return;
-    }
-    if (this.vcDialog === 2) {
-      this.resolveVcConfirm(heard);
-      return;
-    }
-    if (this.vcDialog === 3) {
-      this.resolveVcPendingTarget(heard);
-      return;
-    }
-    const dyn = this.dynamicVcEntries();
-    // ★ 多命令批量执行：一句里带连接词/标点切出多段（"打开识别，然后开始录像"），
-    //   置信度≥0.75 的段直接逐个执行，其余段忽略；一段都没中 → 整句走常规理解
-    const segs = VoiceNlu.splitCommands(heard);
-    if (segs.length > 1) {
-      let execAny = false;
-      for (const seg of segs) {
-        const sa = VoiceNlu.analyze(seg, dyn);
-        const top = sa.candidates.length > 0 ? sa.candidates[0] : null;
-        if (top !== null && top.score >= 0.75) {
-          execAny = true;
-          this.executeVc(top, seg);
-        }
-      }
-      if (execAny) {
-        return;
-      }
-    }
-    const analysis = VoiceNlu.analyze(heard, dyn);
-    this.decideVc(heard, analysis, dyn);
-  }
-
-  // ★ NLU 决策：执行 / 澄清 / 确认 / 追问目标 / 没听懂
-  private decideVc(heard: string, a: VcAnalysis, dyn: VcEntry[]): void {
-    const top = a.candidates.length > 0 ? a.candidates[0] : null;
-    if (top === null || top.score < 0.52) {
-      // ★ 只听到"打开/关闭"没有目标 → 追问目标，进入多轮
-      if (a.polarity !== VcPolarity.NONE && a.cleaned.length === 0) {
-        this.vcDialog = 3;
-        this.vcPendingPolarity = a.polarity;
-        this.askVc(a.polarity === VcPolarity.OFF ? '关闭什么？请说功能名' : '打开什么？请说功能名');
-        return;
-      }
-      this.askVc(`没听懂“${heard}”。可以说：录像、截图、变焦两倍、帮助`);
-      return;
-    }
-    if (top.score < 0.75) {
-      const second = a.candidates.length > 1 ? a.candidates[1] : null;
-      // ★ 两候选接近 → 澄清二选一
-      if (second !== null && top.score - second.score < 0.08 && second.score >= 0.52) {
-        this.vcDialog = 1;
-        this.vcCandidates = [top, second];
-        this.askVc(`没听清，你是想要【${top.phrase}】还是【${second.phrase}】？`);
-        return;
-      }
-      // ★ 单候选不够自信 → 是/否确认
-      this.vcDialog = 2;
-      this.vcCandidates = [top];
-      this.askVc(`你是想要【${top.phrase}】吗？`);
-      return;
-    }
-    this.executeVc(top, heard);
-  }
-
-  // ★ 澄清回答解析：第一/第二/是/不/都不是，或复述目标词模糊匹配
-  private resolveVcClarify(heard: string): void {
-    const idx = VoiceNlu.optionIndex(heard);
-    if (idx === -1 || idx === -2) {
-      this.vcDialog = 0;
-      this.vcCandidates = [];
-      this.showVcBubble('好的，已取消', 2500);
-      this.resumeWakeAfterInteraction();
-      return;
-    }
-    if (idx >= 0) {
-      const pick = idx < this.vcCandidates.length ? this.vcCandidates[idx] : null;
-      if (pick !== null) {
-        this.executeVc(pick, heard);
-        return;
-      }
-      this.vcDialog = 0;
-      this.showVcBubble('好的，已取消', 2500);
-      return;
-    }
-    if (idx === -3) {
-      const pick = this.vcCandidates.length > 0 ? this.vcCandidates[0] : null;
-      if (pick !== null) {
-        this.executeVc(pick, heard);
-        return;
-      }
-    }
-    // ★ 未识别出选项 → 复述内容对两个候选词做模糊匹配
-    const a = VoiceNlu.analyze(heard, this.dynamicVcEntries());
-    if (a.candidates.length > 0 && a.candidates[0].score >= 0.6) {
-      this.executeVc(a.candidates[0], heard);
-      return;
-    }
-    this.askVc('没听清，请说第一个或第二个');
-  }
-
-  // ★ 确认回答解析：是→执行暂存候选；否→取消；其他→按新输入重新理解
-  private resolveVcConfirm(heard: string): void {
-    const idx = VoiceNlu.optionIndex(heard);
-    if (idx === -1 || idx === -2) {
-      this.vcDialog = 0;
-      this.vcCandidates = [];
-      this.showVcBubble('好的，已取消', 2500);
-      this.resumeWakeAfterInteraction();
-      return;
-    }
-    if (idx === -3 || idx === 0) {
-      const pick = this.vcCandidates.length > 0 ? this.vcCandidates[0] : null;
-      if (pick !== null) {
-        this.executeVc(pick, heard);
-        return;
-      }
-    }
-    // 当作新命令重新理解
-    this.vcDialog = 0;
-    this.vcCandidates = [];
-    const dyn = this.dynamicVcEntries();
-    const a = VoiceNlu.analyze(heard, dyn);
-    this.decideVc(heard, a, dyn);
-  }
-
-  // ★ 追问目标回答：带 remembered 极性匹配目标并执行
-  private resolveVcPendingTarget(heard: string): void {
-    this.vcDialog = 0;
-    const dyn = this.dynamicVcEntries();
-    const a = VoiceNlu.analyze(heard, dyn);
-    const top = a.candidates.length > 0 ? a.candidates[0] : null;
-    if (top === null || top.score < 0.6) {
-      this.askVc(`没找到“${heard}”对应的功能，请再说一次功能名，如：人脸识别`);
-      return;
-    }
-    if (top.polarity === VcPolarity.TOGGLE) {
-      top.polarity = this.vcPendingPolarity;
-    }
-    this.executeVc(top, heard);
-  }
-
-  // ★ 极性 → 目标布尔：TOGGLE 由调用方处理
-  private vcWantOn(p: VcPolarity): boolean {
-    return p !== VcPolarity.OFF;
-  }
-
-  // ★ 撤销：反转最近一次语音执行的开关动作
-  private undoVc(): void {
-    if (this.vcLastToggleAction.length === 0) {
-      this.vcResult('没有可撤销的语音操作');
-      return;
-    }
-    const action = this.vcLastToggleAction;
-    this.vcLastToggleAction = '';
-    const c = new VcCandidate();
-    c.action = action;
-    c.phrase = action;
-    // 反转极性：由 executor 按当前状态取反即可（TOGGLE 语义）
-    c.polarity = VcPolarity.TOGGLE;
-    c.score = 1;
-    this.executeVc(c, '撤销');
-  }
-
-  // ★ 统一执行器：候选意图 → 调既有方法 + 对话反馈
-  private executeVc(c: VcCandidate, heard: string): void {
-    this.vcDialog = 0;
-    this.vcCandidates = [];
-    // 纠正提示：模糊命中时把"听到的"与"纠正到的"一起展示（AI 纠正可见化）
-    const corrected = c.score < 0.999 && heard !== c.phrase;
-    const prefix = corrected ? `已纠正“${heard}”→【${c.phrase}】` : '';
-    const fin = (msg: string): void => {
-      this.vcResult(prefix.length > 0 ? `${prefix}，${msg}` : msg);
-    };
-    switch (c.action) {
-      case 'yolo': {
-        const want = c.polarity === VcPolarity.TOGGLE ? !this.yoloEnabled : this.vcWantOn(c.polarity);
-        if (want !== this.yoloEnabled) {
-          this.vcLastToggleAction = 'yolo';
-          this.toggleYolo();
-          fin(want ? '已开启识别' : '已关闭识别');
-        } else {
-          fin(`识别已是${want ? '开启' : '关闭'}状态`);
-        }
-        break;
-      }
-      case 'ocr': {
-        const want = c.polarity === VcPolarity.TOGGLE ? !this.ocrEnabled : this.vcWantOn(c.polarity);
-        if (want !== this.ocrEnabled) {
-          this.vcLastToggleAction = 'ocr';
-          this.toggleOcr();
-          fin(want ? '正在开启文字识别' : '已关闭文字识别');
-        } else {
-          fin(`文字识别已是${want ? '开启' : '关闭'}状态`);
-        }
-        break;
-      }
-      case 'face': {
-        const want = c.polarity === VcPolarity.TOGGLE ? !this.faceEnabled : this.vcWantOn(c.polarity);
-        if (want !== this.faceEnabled) {
-          this.vcLastToggleAction = 'face';
-          this.toggleFace();
-          fin(want ? '正在开启人脸识别' : '已关闭人脸识别');
-        } else {
-          fin(`人脸识别已是${want ? '开启' : '关闭'}状态`);
-        }
-        break;
-      }
-      case 'depth': {
-        const want = c.polarity === VcPolarity.TOGGLE ? !this.depthEnabled : this.vcWantOn(c.polarity);
-        if (want !== this.depthEnabled) {
-          this.vcLastToggleAction = 'depth';
-          this.toggleDepth();
-          fin(want ? '已开启水深检测' : '已关闭水深检测');
-        } else {
-          fin(`水深检测已是${want ? '开启' : '关闭'}状态`);
-        }
-        break;
-      }
-      case 'motion': {
-        const want = c.polarity === VcPolarity.TOGGLE ? !this.motionEnabled : this.vcWantOn(c.polarity);
-        if (want !== this.motionEnabled) {
-          this.vcLastToggleAction = 'motion';
-          this.toggleMotion();
-          fin(want ? '已开启运动检测' : '已关闭运动检测');
-        } else {
-          fin(`运动检测已是${want ? '开启' : '关闭'}状态`);
-        }
-        break;
-      }
-      case 'boxes': {
-        const want = c.polarity === VcPolarity.TOGGLE ? !this.drawBoxesOn : this.vcWantOn(c.polarity);
-        if (want !== this.drawBoxesOn) {
-          this.vcLastToggleAction = 'boxes';
-          this.toggleDrawBoxes();
-          fin(want ? '已显示识别框' : '已隐藏识别框');
-        } else {
-          fin(`识别框已是${want ? '显示' : '隐藏'}状态`);
-        }
-        break;
-      }
-      case 'speech': {
-        const want = c.polarity === VcPolarity.TOGGLE ? !this.speechOn : this.vcWantOn(c.polarity);
-        if (want !== this.speechOn) {
-          this.toggleSpeech();
-          fin(want ? '已开启语音播报' : '已关闭语音播报');
-        } else {
-          fin(`语音播报已是${want ? '开启' : '关闭'}状态`);
-        }
-        break;
-      }
-      case 'detect_speak': {
-        const want = c.polarity === VcPolarity.TOGGLE ? !this.detectSpeakOn : this.vcWantOn(c.polarity);
-        if (want !== this.detectSpeakOn) {
-          this.toggleDetectSpeak();
-          fin(want ? '已开启识别朗读' : '已关闭识别朗读');
-        } else {
-          fin(`识别朗读已是${want ? '开启' : '关闭'}状态`);
-        }
-        break;
-      }
-      case 'pip': {
-        const want = c.polarity === VcPolarity.TOGGLE ? !this.pipEnabled : this.vcWantOn(c.polarity);
-        if (want !== this.pipEnabled) {
-          this.togglePip();
-          fin(want ? '已开启画中画后台识别' : '已关闭画中画后台识别');
-        } else {
-          fin(`画中画已是${want ? '开启' : '关闭'}状态`);
-        }
-        break;
-      }
-      case 'auto_record': {
-        const want = c.polarity === VcPolarity.TOGGLE ? !this.autoRecordOn : this.vcWantOn(c.polarity);
-        if (want !== this.autoRecordOn) {
-          this.vcLastToggleAction = 'auto_record';
-          this.toggleAutoRecord();
-          fin(want ? '已开启识别触发自动录像' : '已关闭自动录像');
-        } else {
-          fin(`自动录像已是${want ? '开启' : '关闭'}状态`);
-        }
-        break;
-      }
-      case 'sound': {
-        const want = c.polarity === VcPolarity.TOGGLE ? !this.recordSoundOn : this.vcWantOn(c.polarity);
-        if (want !== this.recordSoundOn) {
-          this.toggleRecordSound();
-          fin(want ? '已开启触发提示音' : '已关闭触发提示音');
-        } else {
-          fin(`提示音已是${want ? '开启' : '关闭'}状态`);
-        }
-        break;
-      }
-      case 'enhance': {
-        const want = c.polarity === VcPolarity.TOGGLE ? this.usbEnhanceMode < 2 : this.vcWantOn(c.polarity);
-        const target = want ? 2 : 0;
-        if (target !== this.usbEnhanceMode) {
-          this.vcLastToggleAction = 'enhance';
-          this.onUsbModeChange(target);
-          fin(want ? '正在开启AI画质增强' : '已关闭画质增强');
-        } else {
-          fin(`画质增强已是${want ? 'AI增强' : '关闭'}状态`);
-        }
-        break;
-      }
-      case 'record': {
-        if (c.polarity === VcPolarity.OFF) {
-          if (!this.isRecording) {
-            fin('现在没有在录像');
-          } else {
-            this.toggleRecord();
-            fin('正在停止录像并保存');
-          }
-        } else if (c.polarity === VcPolarity.ON) {
-          if (this.isRecording) {
-            fin('已经在录像了');
-          } else {
-            this.toggleRecord();
-            fin('开始录像');
-          }
-        } else {
-          this.toggleRecord();
-          fin(this.isRecording ? '开始录像' : '正在停止录像');
-        }
-        break;
-      }
-      case 'snapshot': {
-        this.currentMode = '截图';
-        this.loading = true;
-        this.loadingMsg = '正在保存截图…';
-        this.captureSnapshot().then((): void => {
-          this.loading = false;
-        });
-        fin('好的，正在截图保存');
-        break;
-      }
-      case 'camera_front': {
-        if (this.cameraPosition === 1) {
-          fin('已是前置摄像头');
-        } else {
-          this.selectCamera(1);
-          fin('正在切换到前置摄像头');
-        }
-        break;
-      }
-      case 'camera_back': {
-        if (this.cameraPosition === 0) {
-          fin('已是后置摄像头');
-        } else {
-          this.selectCamera(0);
-          fin('正在切换到后置摄像头');
-        }
-        break;
-      }
-      case 'camera_usb': {
-        if (this.cameraPosition === 2) {
-          fin('已是USB摄像头');
-        } else {
-          this.selectCamera(2);
-          fin('正在连接USB摄像头');
-        }
-        break;
-      }
-      case 'camera_switch': {
-        const next = this.cameraPosition === 0 ? 1 : 0;
-        this.selectCamera(next);
-        fin(`正在切换到${next === 1 ? '前置' : '后置'}摄像头`);
-        break;
-      }
-      case 'zoom_in': {
-        const target = Math.min(this.zoomRatio + 1, this.zoomMax);
-        if (target <= this.zoomRatio + 0.001) {
-          fin(`已到最大变焦${this.zoomMax}倍`);
-        } else {
-          this.applyPinchZoom(target);
-          this.applyZoomToCamera();
-          this.persistSettings();
-          fin(`已放大到${target.toFixed(1)}倍`);
-        }
-        break;
-      }
-      case 'zoom_out': {
-        const target = Math.max(this.zoomRatio - 1, 1);
-        if (target >= this.zoomRatio - 0.001) {
-          fin('已是最小变焦');
-        } else {
-          this.applyPinchZoom(target);
-          this.applyZoomToCamera();
-          this.persistSettings();
-          fin(`已缩小到${target.toFixed(1)}倍`);
-        }
-        break;
-      }
-      case 'zoom_set': {
-        if (c.numParam > 0) {
-          const target = Math.min(Math.max(c.numParam, 1), this.zoomMax);
-          this.applyPinchZoom(target);
-          this.applyZoomToCamera();
-          this.persistSettings();
-          fin(`已变焦到${target.toFixed(1)}倍`);
-        } else {
-          fin(`请说变焦几倍，当前${this.zoomRatio.toFixed(1)}倍，最大${this.zoomMax}倍`);
-        }
-        break;
-      }
-      case 'zoom_default': {
-        if (this.zoomRatio <= 1.001) {
-          fin('变焦已是默认一倍');
-        } else {
-          this.applyPinchZoom(1);
-          this.applyZoomToCamera();
-          this.persistSettings();
-          fin('变焦已恢复默认一倍');
-        }
-        break;
-      }
-      case 'zoom_min': {
-        if (this.zoomRatio <= 1.001) {
-          fin('已是最小变焦');
-        } else {
-          this.applyPinchZoom(1);
-          this.applyZoomToCamera();
-          this.persistSettings();
-          fin('已调到最小变焦一倍');
-        }
-        break;
-      }
-      case 'zoom_max': {
-        if (this.zoomRatio >= this.zoomMax - 0.001) {
-          fin(`已是最大变焦${this.zoomMax}倍`);
-        } else {
-          this.applyPinchZoom(this.zoomMax);
-          this.applyZoomToCamera();
-          this.persistSettings();
-          fin(`已调到最大变焦${this.zoomMax}倍`);
-        }
-        break;
-      }
-      case 'table_rec': {
-        this.doRecognizeTable();
-        fin('正在识别表格');
-        break;
-      }
-      case 'exit_app': {
-        fin('好的，再见');
-        setTimeout((): void => {
-          try {
-            const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-            ctx.terminateSelf();
-          } catch (_) {
-          }
-        }, 1000);
-        break;
-      }
-      case 'rotate': {
-        this.rotatePreview();
-        fin(`画面已旋转，当前${this.rotateText}`);
-        break;
-      }
-      case 'model_next': {
-        const ms = this.models.getModels();
-        if (ms.length === 0) {
-          fin('没有可用模型');
-          break;
-        }
-        let idx = 0;
-        for (let i = 0; i < ms.length; i++) {
-          if (ms[i].id === this.modelId) {
-            idx = i;
-            break;
-          }
-        }
-        const nextM = ms[(idx + 1) % ms.length];
-        this.selectModel(nextM.id);
-        fin(`已切换到模型：${nextM.name}`);
-        break;
-      }
-      case 'model_by_name': {
-        if (c.strParam.length > 0) {
-          if (c.strParam === this.modelId) {
-            fin('当前已是该模型');
-          } else {
-            this.selectModel(c.strParam);
-            fin(`已切换到模型：${c.strParam}`);
-          }
-        } else {
-          fin('没有找到该模型');
-        }
-        break;
-      }
-      case 'power_saver': {
-        this.applyPowerPreset(0);
-        fin('已切换省电模式');
-        break;
-      }
-      case 'power_std': {
-        this.applyPowerPreset(1);
-        fin('已切换标准模式');
-        break;
-      }
-      case 'power_perf': {
-        this.applyPowerPreset(2);
-        fin('已切换性能模式');
-        break;
-      }
-      case 'conf_set': {
-        const v = c.numParam > 0 ? Math.min(Math.max(c.numParam / 100, 0.05), 0.95) : -1;
-        if (v > 0) {
-          this.applyConfThresh(v);
-          fin(`置信度阈值已调到${Math.round(v * 100)}%`);
-        } else {
-          fin(`请说置信度加数字，如：置信度60。当前${Math.round(this.confThresh * 100)}%`);
-        }
-        break;
-      }
-      case 'duration_set': {
-        const sec = c.numParam > 0 ? Math.min(Math.max(Math.round(c.numParam), 5), 300) : -1;
-        if (sec > 0) {
-          this.onRecordDurationChange(sec);
-          fin(`自动录像时长已设为${sec}秒`);
-        } else {
-          fin(`请说时长加秒数，如：录像时长20秒。当前${this.recordDurationSec}秒`);
-        }
-        break;
-      }
-      case 'volume_set': {
-        let v = c.numParam;
-        if (v < 0) {
-          // 无数字：调大/调小 ±10
-          v = this.speechVolume + (c.polarity === VcPolarity.OFF ? -10 : 10);
-        }
-        v = Math.min(Math.max(Math.round(v), 0), 100);
-        this.onSpeechVolumeChange(v);
-        fin(`播报音量已调到${v}%`);
-        break;
-      }
-      case 'sheet_model': {
-        this.sheetVisible = true;
-        fin('已打开识别设置');
-        break;
-      }
-      case 'sheet_picture': {
-        this.pictureSheetVisible = true;
-        fin('已打开画面设置');
-        break;
-      }
-      case 'sheet_power': {
-        this.powerSheetVisible = true;
-        fin('已打开能耗设置');
-        break;
-      }
-      case 'sheet_record': {
-        this.recordSheetVisible = true;
-        fin('已打开记录设置');
-        break;
-      }
-      case 'sheet_update': {
-        this.updateSheetVisible = true;
-        fin('已打开更新面板');
-        break;
-      }
-      case 'close_sheet': {
-        this.sheetVisible = false;
-        this.pictureSheetVisible = false;
-        this.powerSheetVisible = false;
-        this.recordSheetVisible = false;
-        this.updateSheetVisible = false;
-        this.motionSheetVisible = false;
-        this.depthSheetVisible = false;
-        this.ocrSheetVisible = false;
-        this.usbSheetVisible = false;
-        fin('已关闭设置面板');
-        break;
-      }
-      case 'update_check': {
-        this.checkUpdate(true);
-        fin('正在检查新版本');
-        break;
-      }
-      case 'help': {
-        // ★ 帮助只显示文字不朗读（命令模式内继续听命令）
-        this.showVcBubble('可以说：开始录像、停止录像、截图、变焦三倍、恢复默认变焦、'
-          + '打开/关闭人脸识别·文字识别·水深检测·运动检测、切换摄像头、省电/性能模式、'
-          + '置信度60、切换模型、识别表格、现在什么状态、退出软件、帮助', 10000);
-        if (this.vcCmdMode) {
-          this.continueCmdListening();
-        } else {
-          this.resumeWakeAfterInteraction();
-        }
-        break;
-      }
-      case 'undo': {
-        this.undoVc();
-        break;
-      }
-      case 'status': {
-        const parts: string[] = [];
-        if (this.isRecording) parts.push('正在录像');
-        if (this.yoloEnabled) parts.push('识别开启');
-        if (this.faceEnabled) parts.push('人脸识别开启');
-        if (this.depthEnabled) parts.push('水深检测开启');
-        if (this.motionEnabled) parts.push('运动检测开启');
-        if (this.ocrEnabled) parts.push('文字识别开启');
-        if (this.usbEnhanceMode >= 2) parts.push('AI画质增强开启');
-        if (this.pipEnabled) parts.push('画中画已启用');
-        if (parts.length === 0) parts.push('各功能均未开启');
-        this.vcResult(parts.join('，'));
-        break;
-      }
-      case 'cancel': {
-        this.vcResult('好的');
-        break;
-      }
-      case 'cmd_done': {
-        if (this.vcCmdMode) {
-          this.exitCmdMode('好的，有事再叫我');
-        } else {
-          this.vcResult('好的');
-        }
-        break;
-      }
-      default: {
-        this.askVc(`没听懂“${heard}”。可以说"帮助"听示例`);
-        break;
-      }
-    }
-  }
 
   // ═══════════════ build()：全屏 Stack 层级结构 ═══════════════
   // 自下而上叠放顺序（z 轴从低到高）：
   //   1. cam_raw XComponent：相机原始输出层（不可见，仅提供 raw surface，随旋转角转动）
   //   2. preview Stack：preview XComponent（native 推流的显示层，按内容比例适配尺寸）
-  //      + 触摸覆盖层（点击命中人脸框 / 双指捏合变焦）+ 未就绪黑遮罩
-  //   3. TopHudView：顶部 HUD 徽标条（识别/OCR/电量/人脸行…，回调全部转发本页方法）
-  //   4. 人脸详情弹层（遮罩 + 全屏箭头 Canvas + 详情面板）
-  //   5. BottomPanel：底部控制面板（录像/截图/识别/水深/运动/相册/变焦滑条）
-  //   6. 录像计时浮窗 RecTimerPopup / loading 遮罩 LoadingOverlay
-  //   7. 各功能弹窗（识别设置/画质/OCR/表格结果/运动/水深/记录/能耗/位置/USB 列表）
+  //      + 触摸覆盖层（双指捏合变焦）+ 未就绪黑遮罩
+  //   3. TopHudView：顶部 HUD 徽标条（识别/电量…，回调全部转发本页方法）
+  //   4. BottomPanel：底部控制面板（录像/截图/识别/水深/运动/相册/变焦滑条）
+  //   5. 录像计时浮窗 RecTimerPopup / loading 遮罩 LoadingOverlay
+  //   6. 各功能弹窗（识别设置/画质/运动/水深/记录/能耗/位置/USB 列表）
   // ★ 弹层统一转场（AGC 规范：淡入淡出、不单帧硬切、优先弹簧曲线）：
   //   sheetExitFade——自带入场动画（appear 遮罩淡入+面板上滑）的设置面板：
   //   入场保持 IDENTITY 交给内部动画，退场统一淡出（原先退场是硬切）
@@ -5271,6 +2762,9 @@ struct Index {
           .height(this.previewH > 0 ? this.previewH : '100%')
           .onLoad(() => {
             setTimeout(() => {
+              // ★ 隐私同意前不触碰相机/权限（AGC 审核硬性要求）；
+              //   首次同意后由 continueAfterConsent 手动启动相机链路
+              if (!this.privacyConsentDone) return;
               const rawId = this.rawCtrl.getXComponentSurfaceId();
               const previewId = this.xcController.getXComponentSurfaceId();
               if (rawId && previewId) this.startOrRestoreCamera(rawId, previewId);
@@ -5278,18 +2772,11 @@ struct Index {
               this.setupPip();
             }, 200);
           })
-        // ★ 触摸覆盖层：承载点击（命中人脸识别框 → 弹详情面板）与双指捏合
-        //   缩放。真正的触摸失效根因是 TopHudView 全屏容器 Default 命中阻塞
-        //   了低 z 兄弟（已改 Transparent）；覆盖层与 XComponent 同在居中
-        //   Stack 内同尺寸 → ClickEvent.x/y 即预览本地坐标，handleFaceFrameTap
-        //   直接可用；埋点保留供回捞日志验证
+        // ★ 触摸覆盖层：承载双指捏合缩放（与 XComponent 同在居中 Stack 内同尺寸，
+        //   ClickEvent 坐标即预览本地坐标）
         Column()
           .width(this.previewW > 0 ? this.previewW : '100%')
           .height(this.previewH > 0 ? this.previewH : '100%')
-          .onClick((event: ClickEvent): void => {
-            this.appendUvcLog(`[tap] click x=${event.x.toFixed(1)} y=${event.y.toFixed(1)}`);
-            this.handleFaceFrameTap(event.x, event.y);
-          })
           .gesture(PinchGesture({ fingers: 2 })
             .onActionStart((event: GestureEvent) => {
               this.pinchStartZoom = this.zoomRatio;
@@ -5325,7 +2812,6 @@ struct Index {
         cameraPosition: this.cameraPosition,
         usbConnected: this.usbConnected,
         yoloEnabled: this.yoloEnabled,
-        ocrEnabled: this.ocrEnabled,
         hudOpacity: this.hudOpacity,
         // ★ HUD 顶部偏移：状态栏安全区高度+间距（不遮挡系统信号/电量栏）
         hudTopOffset: this.hudTopOffset,
@@ -5341,34 +2827,21 @@ struct Index {
         // ★ 电池电量：置信度旁显示（🔋xx%，充电中 ⚡xx%）
         batterySoc: this.batterySoc,
         batteryCharging: this.batteryCharging,
-        ocrText: this.ocrText,
-        ocrDone: this.ocrDone,
-        ocrTotal: this.ocrTotal,
         isRecording: this.isRecording,
         recordSec: this.recordSec,
         recBlink: this.recBlink,
         busy: this.switching || this.loading,
         powerMode: this.powerMode,
-        ocrModelName: this.shortOcrSetName(),
-        faceEnabled: this.faceEnabled,
-        faceHudRows: this.faceHudRows,
         // ★ 画面徽标按增强模式变色区分（0关/1非AI/2 AI）
         usbEnhanceMode: this.usbEnhanceMode,
-        onFaceDetail: (tid: number): void => { this.openFaceDetail(tid); },
         onCameraSelect: (pos: number): void => { this.selectCamera(pos); },
-        // ★ 画面设置胶囊：USB 增强/识别框/人脸识别统一入口
+        // ★ 画面设置胶囊：USB 增强/识别框统一入口
         onShowPictureSheet: (): void => { this.pictureSheetVisible = true; },
         onYoloToggle: (): void => { this.toggleYolo(); },
         // ★ YOLO 长按：弹出与底部"识别"长按相同的识别设置菜单
         onYoloLongPress: (): void => { this.sheetVisible = true; },
-        onOcrToggle: (): void => { this.toggleOcr(); },
-        onOcrLongPress: (): void => { this.ocrSheetVisible = true; },
         onShowPowerSheet: (): void => { this.powerSheetVisible = true; },
         onOpacityChange: (v: number): void => { this.hudOpacity = v; this.persistSettings(); },
-        onShowOcrPopup: (): void => { this.showOcrPopup(); },
-        // ★ 表格识别：点击"▦ 表格"徽标对当前画面做一次 PP-Structure 表格结构识别
-        tableBusy: this.tableBusy,
-        onRecognizeTable: (): void => { this.doRecognizeTable(); },
         // ★ 版本/更新胶囊（电池旁）：v2.1 / ⤓ 新版本，点击弹应用更新面板
         appVersion: this.appVersion,
         updateAvailable: this.updateAvailable,
@@ -5378,116 +2851,6 @@ struct Index {
         onLangToggle: (): void => { this.toggleLang(); }
       })
 
-      // ★ 人脸详情弹层（点 HUD 人脸行"详细"胶囊 / 点预览识别框弹出）：
-      //   ① 半透明遮罩点空白关闭（不挡 HUD/底部面板：本层位于两者之间）
-      //   ② 全屏箭头 Canvas（面板 → 人脸框顶中心，颜色与人脸连线框一致，250ms 实时刷新）
-      //   ③ 详情面板（头像 + 性别/年龄/颜值 + 7 分项条 + 复制/关闭胶囊）
-      if (this.faceDetailVisible) {
-        Column()
-          .width('100%').height('100%')
-          .backgroundColor('rgba(0,0,0,0.22)')
-          .onClick((): void => { this.closeFaceDetail(); })
-
-        Canvas(this.faceArrowCtx)
-          .width('100%').height('100%')
-          .hitTestBehavior(HitTestMode.None)
-          .onReady((): void => { this.drawFaceArrow(); })
-
-        Column({ space: 8 }) {
-          // ★ 头部：人脸头像（识别框实裁小图，含连线框）+ 标题/摘要 + 关闭
-          Row({ space: 10 }) {
-            if (this.faceDetailAvatar !== null) {
-              Image(this.faceDetailAvatar)
-                .width(88).height(88)
-                .borderRadius(12)
-                .objectFit(ImageFit.Cover)
-                .border({ width: 1.5, color: faceColorOfTid(this.faceDetailTid, 0) })
-                .backgroundColor('#0B0E12')
-            } else {
-              Column() {
-                Text('☺').fontSize(30).fontColor(faceColorOfTid(this.faceDetailTid, 0))
-              }
-              .width(88).height(88)
-              .borderRadius(12)
-              .justifyContent(FlexAlign.Center)
-              .backgroundColor('#0B0E12')
-              .border({ width: 1.5, color: faceColorOfTid(this.faceDetailTid, 0) })
-            }
-            Column({ space: 4 }) {
-              Text(this.faceDetailTid > 0
-                ? this.tr($r('app.string.i_face_detail_fmt'), this.faceDetailTid)
-                : this.tr($r('app.string.i_face_detail')))
-                .fontSize(12).fontColor('#8E97A3').fontWeight(FontWeight.Bold)
-              if (this.detailFace() === null) {
-                Text($r('app.string.i_face_left'))
-                  .fontSize(14).fontColor('#8E97A3').fontWeight(FontWeight.Bold)
-              } else {
-                Text(this.detailSummary())
-                  .fontSize(17).fontColor(faceColorOfTid(this.faceDetailTid, 0))
-                  .fontWeight(FontWeight.Bold)
-                Row({ space: 8 }) {
-                  if (this.detailBeautyText().length > 0) {
-                    Text(this.detailBeautyText())
-                      .fontSize(13).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
-                  }
-                }.width('100%')
-              }
-            }.layoutWeight(1)
-
-            Text('✕').fontSize(13).fontColor('#8E97A3')
-              .padding({ left: 6, right: 6, top: 4, bottom: 4 })
-              .onClick((): void => { this.closeFaceDetail(); })
-          }.width('100%').alignItems(VerticalAlign.Center)
-
-          if (this.detailFace() !== null) {
-            Divider().color('rgba(255,255,255,0.12)')
-
-            Column({ space: 6 }) {
-              ForEach(this.detailCompList(), (c: FaceCompBar) => {
-                Row({ space: 6 }) {
-                  Text(c.name).fontSize(10).fontColor('#C7CDD6').width(28)
-                  Stack({ alignContent: Alignment.Start }) {
-                    Row().width('100%').height(5).borderRadius(2.5)
-                      .backgroundColor('rgba(255,255,255,0.12)')
-                    Row().width(`${Math.max(2, Math.min(100, c.v))}%`).height(5).borderRadius(2.5)
-                      .backgroundColor(this.compBarColor(c.v))
-                  }.layoutWeight(1)
-                  Text(`${c.v}`).fontSize(10).fontColor(this.compBarColor(c.v))
-                    .fontWeight(FontWeight.Bold).width(24).textAlign(TextAlign.End)
-                }.width('100%').alignItems(VerticalAlign.Center)
-              }, (c: FaceCompBar) => `${c.name}_${c.v}`)
-            }.width('100%')
-
-            // ★ 胶囊按钮：加大加高（高 34、全圆角），复制=人脸主色底
-            Row({ space: 10 }) {
-              Button($r('app.string.i_copy_info'))
-                .fontSize(13).fontColor('#003B44')
-                .backgroundColor(faceColorOfTid(this.faceDetailTid, 0))
-                .borderRadius(17).height(34).layoutWeight(1)
-                .onClick((): void => { this.copyFaceInfo(); })
-              Button($r('app.string.c_close'))
-                .fontSize(13).fontColor('#FFFFFF').backgroundColor('rgba(255,255,255,0.14)')
-                .borderRadius(17).height(34).layoutWeight(1)
-                .onClick((): void => { this.closeFaceDetail(); })
-            }.width('100%')
-          }
-        }
-        .width(262)
-        .padding({ left: 14, right: 14, top: 12, bottom: 12 })
-        .backgroundColor('#16191F')
-        .borderRadius(16)
-        .border({ width: 1, color: faceColorOfTid(this.faceDetailTid, 0) })
-        .position({ x: '50%', y: this.faceDetailPanelY() })
-        .translate({ x: '-50%' })
-        .onAreaChange((_old: Area, newArea: Area): void => {
-          // Area.height 类型是 Length（number|string），只接受数值
-          const h = newArea.height;
-          if (typeof h === 'number') {
-            this.faceDetailPanelH = h;
-          }
-          this.drawFaceArrow();
-        })
-      }
 
       BottomPanel({
         isRecording: $isRecording,
@@ -5526,12 +2889,9 @@ struct Index {
         onDepthLongPress: (): void => { this.depthSheetVisible = true; },
         onMotionToggle: (): void => { this.currentMode = '运动'; this.toggleMotion(); },
         onMotionLongPress: (): void => { this.motionSheetVisible = true; },
+        // ★ 相册按钮：打开系统图库选片器（免相册读权限，v2.3 同款交互）
         onAlbumPreview: (): void => { this.openAlbumPicker(); },
         onShowToast: (msg: string): void => { this.showToast(msg); },
-        // ★ 地址栏麦克风：语音命令手动开关（点按切换，与识别设置内开关联动）
-      voiceMicOn: this.voiceCmdEnabled,
-      voiceWakeWord: this.vcWakeWord,
-      onVoiceMicTap: (): void => { this.toggleVoiceCmd(); },
         onZoomChange: (v: number): void => {
           this.zoomRatio = v;
           this.applyZoomToCamera();
@@ -5552,92 +2912,6 @@ struct Index {
         .transition(this.popupFade)
       }
 
-      // ★ 语音命令 UI（识别设置开启后显示）：
-      //   唤醒监听 = 无 UI（地址栏麦克风按钮高亮，说唤醒词即答"在呢"）
-      //   命令聆听中 = 顶部居中大面板：呼吸红点 + 实时识别文本 + 示例口令 + 点按取消
-      //   空闲 = 右侧对话气泡（应答/结果/澄清反馈），开关移至地址栏麦克风按钮
-      if (this.voiceCmdEnabled) {
-        // ── 聆听面板（覆盖在预览上方，点按任意处取消）──
-        if (this.vcListening) {
-          Column({ space: 14 }) {
-            Row({ space: 12 }) {
-              Stack() {
-                Column()
-                  .width(14)
-                  .height(14)
-                  .borderRadius(7)
-                  .backgroundColor('#FF5252')
-                Column()
-                  .width(14)
-                  .height(14)
-                  .borderRadius(7)
-                  .backgroundColor('#80FF5252')
-                  .scale(this.vcPulse ? { x: 1, y: 1 } : { x: 2.4, y: 2.4 })
-                  .opacity(this.vcPulse ? 0.6 : 0)
-                  .animation({ duration: 600, curve: Curve.EaseOut })
-              }
-              .width(40)
-              .height(40)
-              Text($r('app.string.i_listen'))
-                .fontSize(18)
-                .fontWeight(FontWeight.Bold)
-                .fontColor(Color.White)
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .layoutWeight(1)
-            }
-            .width('100%')
-            // ★ 实时识别文本（大字号青色，看得清"它听到了什么"）
-            Text(this.vcPartial.length > 0 ? this.vcPartial : this.tr($r('app.string.i_say_cmd')))
-              .fontSize(22)
-              .fontWeight(FontWeight.Bold)
-              .fontColor(this.vcPartial.length > 0 ? '#00E5FF' : 'rgba(255,255,255,0.45)')
-              .maxLines(2)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .width('100%')
-              .textAlign(TextAlign.Center)
-            // ★ 示例口令（新手引导，点按直接说）
-            Row({ space: 8 }) {
-              ForEach(['开始录像', '截图', '打开人脸识别'], (cmd: string) => {
-                Text(cmd)
-                  .fontSize(13)
-                  .fontColor('#B3E5FC')
-                  .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-                  .backgroundColor('#3300E5FF')
-                  .borderRadius(14)
-              }, (cmd: string) => cmd)
-            }
-            Text($r('app.string.i_tap_cancel'))
-              .fontSize(12)
-              .fontColor('rgba(255,255,255,0.6)')
-          }
-          .width('88%')
-          .padding({ left: 20, right: 20, top: 18, bottom: 16 })
-          .borderRadius(22)
-          .backgroundColor('#D9141620')
-          .border({ width: 1, color: '#4D00E5FF' })
-          .alignItems(HorizontalAlign.Center)
-          .position({ x: '6%', y: '13%' })
-          .onClick((): void => {
-            this.onTapMic();
-          })
-        } else if (this.vcBubbleVisible) {
-          // ── 空闲态：仅右侧对话气泡（应答/结果/澄清反馈）──
-          Column() {
-            Text(this.vcBubble)
-              .fontSize(15)
-              .fontColor(Color.White)
-              .backgroundColor('#E61A1A2E')
-              .padding({ left: 14, right: 14, top: 10, bottom: 10 })
-              .borderRadius(14)
-              .constraintSize({ maxWidth: 260 })
-          }
-          .alignItems(HorizontalAlign.End)
-          .position({ x: '100%', y: '40%' })
-          .markAnchor({ x: 74, y: 0 })
-          .hitTestBehavior(HitTestMode.Transparent)
-        }
-      }
 
       // ★ loading 期间与首帧未就绪的间隙统一用 loading.gif 遮罩（纯 gif，无文案）：
       //   此前 previewReady=false 且 loading=false 时（切换/连接刚完成、首帧未到）
@@ -5655,37 +2929,25 @@ struct Index {
           checkedLabels: this.alertLabels,
           confThresh: this.confThresh,
           yoloEnabled: this.yoloEnabled,
-          speechOn: this.speechOn,
-          speechVolume: this.speechVolume,
-          detectSpeakOn: this.detectSpeakOn,
           recordSoundOn: this.recordSoundOn,
           recordSoundName: this.recordSoundName,
           // ★ 画中画后台识别开关（退后台悬浮小窗继续预览+识别）
           pipEnabled: this.pipEnabled,
-          // ★ 语音命令开关（离线 AI 识别 + 模糊纠错 NLU）
-          voiceCmdOn: this.voiceCmdEnabled,
-          // ★ 唤醒词（默认"小鱼"，可自定义 2~8 字，支持四川话口音）
-          vcWakeWord: this.vcWakeWord,
           onClose: (): void => { this.sheetVisible = false; },
           onSelectModel: (id: string): void => { this.selectModel(id); },
           onToggleLabel: (idx: number): void => { this.toggleAlertLabel(idx); },
           onConfChange: (v: number): void => { this.applyConfThresh(v); },
           onYoloToggle: (): void => { this.toggleYolo(); },
-          onSpeechToggle: (): void => { this.toggleSpeech(); },
-          onSpeechVolumeChange: (v: number): void => { this.onSpeechVolumeChange(v); },
-          onDetectSpeakToggle: (): void => { this.toggleDetectSpeak(); },
           onSoundToggle: (): void => { this.toggleRecordSound(); },
           onPickSound: (): void => { this.pickRecordSound(); },
           onPreviewSound: (): void => { this.previewRecordSound(); },
           onResetSound: (): void => { this.resetRecordSound(); },
-          onPipToggle: (): void => { this.togglePip(); },
-          onVoiceCmdToggle: (): void => { this.toggleVoiceCmd(); },
-          onWakeWordChange: (w: string): void => { this.onVcWakeWordChange(w); }
+          onPipToggle: (): void => { this.togglePip(); }
         })
         .transition(this.sheetExitFade)
       }
 
-      // ★ 画面设置弹窗：识别框显示 + USB 增强（亮度/锐度/对比度/饱和度/AI强度）+ 人脸识别
+      // ★ 画面设置弹窗：识别框显示 + USB 增强（亮度/锐度/对比度/饱和度/AI强度）
       if (this.pictureSheetVisible) {
         PictureSheet({
           drawBoxesOn: this.drawBoxesOn,
@@ -5698,7 +2960,6 @@ struct Index {
           aiDenoise: this.aiDenoise,
           aiClarity: this.aiClarity,
           aiColorRestore: this.aiColorRestore,
-          faceEnabled: this.faceEnabled,
           onClose: (): void => { this.pictureSheetVisible = false; },
           onDrawBoxesToggle: (): void => { this.toggleDrawBoxes(); },
           onUsbModeChange: (m: number): void => { this.onUsbModeChange(m); },
@@ -5710,315 +2971,13 @@ struct Index {
           onUsbResetDefaults: (): void => { this.onUsbResetDefaults(); },
           onAiDenoiseChange: (v: number): void => { this.onAiDenoiseChange(v); },
           onAiClarityChange: (v: number): void => { this.onAiClarityChange(v); },
-          onAiColorRestoreChange: (v: number): void => { this.onAiColorRestoreChange(v); },
-          onFaceToggle: (): void => { this.toggleFace(); }
+          onAiColorRestoreChange: (v: number): void => { this.onAiColorRestoreChange(v); }
         })
         .transition(this.sheetExitFade)
       }
 
-      if (this.ocrPopupVisible) {
-        Column() {
-          OcrResultPopup({
-            text: this.ocrText,
-            modelName: this.findOcrSetName(this.ocrModelId),
-            onClose: (): void => { this.ocrPopupVisible = false; }
-          })
-        }
-        .width('100%')
-        .height('100%')
-        .justifyContent(FlexAlign.Center)
-        .backgroundColor('rgba(0,0,0,0.55)')
-        .onClick((): void => { this.ocrPopupVisible = false; })
-        .transition(this.popupFade)
-      }
 
-      // ★ 表格识别结果弹窗（Grid 渲染合并单元格，复制文本/HTML）；
-      //   识别中为 loading 态（转圈+已用时），关闭=放弃识别
-      if (this.tablePopupVisible) {
-        Column() {
-          TableResultPopup({
-            rows: this.tableRows,
-            cols: this.tableCols,
-            cells: this.tableCells,
-            html: this.tableHtml,
-            elapsedMs: this.tableElapsedMs,
-            loading: this.tableLoading,
-            loadingHint: this.tableLoadingHint,
-            previewPath: this.tablePreviewPath,
-            onClose: (): void => {
-              if (this.tableLoading) this.abandonTableRecognition();
-              else this.tablePopupVisible = false;
-            }
-          })
-        }
-        .width('100%')
-        .height('100%')
-        .justifyContent(FlexAlign.Center)
-        .backgroundColor('rgba(0,0,0,0.55)')
-        .onClick((): void => {
-          if (this.tableLoading) this.abandonTableRecognition();
-          else this.tablePopupVisible = false;
-        })
-        .transition(this.popupFade)
-      }
 
-      // ★ 相册照片预览与 AI 修复 + 人脸识别颜值打分（PhotoViewPicker 多选后
-      //   弹出）：预览首张 + "AI 高清彩色修复"批量处理 + "人脸识别·颜值打分"
-      //   静图分析。修复进行中：照片区叠加随机进度特效 + 阶段文案 + 进度条；
-      //   人脸分析完成后：检测框/标签/详情卡按 contain-fit 映射叠加在照片上
-      if (this.albumPreviewVisible && this.albumPreviewPm) {
-        Column() {
-          Row() {
-            Text(this.restoring ? this.tr($r('app.string.i_restore_ing'))
-              : (this.faceAnalyzing ? this.tr($r('app.string.i_face_ing_short'))
-                : (this.pendingRestoreUris.length > 0
-                  ? this.tr($r('app.string.i_picked_fmt'), this.pendingRestoreUris.length)
-                  : this.tr($r('app.string.i_restore_done')))))
-              .fontSize(16).fontColor('#FFFFFF').fontWeight(FontWeight.Bold).layoutWeight(1)
-            Text('✕').fontSize(18)
-              .fontColor(this.restoring ? 'rgba(176,182,192,0.4)' : '#B0B6C0')
-              .padding({ left: 12, right: 4, top: 4, bottom: 4 })
-              .onClick((): void => {
-                if (!this.restoring) { this.albumPreviewVisible = false; }
-              })
-          }
-          .width('92%').margin({ top: 18 })
-
-          // 照片区：源图/结果图 + 修复进度特效 / 人脸识别结果多层叠加
-          Stack() {
-            Image(this.albumPreviewPm)
-              .objectFit(ImageFit.Contain)
-              .borderRadius(12)
-              .width('100%').height('100%')
-            if (this.restoring) {
-              RestoreProgressEffect({
-                effectType: this.restoreEffectType,
-                progress: this.restoreProgress
-              })
-                .width('100%').height('100%')
-                .borderRadius(12)
-                .clip(true)
-            }
-            // 人脸分析中：照片中央小菊花 + 文案（不打断预览）
-            if (this.faceAnalyzing) {
-              Column({ space: 6 }) {
-                LoadingProgress().width(30).height(30).color('#00E5FF')
-                Text(this.faceAnalyzeTotal > 1
-                  ? this.tr($r('app.string.i_album_face_fmt'),
-                    Math.max(1, this.faceAnalyzeIdx + 1), this.faceAnalyzeTotal)
-                  : this.tr($r('app.string.i_face_ing'))).fontSize(12).fontColor('#9FE8FF')
-              }
-              .width('100%').height('100%')
-              .justifyContent(FlexAlign.Center)
-            }
-            // 人脸识别结果：吞点击层 + 检测框/标签 + 分项详情卡
-            if (this.albumFaces.length > 0 && !this.restoring) {
-              // 吞点击层：结果展示期间点照片区域只清详情卡，不再误关面板
-              Column()
-                .width('100%').height('100%')
-                .backgroundColor('rgba(0,0,0,0.01)')
-                .onClick((): void => { this.albumFaceDetailIdx = -1; })
-              ForEach(this.albumFaces, (f: FaceHudItem, i: number) => {
-                Stack({ alignContent: Alignment.TopStart }) {
-                  // 检测框（配色与相机路径同一调色板，按 tid 认脸）
-                  Column()
-                    .width(this.faceBoxW(f)).height(this.faceBoxH(f))
-                    .border({
-                      width: 2,
-                      color: faceColorOfTid(f.tid !== undefined && f.tid !== null ? f.tid : -1, i)
-                    })
-                    .borderRadius(4)
-                  // 标签：框顶上方（贴顶时回落框内）
-                  Text(this.faceLabelText(f))
-                    .fontSize(10)
-                    .fontColor('#08131A')
-                    .backgroundColor(faceColorOfTid(f.tid !== undefined && f.tid !== null ? f.tid : -1, i))
-                    .borderRadius(6)
-                    .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-                    .position({ x: 2, y: this.faceBoxTop(f) > 26 ? -20 : 2 })
-                }
-                .width(this.faceBoxW(f)).height(this.faceBoxH(f))
-                .position({ x: this.faceBoxLeft(f), y: this.faceBoxTop(f) })
-                .onClick((): void => { this.albumFaceDetailIdx = i; })
-              }, (f: FaceHudItem, i: number) => `${i}_${f.tid}_${f.beauty}_${f.x}_${f.y}`)
-              // 分项详情卡：点任一检测框弹出（性别年龄 + 颜值大字 + 7 分项条）
-              if (this.albumFaceDetailIdx >= 0 && this.albumFaceDetailIdx < this.albumFaces.length) {
-                Column({ space: 6 }) {
-                  Row({ space: 8 }) {
-                    // ★ fill 属性 SDK 26 才可用（兼容 SDK 24），用圆形 Column 底色等效替代
-                    Column()
-                      .width(8).height(8)
-                      .borderRadius(4)
-                      .backgroundColor(faceColorOfTid(
-                        this.albumFaces[this.albumFaceDetailIdx].tid ?? -1,
-                        this.albumFaceDetailIdx))
-                    Text(this.faceGenderAgeText(this.albumFaces[this.albumFaceDetailIdx]))
-                      .fontSize(13).fontColor('#FFFFFF').fontWeight(FontWeight.Bold).layoutWeight(1)
-                    if (this.albumFaces[this.albumFaceDetailIdx].beauty >= 0) {
-                      Text(this.tr($r('app.string.i_beauty_fmt'),
-                        this.albumFaces[this.albumFaceDetailIdx].beauty))
-                        .fontSize(13).fontWeight(FontWeight.Bold)
-                        .fontColor(faceColorOfTid(
-                          this.albumFaces[this.albumFaceDetailIdx].tid ?? -1,
-                          this.albumFaceDetailIdx))
-                    }
-                  }
-                  .width('100%')
-                  if (this.albumFaces[this.albumFaceDetailIdx].comps !== undefined &&
-                    this.albumFaces[this.albumFaceDetailIdx].comps !== null) {
-                    ForEach(this.albumFaces[this.albumFaceDetailIdx].comps, (v: number, ci: number) => {
-                      if (v >= 0) {
-                        Row({ space: 6 }) {
-                          Text(this.faceCompName(ci)).fontSize(10).fontColor('#9FB3C8').width(28)
-                          Progress({ value: v, total: 100, type: ProgressType.Linear })
-                            .color(faceColorOfTid(
-                              this.albumFaces[this.albumFaceDetailIdx].tid ?? -1,
-                              this.albumFaceDetailIdx))
-                            .backgroundColor('rgba(255,255,255,0.12)')
-                            .height(4).layoutWeight(1)
-                          Text(`${v}`).fontSize(10)
-                            .fontColor(faceColorOfTid(
-                              this.albumFaces[this.albumFaceDetailIdx].tid ?? -1,
-                              this.albumFaceDetailIdx))
-                            .width(24).textAlign(TextAlign.RIGHT)
-                        }
-                        .width('100%')
-                      }
-                    }, (v: number, ci: number) => `${ci}_${v}`)
-                  }
-                  Text($r('app.string.i_tap_close'))
-                    .fontSize(9).fontColor('rgba(159,179,200,0.95)')
-                }
-                .width(190)
-                .padding(10)
-                .backgroundColor('rgba(8,12,18,0.94)')
-                .borderRadius(10)
-                .border({
-                  width: 1,
-                  color: faceColorOfTid(
-                    this.albumFaces[this.albumFaceDetailIdx].tid !== undefined &&
-                      this.albumFaces[this.albumFaceDetailIdx].tid !== null
-                      ? this.albumFaces[this.albumFaceDetailIdx].tid : -1,
-                    this.albumFaceDetailIdx)
-                })
-                .position({ x: 10, y: 10 })
-                .onClick((): void => { this.albumFaceDetailIdx = -1; })
-              }
-            }
-          }
-          .layoutWeight(1)
-          .width('92%')
-          .margin({ top: 8 })
-          .onAreaChange((oldArea: Area, newArea: Area): void => {
-            // 照片显示区尺寸变化（旋转/布局）时重算 contain-fit 映射
-            const aw = newArea.width;
-            const ah = newArea.height;
-            this.photoAreaW = typeof aw === 'number' ? aw : 0;
-            this.photoAreaH = typeof ah === 'number' ? ah : 0;
-          })
-
-          // 人脸识别汇总行（批量=累计检测数/平均颜值，单张=检测数）+ 翻页行
-          if ((this.albumFaces.length > 0 || this.albumFaceResults.length > 1) &&
-            !this.restoring && !this.faceAnalyzing) {
-            Text(this.albumFaceSummaryText())
-              .fontSize(12).fontColor('#00EBB2')
-              .width('92%').margin({ top: 8 })
-          }
-          // 批量识别结果翻页：‹ › 切换各张照片（人脸框/详情随图切换）
-          if (this.albumFaceResults.length > 1 && !this.restoring && !this.faceAnalyzing) {
-            Row({ space: 10 }) {
-              Text('‹')
-                .fontSize(18)
-                .fontColor(this.albumFaceResultIdx > 0 ? '#00E5FF' : 'rgba(0,229,255,0.25)')
-                .width(34).height(28).textAlign(TextAlign.Center)
-                .onClick((): void => {
-                  if (this.albumFaceResultIdx > 0) {
-                    this.showFaceResultAt(this.albumFaceResultIdx - 1);
-                  }
-                })
-              Text(this.tr($r('app.string.i_album_page_fmt'),
-                this.albumFaceResultIdx + 1, this.albumFaceResults.length, this.albumFaces.length))
-                .fontSize(12).fontColor('#9FE8FF')
-                .layoutWeight(1).textAlign(TextAlign.Center)
-                .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-              Text('›')
-                .fontSize(18)
-                .fontColor(this.albumFaceResultIdx < this.albumFaceResults.length - 1
-                  ? '#00E5FF' : 'rgba(0,229,255,0.25)')
-                .width(34).height(28).textAlign(TextAlign.Center)
-                .onClick((): void => {
-                  if (this.albumFaceResultIdx < this.albumFaceResults.length - 1) {
-                    this.showFaceResultAt(this.albumFaceResultIdx + 1);
-                  }
-                })
-            }
-            .width('92%').margin({ top: 8 })
-          }
-
-          // 阶段文案 + 进度条 + 百分比（模型加载/逐张修复/完成汇总；完成后保留满条）
-          if (this.restoreStageText !== '') {
-            Column({ space: 6 }) {
-              Text(this.restoreStageText)
-                .fontSize(13).fontColor('#9FE8FF')
-                .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-              Row({ space: 8 }) {
-                Progress({ value: this.restoreProgress * 100, total: 100, type: ProgressType.Linear })
-                  .color('#00E5FF')
-                  .backgroundColor('rgba(255,255,255,0.10)')
-                  .height(4).layoutWeight(1)
-                Text(`${Math.round(this.restoreProgress * 100)}%`)
-                  .fontSize(12).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
-                  .width(40).textAlign(TextAlign.RIGHT)
-              }
-              .width('100%')
-            }
-            .width('92%')
-            .margin({ top: 10 })
-          }
-
-          // 按钮区第一行：打开相册 | 人脸识别·颜值打分
-          Row({ space: 12 }) {
-            Button($r('app.string.i_open_album'))
-              .fontSize(14).fontColor('#E6F7FF')
-              .backgroundColor('rgba(0,229,255,0.16)')
-              .borderRadius(18).height(38).layoutWeight(1)
-              .enabled(!this.restoring && !this.faceAnalyzing)
-              .onClick((): void => {
-                // 直接重开系统选择器（可反复多选换图），不再跳转图库 App
-                this.openAlbumPicker();
-              })
-            Button(this.faceAnalyzing
-              ? this.tr($r('app.string.i_ing'))
-              : this.tr($r('app.string.i_face_score')))
-              .fontSize(13)
-              .fontColor(this.restoring || this.faceAnalyzing ? '#80A0AA' : '#E6F7FF')
-              .backgroundColor(this.restoring || this.faceAnalyzing
-                ? 'rgba(0,235,178,0.35)' : 'rgba(0,235,178,0.22)')
-              .borderRadius(18).height(38).layoutWeight(1.3)
-              .enabled(!this.restoring && !this.faceAnalyzing)
-              .onClick((): void => { this.analyzeAlbumFaces(); })
-          }
-          .width('92%')
-          .margin({ top: 12 })
-
-          // 按钮区第二行：AI 高清彩色修复（主功能整行）
-          Button($r('app.string.i_ai_restore'))
-            .fontSize(14)
-            .fontColor(this.restoring || this.pendingRestoreUris.length === 0
-              ? '#80A0AA' : '#003B44')
-            .backgroundColor(this.restoring || this.pendingRestoreUris.length === 0
-              ? 'rgba(0,229,255,0.4)' : '#00E5FF')
-            .borderRadius(18).height(38)
-            .width('92%')
-            .enabled(!this.restoring && this.pendingRestoreUris.length > 0)
-            .margin({ top: 10, bottom: 26 })
-            .onClick((): void => { this.startPhotoRestore(); })
-        }
-        .width('100%').height('100%')
-        .backgroundColor('rgba(0,0,0,0.92)')
-        .transition(this.popupFade)
-        // ★ 不再点面板空白处误关（稍不注意就退回相机主界面）：关闭仅走右上角 ✕
-      }
 
       // ★ 运动设置弹窗（照抄识别设置：开关 + 灵敏度滑条 + 完成）
       if (this.motionSheetVisible) {
@@ -6098,30 +3057,6 @@ struct Index {
         .transition(this.sheetExitFade)
       }
 
-      // ★ 文字识别设置弹窗（长按 OCR 弹出：模型集选择 + det 阈值三件套）
-      if (this.ocrSheetVisible) {
-        OcrSheet({
-          ocrEnabled: this.ocrEnabled,
-          ocrModelId: this.ocrModelId,
-          modelSets: this.ocrModelSets,
-          ocrDbScore: this.ocrDbScore,
-          ocrDbBox: this.ocrDbBox,
-          ocrUnclip: this.ocrUnclip,
-          onClose: (): void => { this.ocrSheetVisible = false; },
-          onOcrToggle: (): void => { this.toggleOcr(); },
-          onSelectSet: (id: string): void => { this.selectOcrSet(id); },
-          onDbScoreChange: (v: number): void => {
-            this.ocrDbScore = v; this.applyOcrParams(); this.persistSettings();
-          },
-          onDbBoxChange: (v: number): void => {
-            this.ocrDbBox = v; this.applyOcrParams(); this.persistSettings();
-          },
-          onUnclipChange: (v: number): void => {
-            this.ocrUnclip = v; this.applyOcrParams(); this.persistSettings();
-          }
-        })
-        .transition(this.sheetExitFade)
-      }
 
       // ★ 位置信息弹窗（点 HUD 位置行弹出：复制地址/坐标）
       if (this.geoPopupVisible) {
@@ -6230,6 +3165,40 @@ struct Index {
           onCancelDownload: (): void => { this.cancelUpdateDownload(); },
           onClose: (): void => { this.closeUpdateDialog(); }
         })
+        .transition(this.popupFade)
+      }
+
+      // ★ 隐私同意门（AGC 审核：同意前不申请任何权限、不初始化任何敏感能力）
+      if (this.privacyVisible) {
+        Column() {
+          Column() {
+            Text($r('app.string.privacy_title'))
+              .fontSize(20).fontColor('#FFFFFF').fontWeight(FontWeight.Bold)
+            Text($r('app.string.privacy_body'))
+              .fontSize(14).fontColor('#B8C0CC')
+              .margin({ top: 16 })
+              .lineHeight(22)
+            Row({ space: 12 }) {
+              Button($r('app.string.privacy_decline'))
+                .fontSize(15).fontColor('#8E97A3').backgroundColor('rgba(255,255,255,0.10)')
+                .borderRadius(22).height(44).layoutWeight(1)
+                .onClick((): void => { this.onPrivacyDecline(); })
+              Button($r('app.string.privacy_agree'))
+                .fontSize(15).fontColor('#003B44').backgroundColor('#00E5FF')
+                .borderRadius(22).height(44).layoutWeight(1)
+                .onClick((): void => { this.onPrivacyAgree(); })
+            }
+            .width('100%').margin({ top: 24 })
+          }
+          .width('86%')
+          .padding({ left: 22, right: 22, top: 26, bottom: 22 })
+          .backgroundColor('#16191F')
+          .borderRadius(20)
+          .alignItems(HorizontalAlign.Center)
+        }
+        .width('100%').height('100%')
+        .justifyContent(FlexAlign.Center)
+        .backgroundColor('#0B0D10')
         .transition(this.popupFade)
       }
     }

@@ -1,8 +1,8 @@
 // ★ AI 视觉控制中枢：ArkTS 侧对 native（libentry.so）识别产出的唯一轮询入口。
-//   native 侧自行跑 YOLO/OCR/水深/动态检测并把结果写入共享状态；本控制器
+//   native 侧自行跑 YOLO/水深/动态检测并把结果写入共享状态；本控制器
 //   以 120ms 定时轮询拉取：检测框（getLatestResults）、动态等级、水深、
-//   OCR 文本与进度、推理计数（算 fps），经过滤/聚合后经回调分发给
-//   Index.ets 画框、计数 HUD、语音播报与自动录像触发
+//   推理计数（算 fps），经过滤/聚合后经回调分发给
+//   Index.ets 画框、计数 HUD 与自动录像触发
 import entry from 'libentry.so';
 import { Det, Merged, CountInfo } from '../common/Types';
 
@@ -13,7 +13,7 @@ export class VisionController {
   // ★ fps 统计基准：每满 1s 用推理计数差值算一次帧率
   private lastFpsTime: number = 0;
   private lastInfer: number = 0;
-  // ★ 当前模型的类别表（label 下标 → 中文名；name 为语音播报契约，始终中文）
+  // ★ 当前模型的类别表（label 下标 → 中文名；name 为触发摘要契约，始终中文）
   private modelLabels: string[] = [];
   // ★ 英文类别表（label 下标 → 英文名；langEn 时作为 dname 显示，缺省回退中文）
   private modelLabelsEn: string[] = [];
@@ -28,14 +28,8 @@ export class VisionController {
 
   // ★ 近 1 秒推理帧率（HUD 显示）
   public fps: number = 0;
-  // ★ OCR 去重：文本/进度变化才触发回调，避免每 120ms 刷一次 UI
-  private lastOcrText: string = '';
-  private lastOcrProgress: string = '';
   public onResult?: (list: Det[], merged: Merged[], motionLevel: number, depthCm: number) => void;
   public onFpsUpdate?: (fps: number) => void;
-  public onOcrText?: (text: string) => void;
-  // ★ OCR 识别进度（done/total）：供 HUD"识别中"徽标显示
-  public onOcrProgress?: (done: number, total: number) => void;
 
   // ★ setConfig：切换模型/调整置信度后同步过滤参数（Index 在模型切换时调用）
   //   labelsEn+langEn 供 dname（界面语言显示名）组装；英文表缺失时回退中文
@@ -78,22 +72,6 @@ export class VisionController {
         const motionLevel = entry.getMotionLevel() as number;
         const depthCm = entry.getDepthCm() as number;
         this.consume(raw, motionLevel, depthCm);
-
-        const ocrText = entry.getOcrText() as string;
-        if (ocrText !== this.lastOcrText) {
-          this.lastOcrText = ocrText;
-          this.onOcrText?.(ocrText);
-        }
-
-        // ★ OCR 识别进度：只在变化时回调（HUD 识别中徽标显示 done/total）
-        const prog = entry.getOcrProgress() as number[];
-        if (prog && prog.length >= 2) {
-          const key = `${prog[0]}/${prog[1]}`;
-          if (key !== this.lastOcrProgress) {
-            this.lastOcrProgress = key;
-            this.onOcrProgress?.(prog[0], prog[1]);
-          }
-        }
 
         const now = Date.now();
         if (now - this.lastFpsTime >= 1000) {

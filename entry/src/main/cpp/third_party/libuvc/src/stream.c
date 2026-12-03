@@ -990,7 +990,13 @@ static void _uvc_stream_callback(struct libusb_transfer *transfer) {
 		// pass through to following lines
 	case LIBUSB_TRANSFER_CANCELLED:
 	case LIBUSB_TRANSFER_ERROR:
-		libusb_clear_halt(strmh->devh->usb_devh, strmh->stream_if->bEndpointAddress);
+		// ★ 停流中（running==0，含 NO_DEVICE 置 0 后落穿）不再对设备发 clear_halt：
+		//   1) 排空超时的拆除路径上 strmh->devh->usb_devh 解引用链会踩已释放内存
+		//      （真机重启闪退 faultlog 的崩溃帧即本行，SIGSEGV x8=垃圾指针）；
+		//   2) 在 libusb 事件线程里发同步控制传输会阻塞事件循环直至超时
+		if (strmh->running) {
+			libusb_clear_halt(strmh->devh->usb_devh, strmh->stream_if->bEndpointAddress);
+		}
 		UVC_DEBUG("not retrying transfer, status = %d", transfer->status);
 //		MARK("not retrying transfer, status = %d", transfer->status);
 //		_uvc_delete_transfer(transfer);
@@ -1838,28 +1844,36 @@ uvc_error_t uvc_stream_stop(uvc_stream_handle_t *strmh) {
 		}
 
 		/* Wait for transfers to complete/cancel */
-		for (; 1 ;) {
-			for (i = 0; i < LIBUVC_NUM_TRANSFER_BUFS; i++) {
-				if (strmh->transfers[i] != NULL)
+		{
+			int drain_timeouts = 0;
+			for (; 1 ;) {
+				for (i = 0; i < LIBUVC_NUM_TRANSFER_BUFS; i++) {
+					if (strmh->transfers[i] != NULL)
+						break;
+				}
+				if (i == LIBUVC_NUM_TRANSFER_BUFS)
 					break;
-			}
-			if (i == LIBUVC_NUM_TRANSFER_BUFS)
-				break;
 
-             ts.tv_sec = 0;
-             ts.tv_nsec = 0;
+				 ts.tv_sec = 0;
+				 ts.tv_nsec = 0;
 
 #if _POSIX_TIMERS > 0
-             clock_gettime(CLOCK_REALTIME, &ts);
+				 clock_gettime(CLOCK_REALTIME, &ts);
 #else
-             gettimeofday(&tv, NULL);
-             ts.tv_sec = tv.tv_sec;
-             ts.tv_nsec = tv.tv_usec * 1000;
+				 gettimeofday(&tv, NULL);
+				 ts.tv_sec = tv.tv_sec;
+				 ts.tv_nsec = tv.tv_usec * 1000;
 #endif
-             ts.tv_sec += 1;
-             ts.tv_nsec += 0;
-			if (pthread_cond_timedwait(&strmh->cb_cond, &strmh->cb_mutex, &ts) == ETIMEDOUT) {
-                break;
+				 ts.tv_sec += 1;
+				 ts.tv_nsec += 0;
+				if (pthread_cond_timedwait(&strmh->cb_cond, &strmh->cb_mutex, &ts) == ETIMEDOUT) {
+					// ★ 原实现单次 1s 超时即放弃：剩余在途等时传输在 uvc_stream_close
+					//   释放 strmh 后变成悬垂引用，libusb 事件线程迟到的取消回调在
+					//   _uvc_stream_callback 里解引用已释放的 strmh → SIGSEGV 闪退。
+					//   改为最多 3 次（合计约 3s），仍排不空由 uvc_stream_close 泄漏保护兜底
+					if (++drain_timeouts >= 3)
+						break;
+				}
 			}
 		}
 		// Kick the user thread awake
@@ -1893,6 +1907,25 @@ void uvc_stream_close(uvc_stream_handle_t *strmh) {
 		uvc_stream_stop(strmh);
 
 	uvc_release_if(strmh->devh, strmh->stream_if->bInterfaceNumber);
+
+	// ★ 排空失败保护（配合 uvc_stream_stop 的 3 次超时重试）：仍有等时传输在途时
+	//   不得释放 strmh 及其缓冲/同步原语——libusb 事件线程迟到的取消回调
+	//   （_uvc_stream_callback → _uvc_delete_transfer）仍会访问它们，释放即 UAF。
+	//   将 strmh 摘链后整体泄漏：迟到回调操作的内存保持有效（running==0 时回调链
+	//   已不再触碰设备与管线），泄漏有界且远优于闪退；uvc_close 中
+	//   pthread_join 事件线程之后不会再有任何回调
+	{
+		int in_flight = 0;
+		int i;
+		for (i = 0; i < LIBUVC_NUM_TRANSFER_BUFS; i++) {
+			if (strmh->transfers[i] != NULL) { in_flight = 1; break; }
+		}
+		if (UNLIKELY(in_flight)) {
+			DL_DELETE(strmh->devh->streams, strmh);
+			UVC_DEBUG("stream_close: transfers still in flight, leak strmh to avoid UAF");
+			UVC_EXIT_VOID();
+		}
+	}
 
 	if (strmh->frame.data) {
 		free(strmh->frame.data);

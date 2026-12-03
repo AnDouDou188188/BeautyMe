@@ -1,7 +1,11 @@
 # HmFish — 鸿蒙智能探鱼相机 / Smart Fishing Camera for HarmonyOS
 
-![Version](https://img.shields.io/badge/version-2.3-blue) ![Platform](https://img.shields.io/badge/platform-HarmonyOS%20NEXT-green) ![Offline](https://img.shields.io/badge/inference-100%25%20on--device-orange)
+![Version](https://img.shields.io/badge/version-3.0-blue) ![Platform](https://img.shields.io/badge/platform-HarmonyOS%20NEXT-green) ![Offline](https://img.shields.io/badge/inference-100%25%20on--device-orange)
 
+> **v3.0 USB 水下探鱼摄像头为核心 + 商店合规重构 / USB underwater camera first & store-compliance rework**：核心定位全面强化——**UVC USB 外接探鱼摄像头即插即用**（usbManager 授权 + usbfs fd 注入内嵌 libuvc 直开摄像头，绕过系统相机服务对部分 UVC 设备的兼容性问题）：插入自动授权连接并切换画面，冷启动/回前台检测到摄像头在位同样自动切换，拔出自动回退手机后置；5s/10s 帧看门狗（无帧提示→断开回退）与 UVC 诊断日志落盘 · **自训练 21 种淡水鱼模型 + YOLO 80 类通用模型**（水鸟、船只、风筝等水面目标在探鱼语境下同样计入识别与播报，视为鱼群活动信号）· 识别到目标**自动告警录像**（提示音 + 录像自动存相册）· **首启动合规重构**：先弹《隐私政策》同意弹窗，点击同意后才首次申请相机/麦克风权限（位置权限首次定位时才申请），不同意则退出应用，未同意前不启动任何敏感能力 · 全界面中英双语 · 新增相册按钮 + 录像缩略图（PhotoViewPicker 免权限方案，录像结束 AVImageGenerator 自动抽帧更新缩略图）· 修复插入 USB 摄像头后重启应用的 native 闪退（libuvc 停流竞态 UAF，SIGSEGV，三处修复 + 真机反复重启验证）
+>
+> **v3.0 puts the USB underwater camera front and center & reworks store compliance**: the core use case is now first-class — **plug-and-play UVC USB fishing cameras** (usbManager authorization + usbfs fd injection into the bundled libuvc, bypassing the system camera service's compatibility gaps with some UVC devices): plugging in auto-authorizes, connects and switches to the USB view; a camera present at cold start or on return-to-foreground auto-switches too; unplugging falls back to the rear camera — guarded by a 5s/10s frame watchdog (hint → disconnect+fallback) with UVC diagnostic logs written to disk · **self-trained 21-species freshwater-fish model + YOLO 80-class general model** (water-surface objects like birds, boats and kites also count toward detection and broadcast in the fish-finding context, treated as fish-activity signals) · **auto alarm recording** on detection (alert sound + video saved to the gallery) · **compliant first launch**: a privacy-policy consent dialog now appears before anything else — camera/microphone permissions are only requested after the user agrees (location only at first fix); declining exits the app, and no sensitive capability starts before consent · fully bilingual UI (Chinese ⇄ English) · new gallery button + video thumbnail (permission-free PhotoViewPicker; AVImageGenerator auto-extracts the first frame after each recording) · fixed the native crash on app restart with a USB camera attached (libuvc stream-teardown UAF, SIGSEGV — three-part fix, verified by repeated restart tests on device)
+>
 > **v2.3 全面中英双语 / Full bilingual UI (Chinese ⇄ English)**：全界面 i18n —— 三份资源目录（base / zh_CN / en_US）覆盖全部文本（HUD、底部面板、九个设置 Sheet、结果弹窗、更新面板、位置弹窗、人脸详情卡、AI 修复/人脸分析面板与所有 toast），HUD 徽标行新增语言胶囊一键中英切换（`i18n.System.setAppPreferredLanguage` 即时生效并持久化，重启自动恢复）· YOLO 类别名双语（每个模型配中英两份 labels，HUD 徽标与预览画框标签随界面语言切换：`yolo26m` 80 类 / `fishm` 21 种淡水鱼；TTS 播报保持中文）· USB/相机连接、表格识别计时、相册 AI 修复全流程文案、自动录像理由等动态文案全部本地化 · 语音层（TTS 播报、语音命令、唤醒词）为中文引擎，保持中文不翻译。
 >
 > **v2.3 full bilingual UI (Chinese ⇄ English)**: complete i18n — three resource directories (base / zh_CN / en_US) cover every string (HUD, bottom panel, all nine settings sheets, result popups, update panel, geo popup, face detail card, the album AI-restore / face-analysis panels and every toast), and a new language pill in the HUD row toggles Chinese ⇄ English instantly (`i18n.System.setAppPreferredLanguage`, persisted and restored on restart) · bilingual YOLO class names (each model ships Chinese + English label files; HUD badges and on-frame box labels follow the UI language for `yolo26m`'s 80 classes and `fishm`'s 21 freshwater species, while TTS stays Chinese) · dynamic strings localized throughout: USB/camera connection, table-recognition timer, the album AI-restore flow, and auto-record reasons · the voice layer (TTS broadcast, voice commands, wake word) is a Chinese engine and intentionally stays Chinese.
@@ -24,11 +28,11 @@
 
 **中文**
 
-HmFish 是一款运行于 HarmonyOS NEXT 的智能钓鱼摄像头应用。它将 USB 水下探鱼摄像头（UVC）与手机前后摄像头统一接入，内置多套端侧 AI 模型：YOLO 目标检测（通用 80 类 + 淡水鱼 21 种）、人脸识别分析（106 关键点 + 性别/年龄/颜值评分）、OCR 文字与表格识别、AI 超分辨率增强，并提供运动检测自动录像、水深估算、语音播报、能耗档位等实用功能。全部推理在设备本地完成，无需联网，不依赖云端。
+HmFish（我爱钓鱼）是一款**以 USB 水下探鱼摄像头（UVC）为核心**的 HarmonyOS NEXT 智能探鱼应用：USB 探鱼器即插即用（插入自动授权连接并切换画面，冷启动检测到在位也自动切换，拔出自动回退），配合自训练 **21 种淡水鱼识别模型**与 **YOLO 80 类通用模型**（水鸟、船只、风筝等水面目标在探鱼语境下同样计入识别与播报，视为鱼群活动信号），识别到目标可**自动告警录像**（提示音 + 录像存相册）。同时统一接入手机前后摄像头，内置人脸识别分析（106 关键点 + 性别/年龄/颜值评分）、OCR 文字与表格识别、AI 超分辨率增强，并提供运动检测自动录像、水深估算、语音播报、能耗档位等实用功能。全部推理在设备本地完成，无需联网，不依赖云端。
 
 **English**
 
-HmFish is a smart fishing-camera app for HarmonyOS NEXT. It unifies USB underwater fishing cameras (UVC) with the phone's front/rear cameras, and ships with multiple on-device AI models: YOLO object detection (80 general classes + 21 freshwater-fish species), face analysis (106 landmarks + gender/age/beauty scoring), OCR for text and tables, and AI super-resolution enhancement — plus motion-triggered auto recording, water-depth estimation, voice broadcast, and power presets. All inference runs locally on the device; no network or cloud service is required.
+HmFish is a HarmonyOS NEXT fishing app **built around USB underwater fishing cameras (UVC)**: plug-and-play fish finders (plugging in auto-authorizes, connects and switches to the USB view; a camera present at cold start auto-switches too; unplugging falls back to the phone camera), paired with a **self-trained 21-species freshwater-fish model** and the **YOLO 80-class general model** (water-surface objects like birds, boats and kites also count toward detection and broadcast in the fish-finding context, treated as fish-activity signals), plus **auto alarm recording** on detection (alert sound + video saved to the gallery). The phone's front/rear cameras are unified in the same UI, alongside face analysis (106 landmarks + gender/age/beauty scoring), OCR for text and tables, AI super-resolution, motion-triggered recording, water-depth estimation, voice broadcast, and power presets. All inference runs locally on the device; no network or cloud service is required.
 
 ---
 
@@ -36,8 +40,9 @@ HmFish is a smart fishing-camera app for HarmonyOS NEXT. It unifies USB underwat
 
 | 功能 / Feature | 说明 / Description |
 |---|---|
-| 多相机接入 / Multi-camera input | USB UVC 摄像头（探鱼器）+ 手机前置/后置，一键切换，断连自动恢复 / USB UVC camera (fish finder) + phone front/rear, one-tap switching, auto-recovery on disconnect |
-| AI 目标检测 / AI object detection | 双模型可切换：YOLO 26M（80 类）与 Fish M（21 种淡水鱼），识别框 + 计数标签 + 按类别自动录像 / Switchable dual models: YOLO 26M (80 classes) and Fish M (21 freshwater species), boxes + count labels + category-based auto recording |
+| USB 水下探鱼摄像头 / USB underwater camera | **核心功能**：UVC USB 摄像头（探鱼器）即插即用——usbManager 授权 + usbfs fd 注入内嵌 libuvc 直开摄像头（绕过系统相机服务对部分 UVC 设备的兼容性问题）；插入自动授权连接并切换画面，冷启动/回前台检测到摄像头在位也自动切换，拔出自动回退手机后置；5s/10s 帧看门狗（无帧提示→断开回退）、UVC 诊断日志落盘 / **Core feature**: plug-and-play UVC USB fish finders — usbManager authorization + usbfs fd injection into the bundled libuvc (bypassing the system camera service's compatibility gaps); auto-authorize, connect and switch on plug-in, auto-switch at cold start / return-to-foreground when present, auto-fallback to the rear camera on unplug; 5s/10s frame watchdog (hint → disconnect+fallback), UVC diagnostic logs on disk |
+| AI 目标检测 / AI object detection | 双模型可切换：自训练 Fish M（21 种淡水鱼：鲫鱼、鲤鱼、草鱼、鲢鱼、鳙鱼、青鱼、鲶鱼、黑鱼、黄颡鱼、罗非鱼、中华倒刺鲃、江团、马口鱼、翘嘴、溪石斑、泥鳅、白条、鳑鲏、麦穗鱼、虾虎鱼、食蚊鱼）与 YOLO 26M（80 类）；探鱼场景下水鸟、船只、风筝等水面目标同样计入识别、计数与播报（鱼群活动信号）；识别框 + 计数标签 + 按类别自动告警录像 / Switchable dual models: self-trained Fish M (21 freshwater species) and YOLO 26M (80 classes); in the fish-finding context, water-surface objects like birds, boats and kites also count toward detection, counting and broadcast (fish-activity signals); boxes + count labels + category-based alarm recording |
+| 相册 / Gallery | 底部相册按钮一键打开系统图库浏览拍摄成果（PhotoViewPicker 免权限方案）；录像结束自动抽取首帧刷新缩略图（AVImageGenerator），拍照即存即显 / One-tap gallery button opens the system photo picker (permission-free PhotoViewPicker); each finished recording auto-extracts its first frame for the thumbnail (AVImageGenerator); captures show up instantly |
 | 人脸识别分析 / Face analysis | SCRFD 检测 + 106 关键点连线框 + 性别/年龄/颜值（0~100，7 分项），多脸同屏，点击识别框弹出详情面板 / SCRFD detection + 106-point wireframe + gender/age/beauty (0–100, 7 sub-scores), multiple faces, tap a face box to open the detail panel |
 | OCR 文字识别 / OCR | PP-OCRv4/v5 检测+识别+方向分类，PP-Structure 表格识别（阶段事件实时预览、逐格联合裁剪 OCR、无框自动重试），结果弹窗一键复制 / PP-OCRv4/v5 detect + recognize + orientation classification, PP-Structure table recognition (staged live preview, per-cell joint-crop OCR, auto-retry when no table frame found), one-tap copy from the result popup |
 | AI 画质增强 / AI enhancement | 全部相机（USB + 手机前后置）生效：AI 档四模块独立调节 —— 超分细节（QuickSRNetMedium ×4）、AI 降噪（SR 引导联合双边滤波）、水下去浊（暗通道先验去雾）、色彩还原（灰世界白平衡），修复层异步合成帧率与推理解耦；或非 AI 的亮度/锐度/对比度/饱和度调节 + 水下场景一键默认值。全部画面设置（含 AI 四参数）改动即时持久化，重启自动恢复 / Works on all cameras (USB + phone front/rear): four independently adjustable AI modules — super-resolution detail (QuickSRNetMedium ×4), AI denoise (SR-guided joint bilateral filtering), underwater dehaze (dark-channel prior), and color restoration (gray-world white balance) — composited asynchronously with frame rate decoupled from inference; plus non-AI brightness/sharpness/contrast/saturation and one-tap underwater defaults. All picture settings (including the four AI parameters) persist instantly on change and restore on restart |
@@ -119,27 +124,27 @@ HmFish is a smart fishing-camera app for HarmonyOS NEXT. It unifies USB underwat
 
 ---
 
-## 运行截图 / Screenshots
+## 运行截图与演示录屏 / Screenshots & Demo Video
 
-| 主界面 / Main screen | 快捷面板 / Quick panel |
-|---|---|
-| ![Main](docs/screenshots/01_main_hud.jpg) | ![Panel](docs/screenshots/02_quick_panel.jpg) |
+全部截图与录屏均为**真机 + USB 水下探鱼摄像头**实拍 / All screenshots and the demo video were captured on a real device with a USB underwater fishing camera.
 
-| 能耗档位 / Power presets | 画面设置 / Picture settings |
+| USB 水下探鱼 + 鱼种识别 / USB camera + fish detection | 识别设置 / Detection settings |
 |---|---|
-| ![Power](docs/screenshots/03_power_sheet.jpg) | ![Picture](docs/screenshots/04_picture_sheet.jpg) |
+| ![USB fish detect](docs/screenshots/01_usb_fish_detect.jpg) | ![Detection settings](docs/screenshots/02_detect_settings.jpg) |
 
-| 更新面板 / Update panel | 语音聆听 / Voice listening |
+| 画面设置（AI 增强）/ Picture settings (AI) | 记录设置 / Record settings |
 |---|---|
-| ![Update](docs/screenshots/05_update_sheet.jpg) | ![Voice](docs/screenshots/06_voice_listen.jpg) |
+| ![Picture settings](docs/screenshots/03_picture_ai_enhance.jpg) | ![Record settings](docs/screenshots/04_record_settings.jpg) |
 
-| 语音命令卡片 / Voice command card | 人脸详情 / Face detail |
+| 英文界面 / English UI | USB 主界面 / USB main screen |
 |---|---|
-| ![VoiceCmd](docs/screenshots/07_voice_record.jpg) | ![Face](docs/screenshots/08_face_detail.jpg) |
+| ![English UI](docs/screenshots/05_english_ui.jpg) | ![USB main](docs/screenshots/06_usb_main.jpg) |
 
-| 运动检测 / Motion detection | 画中画 / PiP window |
+| YOLO 80 类：水鸟识别（探鱼信号）/ YOLO 80: bird detection | YOLO 80 类：水下画面 / YOLO 80: underwater view |
 |---|---|
-| ![Motion](docs/screenshots/09_motion_setting.jpg) | ![PiP](docs/screenshots/10_pip_window.jpg) |
+| ![YOLO bird](docs/screenshots/07_yolo80_bird.jpg) | ![YOLO underwater](docs/screenshots/08_yolo80_underwater.jpg) |
+
+**演示录屏 / Demo video**：[docs/screenshots/usb_camera_demo.mp4](docs/screenshots/usb_camera_demo.mp4) —— USB 摄像头插入 → 系统授权 → 水下画面 → 21 种鱼模型识别（罗非鱼 84.9%）→ YOLO 80 类识别 → 识别/画面/记录设置 → 录像，全流程真机实录 / full on-device walkthrough: plug in the USB camera → system authorization → underwater view → 21-species fish model (tilapia 84.9%) → YOLO 80-class detection → detection / picture / record settings → recording.
 
 ---
 
@@ -245,10 +250,13 @@ entry/src/main/
 
 | 权限 / Permission | 用途 / Purpose |
 |---|---|
-| ohos.permission.CAMERA | 相机预览与录像 / Camera preview and recording |
+| ohos.permission.CAMERA | 相机预览与录像（手机摄像头 + USB 探鱼器画面处理）/ Camera preview and recording (phone cameras + USB fish-finder frames) |
 | ohos.permission.MICROPHONE | 录像采集声音、离线语音命令识别 / Audio for recordings, offline voice-command recognition |
 | ohos.permission.LOCATION / APPROXIMATELY_LOCATION | HUD 显示位置地名 / Place name in the HUD |
-| ohos.permission.INTERNET | OCR/模型可选在线词典通道 / Optional online dictionary channel |
+| ohos.permission.KEEP_BACKGROUND_RUNNING | 录像、画中画后台识别与语音播报的后台长时任务 / Continuous task for background recording, PiP detection and voice broadcast |
+| ohos.permission.INTERNET | 检查/下载 GitHub 应用更新 / Checking & downloading app updates from GitHub |
+
+> 首次启动先弹《隐私政策》同意弹窗，用户同意后才申请相机/麦克风权限（位置权限在首次定位时才申请）；不同意则退出应用，同意前不启动任何敏感能力。/ On first launch a privacy-policy consent dialog appears before anything else; camera/microphone permissions are only requested after the user agrees (location only at first fix), and declining exits the app — no sensitive capability starts before consent.
 
 ---
 

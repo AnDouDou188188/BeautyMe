@@ -140,10 +140,6 @@ export struct BottomPanel {
   @Prop autoRecordOn: boolean = false;
   // ★ 位置行（移自顶部 HUD）：地名展示，点击弹复制地址/坐标
   @Prop geoName: string = '';
-  // ★ 语音命令开关（地址栏麦克风按钮高亮态；点击由 Index 处理开关切换）
-  @Prop voiceMicOn: boolean = false;
-  // ★ 唤醒词：显示在麦克风芯片上（"🎤钓鱼"），一眼可知说什么唤醒
-  @Prop voiceWakeWord: string = '';
   // ★ 变焦上限按相机支持范围动态设定：手机用 getZoomRatioRange 上限，USB 默认 4x
   @Prop zoomMax: number = 4.0;
   // ★ 摄像头主要参数（预览分辨率）：变焦气泡旁展示
@@ -166,7 +162,6 @@ export struct BottomPanel {
   onDepthLongPress?: () => void;
   onZoomChange?: (v: number) => void;
   onShowGeoPopup?: () => void;
-  onVoiceMicTap?: () => void;
 
   // ★ i18n：把资源取成本地化字符串（拼接/回调参数场景；Text 展示直接用 $r）
   private tr(res: Resource): string {
@@ -202,9 +197,8 @@ export struct BottomPanel {
 
   build() {
     Column() {
-      // ★ 位置行（移自顶部 HUD）：地名 + 语音麦克风开关 + 复制胶囊，
-      //   置于变焦气泡行上一行；麦克风为语音命令手动开关（识别设置内亦有总开关）
-      if (this.geoName.length > 0 || this.voiceMicOn) {
+      // ★ 位置行（移自顶部 HUD）：地名 + 复制胶囊，置于变焦气泡行上一行
+      if (this.geoName.length > 0) {
         Row({ space: 5 }) {
           if (this.geoName.length > 0) {
             Text('📍').fontSize(12)
@@ -218,20 +212,6 @@ export struct BottomPanel {
           } else {
             Blank()
           }
-          Row({ space: 3 }) {
-            Text('🎤')
-              .fontSize(12)
-            if (this.voiceMicOn && this.voiceWakeWord.length > 0) {
-              Text(this.voiceWakeWord)
-                .fontSize(10).fontColor('#00E5FF').fontWeight(FontWeight.Bold)
-            }
-          }
-            .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-            .borderRadius(11)
-            .backgroundColor(this.voiceMicOn ? 'rgba(0,229,255,0.30)' : 'rgba(0,0,0,0.5)')
-            .border({ width: 1, color: this.voiceMicOn ? '#00E5FF' : 'rgba(255,255,255,0.35)' })
-            .opacity(this.voiceMicOn ? 1 : 0.75)
-            .onClick(() => this.onVoiceMicTap?.())
           if (this.geoName.length > 0) {
             Text($r('app.string.c_copy'))
               .fontSize(11).fontColor('#00E5FF').fontWeight(FontWeight.Bold)

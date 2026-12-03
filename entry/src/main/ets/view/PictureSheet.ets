@@ -16,8 +16,8 @@
 // ║  模式全部滑条值（防拖动中断丢值）再关闭弹窗                                   ║
 // ╚═══════════════════════════════════════════════════════════════════════════╝
 // ★ 画面设置弹窗：识别框/文字开关、画面增强（三模式 + 亮度/锐度/对比度/
-//   饱和度滑条 + 恢复水下默认值 + AI 四模块：超分/降噪/去浊/色彩）、人脸识别开关
-// ★ PictureSheet：画面设置弹窗主体（显示开关/人脸/增强三模式条件分段渲染）
+//   饱和度滑条 + 恢复水下默认值 + AI 四模块：超分/降噪/去浊/色彩）
+// ★ PictureSheet：画面设置弹窗主体（显示开关/增强三模式条件分段渲染）
 @Component
 export struct PictureSheet {
   // ★ 识别框/标签画面显示开关：关闭后画面干净不画框/文字（识别与自动录像不受影响）
@@ -34,10 +34,7 @@ export struct PictureSheet {
   @Prop aiDenoise: number = 50;
   @Prop aiClarity: number = 50;
   @Prop aiColorRestore: number = 60;
-  // ★ 人脸识别开关：SCRFD 检测 + 106 关键点连线框 + 性别年龄颜值标注
-  @Prop faceEnabled: boolean = false;
-
-  // ── 交互回调：关闭/画框开关/模式切换/八滑条提交/水下默认值/人脸开关 ──
+  // ── 交互回调：关闭/画框开关/模式切换/八滑条提交/水下默认值 ──
   onClose?: () => void;
   onDrawBoxesToggle?: () => void;
   onUsbModeChange?: (m: number) => void;
@@ -50,7 +47,6 @@ export struct PictureSheet {
   onAiDenoiseChange?: (v: number) => void;
   onAiClarityChange?: (v: number) => void;
   onAiColorRestoreChange?: (v: number) => void;
-  onFaceToggle?: () => void;
 
   @State appear: boolean = false;
   // ★ 滑条本地缓冲：拖动期间只更新本地值，松手才提交父组件
@@ -171,26 +167,6 @@ export struct PictureSheet {
             .margin({ top: 12 })
 
             Text($r('app.string.ps_boxes_desc'))
-              .fontSize(10).fontColor('#8E97A3')
-              .width('100%').margin({ top: 6 })
-
-            // ★ 人脸识别开关：106 关键点连线框 + 性别年龄颜值标注
-            Row({ space: 8 }) {
-              Text('☺').fontSize(14).fontColor('#00E5FF')
-              Text($r('app.string.ps_face')).fontSize(14).fontColor('#EDEFF2').fontWeight(FontWeight.Bold)
-              Text(this.faceEnabled ? $r('app.string.c_on') : $r('app.string.c_off')).fontSize(11)
-                .fontColor(this.faceEnabled ? '#00E5FF' : '#6E7681')
-              Blank()
-              Toggle({ type: ToggleType.Switch, isOn: this.faceEnabled })
-                .selectedColor('#00E5FF')
-                .onChange((isOn: boolean) => {
-                  if (isOn !== this.faceEnabled) this.onFaceToggle?.();
-                })
-            }
-            .width('100%')
-            .margin({ top: 20 })
-
-            Text($r('app.string.ps_face_desc'))
               .fontSize(10).fontColor('#8E97A3')
               .width('100%').margin({ top: 6 })
 

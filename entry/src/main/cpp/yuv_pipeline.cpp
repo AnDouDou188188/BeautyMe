@@ -52,6 +52,8 @@
 // ★ OpenCV5：帧级增强深度优化（cv::blur NEON HAL + parallel_for_ 线程池）
 #include <opencv2/core.hpp>
 #include <opencv2/imgproc.hpp>
+// ★ BeautyMe：实时美颜算子（每帧人脸区域美肤/美白/大眼/瘦脸）
+#include "beauty_ops.h"
 
 #undef LOG_DOMAIN
 #undef LOG_TAG
@@ -88,6 +90,12 @@ static std::atomic<bool> g_face_enabled(false);
 // ★ BeautyMe：人脸检测结果画面绘制开关（检测/评分照常，仅不往画面上画连线框——
 //   颜值测试机需要干净的全屏取景，评分信息由 ArkTS 侧玻璃卡片展示）
 static std::atomic<bool> g_face_draw_enabled(false);
+// ★ BeautyMe 实时美颜四项强度（0~100，ArkTS 滑条经 setLiveBeauty 实时下发；
+//   管线每帧在人脸区域应用美肤/美白/大眼/瘦脸——预览所见即所得）
+static std::atomic<float> g_live_skin(0.0f);
+static std::atomic<float> g_live_eye(0.0f);
+static std::atomic<float> g_live_slim(0.0f);
+static std::atomic<float> g_live_white(0.0f);
 // ★ AI v2：SR 网格 = 显示尺寸/factor（2/4/8 三档，倍增梯子）。
 //   f=2 质量最高（SR 看到真实半分辨率细节）；f=4 与 SR 倍率(4) 对齐时
 //   SR 输出与显示 1:1 像素对齐零重采样；f=8 兜底最快。
@@ -408,6 +416,15 @@ extern "C" {
     void SetFaceDrawEnabled(bool enabled) {
         g_face_draw_enabled.store(enabled);
         OH_LOG_INFO(LOG_APP, "[face] draw=%{public}d", (int)enabled);
+    }
+
+    // ★ BeautyMe：实时美颜参数下发（ArkTS 滑条 onChange 即调；全 0 = 关闭实时美颜，
+    //   管线每帧跳过人脸区域处理，零开销）
+    void SetLiveBeauty(float skin, float eye, float slim, float white) {
+        g_live_skin.store(skin);
+        g_live_eye.store(eye);
+        g_live_slim.store(slim);
+        g_live_white.store(white);
     }
 
     void SetMotionEnabled(bool enabled) {
@@ -989,6 +1006,41 @@ void YuvPipeline::ProcessFrame(OH_ImageNative *image) {
 //   间隔投喂 → ⑦ 叠加绘制（YOLO 框→OCR 框→人脸连线框）→ ⑧ 录像推流（含
 //   叠加内容，用户要求）→ ⑨ 预览推流
 void YuvPipeline::ProcessCommonTail() {
+    // ★ BeautyMe 实时美颜：四项强度任一 >0 时，按最近一次人脸检测结果
+    //   在每帧的人脸区域应用美肤/美白/大眼/瘦脸（beauty_ops ROI 实现，
+    //   毫秒级）。置于检测入队/叠加绘制之前 → 预览、检测评分、拍照
+    //   看到的都是美颜后的画面（所见即所得）
+    {
+        const float sk = g_live_skin.load(std::memory_order_relaxed);
+        const float ey = g_live_eye.load(std::memory_order_relaxed);
+        const float sl = g_live_slim.load(std::memory_order_relaxed);
+        const float wh = g_live_white.load(std::memory_order_relaxed);
+        if (sk > 0.0f || ey > 0.0f || sl > 0.0f || wh > 0.0f) {
+            std::vector<FaceDrawInfo> snap;
+            int fw = 0, fh = 0;
+            {
+                std::lock_guard<std::mutex> lock(faceInfoMutex_);
+                snap = faceResults_;
+                fw = faceResW_;
+                fh = faceResH_;
+            }
+            if (!snap.empty() && fw > 0 && fh > 0 &&
+                displayWidth_ > 0 && displayHeight_ > 0) {
+                // 关键点坐标对齐当前显示尺寸（分辨率切换瞬间防越界）
+                const float sx = (float) displayWidth_ / (float) fw;
+                const float sy = (float) displayHeight_ / (float) fh;
+                for (size_t fi = 0; fi < snap.size(); ++fi) {
+                    float pts[212];
+                    for (int k = 0; k < 212; ++k) {
+                        pts[k] = snap[fi].pts[k] * ((k & 1) ? sy : sx);
+                    }
+                    beauty_ops::ApplyFaceRgba(rgbaBuf_.data(), displayWidth_,
+                                              displayHeight_, pts, sk, ey, sl, wh);
+                }
+            }
+        }
+    }
+
     // OCR：在绘制任何叠加内容（YOLO 框/标签、时间戳水印）之前，
     // 用干净的相机帧触发识别，避免把自绘水印识别成文字
     ocr_bridge::maybeTrigger(rgbaBuf_.data(), displayWidth_, displayHeight_);

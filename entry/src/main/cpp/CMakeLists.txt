@@ -138,6 +138,7 @@ add_library(entry SHARED
     napi_init.cpp
     OcrBridge.cpp
     yuv_pipeline.cpp
+    beauty_ops.cpp
 )
 
 target_link_libraries(entry PUBLIC

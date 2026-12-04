@@ -34,6 +34,7 @@
 #include "yolo_detector.h"
 #include "yuv_pipeline.h"
 #include "OcrBridge.h"
+#include "beauty_ops.h"
 
 // ───────── 全局单例与会话级状态 ─────────
 // gPipeline：渲染管线全局单例（相机会话级，切换前后摄像头时销毁重建）
@@ -43,8 +44,10 @@ static std::mutex gPipelineMutex;
 // yuv_pipeline.cpp 定义的 extern "C" 开关（人脸检测 / 人脸框画面绘制）
 extern "C" {
     void SetFaceEnabled(bool enabled);
-    // ★ BeautyMe 新增：人脸连线框画面绘制独立开关（检测/评分不受影响）
+    // ★ BeautyMe 新增：人脸框画面绘制独立开关（检测/评分不受影响）
     void SetFaceDrawEnabled(bool enabled);
+    // ★ BeautyMe 新增：实时美颜四项强度下发（0~100，全 0 = 关闭实时美颜）
+    void SetLiveBeauty(float skin, float eye, float slim, float white);
 }
 
 // ★ NativeDetectOnRgba：YOLO 检测入口 stub——BeautyMe 不加载任何 YOLO 模型，
@@ -154,10 +157,21 @@ static napi_value ClearSurfaceNapi(napi_env env, napi_callback_info) {
     return nullptr;
 }
 
-// ★ CaptureLatestFrame（captureLatestFrame）：拍照——取当前显示帧（RGBA）
+// ★ CaptureLatestFrame（captureLatestFrame）：拍照——优先取"干净帧快照"
+//   （管线在 实时美颜之后、叠加绘制之前 的拷贝：美颜效果所见即所得，
+//   人脸框/水印不会烙进照片）；管线停转等异常回退当前显示帧
 static napi_value CaptureLatestFrame(napi_env env, napi_callback_info) {
     std::vector<uint8_t> data;
-    { std::lock_guard<std::mutex> lock(gPipelineMutex); if (gPipeline) data = gPipeline->GetLatestRgba(); }
+    {
+        std::lock_guard<std::mutex> lock(gPipelineMutex);
+        if (gPipeline) {
+            gPipeline->RequestCleanSnapshot();
+            int sw = 0, sh = 0;
+            if (!gPipeline->WaitCleanSnapshot(150, data, sw, sh)) {
+                data = gPipeline->GetLatestRgba();
+            }
+        }
+    }
     void *out = nullptr; napi_value buf;
     napi_create_arraybuffer(env, data.size(), &out, &buf);
     if (!data.empty() && out) std::memcpy(out, data.data(), data.size());
@@ -412,14 +426,9 @@ static napi_value AnalyzeFaces(napi_env env, napi_callback_info info) {
 //   ⑥ 瘦脸：下颌 0~32 号关键点向脸部中轴平移变形（耳侧/下巴固定，脸颊最大）
 // 输出恒 RGBA_8888，供 ArkTS createPixelMapSync + JPEG 编码保存/对比。
 
-// 106 关键点连线索引表（与 yuv_pipeline.cpp 离线实证表一致）
-static const int kEyeRingR[] = {35, 41, 40, 42, 39, 37, 33, 36};   // 右眼环
-static const int kEyeRingL[] = {93, 96, 94, 95, 89, 90, 87, 91};   // 左眼环
-static const int kJawChinIdx = 16;                                  // 下巴中心
-static const int kJawCount = 33;                                    // 下颌点 0~32
-
 // ★ BeautyApplyCtx：美颜任务上下文——JS 线程拷入输入像素与四项强度（0~100），
 //   napi 工作线程执行全流水线，Complete 回调（JS 线程）回传输出像素
+//   美颜算子本体在 beauty_ops.cpp（与实时预览路径共享）
 struct BeautyApplyCtx {
     napi_async_work work = nullptr;
     napi_deferred deferred = nullptr;
@@ -435,175 +444,6 @@ struct BeautyApplyCtx {
     bool ok = false;
     std::string err;            // 失败原因（"no_face"/"not_ready"/"invalid"）
 };
-
-// ★ 在累计变形映射上叠加"局部放大"（大眼）：
-//   以眼中心 c、半径 R 内，采样点向中心收缩 q = c + (p-c)*(1 - k*(1-d/R)^2)，
-//   k 为放大系数（0~0.45）——中心收缩最多、边缘平滑衰减到 0，无接缝
-static void AccumulateEyeEnlarge(cv::Mat &mapX, cv::Mat &mapY,
-                                 const float *pts, const int *ringIdx, int ringN,
-                                 float strengthK) {
-    if (strengthK <= 0.0f) return;
-    float cx = 0.0f, cy = 0.0f;
-    for (int i = 0; i < ringN; ++i) {
-        cx += pts[ringIdx[i] * 2];
-        cy += pts[ringIdx[i] * 2 + 1];
-    }
-    cx /= ringN;
-    cy /= ringN;
-    float radius = 0.0f;
-    for (int i = 0; i < ringN; ++i) {
-        const float dx = pts[ringIdx[i] * 2] - cx;
-        const float dy = pts[ringIdx[i] * 2 + 1] - cy;
-        radius = std::max(radius, std::sqrt(dx * dx + dy * dy));
-    }
-    const float R = radius * 1.45f;
-    if (R < 2.0f) return;
-    const int x0 = std::max(0, (int) std::floor(cx - R));
-    const int x1 = std::min(mapX.cols - 1, (int) std::ceil(cx + R));
-    const int y0 = std::max(0, (int) std::floor(cy - R));
-    const int y1 = std::min(mapX.rows - 1, (int) std::ceil(cy + R));
-    const float invR = 1.0f / R;
-    for (int y = y0; y <= y1; ++y) {
-        float *mx = mapX.ptr<float>(y);
-        float *my = mapY.ptr<float>(y);
-        for (int x = x0; x <= x1; ++x) {
-            const float dx = x - cx;
-            const float dy = y - cy;
-            const float d = std::sqrt(dx * dx + dy * dy);
-            if (d >= R) continue;
-            const float t = 1.0f - d * invR;
-            const float k = strengthK * t * t;
-            mx[x] = cx + dx * (1.0f - k);
-            my[x] = cy + dy * (1.0f - k);
-        }
-    }
-}
-
-// ★ 在累计变形映射上叠加"局部平移"（瘦脸）：
-//   控制点 c 附近 R 内采样点按 smoothstep 衰减平移 -d（把脸颊肉向中轴收）
-static void AccumulateLocalShift(cv::Mat &mapX, cv::Mat &mapY,
-                                 float cx, float cy, float dx, float dy,
-                                 float radius) {
-    if (radius < 2.0f || (std::fabs(dx) < 0.01f && std::fabs(dy) < 0.01f)) return;
-    const int x0 = std::max(0, (int) std::floor(cx - radius));
-    const int x1 = std::min(mapX.cols - 1, (int) std::ceil(cx + radius));
-    const int y0 = std::max(0, (int) std::floor(cy - radius));
-    const int y1 = std::min(mapX.rows - 1, (int) std::ceil(cy + radius));
-    const float invR = 1.0f / radius;
-    for (int y = y0; y <= y1; ++y) {
-        float *mx = mapX.ptr<float>(y);
-        float *my = mapY.ptr<float>(y);
-        for (int x = x0; x <= x1; ++x) {
-            const float ddx = x - cx;
-            const float ddy = y - cy;
-            const float d = std::sqrt(ddx * ddx + ddy * ddy);
-            if (d >= radius) continue;
-            const float t = 1.0f - d * invR;
-            const float fall = t * t * (3.0f - 2.0f * t);   // smoothstep 无接缝
-            mx[x] -= dx * fall;
-            my[x] -= dy * fall;
-        }
-    }
-}
-
-// ★ 手动多边形填充（偶奇规则逐像素判定）：
-//   不用 cv::fillPoly——它所在的 drawing.cpp.o 同时含 drawFrameAxes，
-//   会引入 cv::projectPoints（calib3d，本工程未裁剪该库导致链接失败）；
-//   人脸 ROI 区域小（脸包围盒），逐像素 × 33 边实测毫秒级，拍照路径无感
-static void FillPolygonMask(cv::Mat &mask, const std::vector<cv::Point> &poly,
-                            int ox, int oy) {
-    if (poly.size() < 3) return;
-    for (int y = 0; y < mask.rows; ++y) {
-        uint8_t *row = mask.ptr<uint8_t>(y);
-        const float py = (float) (y + oy);
-        for (int x = 0; x < mask.cols; ++x) {
-            const float px = (float) (x + ox);
-            bool inside = false;
-            for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++) {
-                const cv::Point &a = poly[i];
-                const cv::Point &b = poly[j];
-                if ((a.y > py) != (b.y > py) &&
-                    px < (float) (b.x - a.x) * (py - a.y) / (float) (b.y - a.y) + (float) a.x) {
-                    inside = !inside;
-                }
-            }
-            row[x] = inside ? 255 : 0;
-        }
-    }
-}
-
-// ★ 单脸美肤+美白：脸部椭圆蒙版（羽化）内双边滤波混合 / 亮度向白收敛
-static void SkinSmoothWhitenOneFace(cv::Mat &rgba, const float *pts,
-                                    float skinK, float whiteK) {
-    if (skinK <= 0.0f && whiteK <= 0.0f) return;
-    // 脸部椭圆多边形（脸轮廓闭环 0~32 号点）
-    std::vector<cv::Point> oval;
-    oval.reserve(kJawCount);
-    int minX = rgba.cols, minY = rgba.rows, maxX = 0, maxY = 0;
-    for (int i = 0; i < kJawCount; ++i) {
-        const int px = (int) (pts[i * 2] + 0.5f);
-        const int py = (int) (pts[i * 2 + 1] + 0.5f);
-        oval.emplace_back(px, py);
-        minX = std::min(minX, px); maxX = std::max(maxX, px);
-        minY = std::min(minY, py); maxY = std::max(maxY, py);
-    }
-    const int pad = 16;
-    const int rx0 = std::max(0, minX - pad);
-    const int ry0 = std::max(0, minY - pad);
-    const int rx1 = std::min(rgba.cols, maxX + pad);
-    const int ry1 = std::min(rgba.rows, maxY + pad);
-    const int rw = rx1 - rx0;
-    const int rh = ry1 - ry0;
-    if (rw < 8 || rh < 8) return;
-
-    // 蒙版：脸轮廓多边形填充（手动光栅化，见 FillPolygonMask 注释）+ 高斯羽化
-    // （边缘无硬接缝）
-    cv::Mat mask(rh, rw, CV_8UC1, cv::Scalar(0));
-    FillPolygonMask(mask, oval, rx0, ry0);
-    cv::GaussianBlur(mask, mask, cv::Size(0, 0), rw / 18.0);
-
-    // ROI 双边滤波（美肤：边缘保持去噪）
-    cv::Mat roi = rgba(cv::Rect(rx0, ry0, rw, rh)).clone();
-    if (skinK > 0.0f) {
-        cv::Mat smooth;
-        cv::bilateralFilter(roi, smooth, 9, 60.0, 60.0);
-        cv::addWeighted(roi, 1.0f - skinK, smooth, skinK, 0.0, roi);
-    }
-    // 美白：亮度向 255 收敛（蒙版内、保 A 通道）
-    if (whiteK > 0.0f) {
-        for (int y = 0; y < rh; ++y) {
-            const uint8_t *mrow = mask.ptr<uint8_t>(y);
-            uint8_t *prow = roi.ptr<uint8_t>(y);
-            for (int x = 0; x < rw; ++x) {
-                const float ma = (mrow[x] / 255.0f) * whiteK;
-                if (ma <= 0.001f) continue;
-                uint8_t *px = prow + x * 4;
-                for (int c = 0; c < 3; ++c) {
-                    const float v = px[c];
-                    px[c] = (uint8_t) (v + (255.0f - v) * ma + 0.5f);
-                }
-            }
-        }
-    }
-    // 蒙版混合回原图：逐像素 dst = roi*mask + orig*(1-mask)（A 通道保留）
-    cv::Mat orig = rgba(cv::Rect(rx0, ry0, rw, rh)).clone();
-    for (int y = 0; y < rh; ++y) {
-        const uint8_t *mrow = mask.ptr<uint8_t>(y);
-        const uint8_t *srow = roi.ptr<uint8_t>(y);
-        const uint8_t *orow = orig.ptr<uint8_t>(y);
-        uint8_t *drow = rgba.ptr<uint8_t>(y + ry0) + rx0 * 4;
-        for (int x = 0; x < rw; ++x) {
-            const float a = mrow[x] / 255.0f;
-            const uint8_t *sp = srow + x * 4;
-            const uint8_t *op = orow + x * 4;
-            uint8_t *dp = drow + x * 4;
-            for (int c = 0; c < 3; ++c) {
-                dp[c] = (uint8_t) (sp[c] * a + op[c] * (1.0f - a) + 0.5f);
-            }
-            dp[3] = op[3];
-        }
-    }
-}
 
 // ★ BeautyApplyExecute：美颜执行体（napi 工作线程，秒级耗时，不阻塞 UI）
 static void BeautyApplyExecute(napi_env env, void *data) {
@@ -667,77 +507,14 @@ static void BeautyApplyExecute(napi_env env, void *data) {
         ptsAll.push_back(std::move(pts));
     }
 
-    // ③④ 美肤 + 美白（逐脸）
-    if (skinK > 0.0f || whiteK > 0.0f) {
-        for (int fi = 0; fi < n; ++fi) {
-            SkinSmoothWhitenOneFace(img, ptsAll[fi].data(), skinK, whiteK);
-        }
+    // ③④⑤⑥ 美肤/美白/大眼/瘦脸（逐脸，算子在 beauty_ops.cpp，
+    //   与实时预览路径共享同一实现——拍照与预览效果一致）
+    for (int fi = 0; fi < n; ++fi) {
+        beauty_ops::ApplyFaceRgba(img.data, w, h, ptsAll[fi].data(),
+                                  ctx->skin, ctx->eye, ctx->slim, ctx->white);
     }
 
-    // ⑤⑥ 大眼 + 瘦脸：单张累计 remap 映射（各脸影响域基本不相交）
-    if (eyeK > 0.0f || slimK > 0.0f) {
-        cv::Mat mapX(h, w, CV_32FC1);
-        cv::Mat mapY(h, w, CV_32FC1);
-        for (int y = 0; y < h; ++y) {
-            float *mx = mapX.ptr<float>(y);
-            float *my = mapY.ptr<float>(y);
-            for (int x = 0; x < w; ++x) {
-                mx[x] = (float) x;
-                my[x] = (float) y;
-            }
-        }
-        for (int fi = 0; fi < n; ++fi) {
-            const float *pts = ptsAll[fi].data();
-            // ⑤ 大眼（左右眼环形关键点）
-            AccumulateEyeEnlarge(mapX, mapY, pts, kEyeRingR, 8, eyeK);
-            AccumulateEyeEnlarge(mapX, mapY, pts, kEyeRingL, 8, eyeK);
-            // ⑥ 瘦脸：脸部中轴 = 眼中点 → 下巴；下颌点向中轴平移
-            if (slimK > 0.0f) {
-                const float emx = (pts[35 * 2] + pts[93 * 2]) * 0.5f;
-                const float emy = (pts[35 * 2 + 1] + pts[93 * 2 + 1]) * 0.5f;
-                const float chx = pts[kJawChinIdx * 2];
-                const float chy = pts[kJawChinIdx * 2 + 1];
-                // 中轴向量（眼中点 → 下巴）
-                const float ax = chx - emx;
-                const float ay = chy - emy;
-                const float aLen = std::sqrt(ax * ax + ay * ay);
-                if (aLen > 4.0f) {
-                    const float ux = ax / aLen;
-                    const float uy = ay / aLen;
-                    // 脸宽参考：下颌点到中轴的最大垂距
-                    float maxDist = 0.0f;
-                    for (int i = 0; i < kJawCount; ++i) {
-                        const float px = pts[i * 2] - emx;
-                        const float py = pts[i * 2 + 1] - emy;
-                        const float dist = std::fabs(px * uy - py * ux);
-                        maxDist = std::max(maxDist, dist);
-                    }
-                    const float ctrlRadius = maxDist * 0.9f;
-                    // 下颌 0~32：耳侧(0/32)与下巴(16)固定，脸颊(≈8/24)位移最大
-                    for (int i = 0; i < kJawCount; ++i) {
-                        const float side = std::min(i, kJawCount - 1 - i);
-                        const float weight = std::sin(static_cast<float>(M_PI) * side / 16.0f);
-                        if (weight < 0.15f) continue;
-                        const float px = pts[i * 2];
-                        const float py = pts[i * 2 + 1];
-                        // 垂足：中轴上最近点
-                        const float t = (px - emx) * ux + (py - emy) * uy;
-                        const float fx = emx + ux * t;
-                        const float fy = emy + uy * t;
-                        // 位移方向：控制点 → 垂足（向中轴收）
-                        const float ddx = (fx - px) * slimK * weight;
-                        const float ddy = (fy - py) * slimK * weight;
-                        AccumulateLocalShift(mapX, mapY, px, py, ddx, ddy, ctrlRadius);
-                    }
-                }
-            }
-        }
-        cv::Mat warped;
-        cv::remap(img, warped, mapX, mapY, cv::INTER_LINEAR, cv::BORDER_REPLICATE);
-        img = warped;
-    }
-
-    // 输出拷贝（img 可能是 warped 的独立 Mat）
+    // 输出拷贝
     ctx->out.assign(img.data, img.data + static_cast<size_t>(w) * h * 4);
     ctx->ok = true;
     OH_LOG_INFO(LOG_APP, "applyBeauty: faces=%{public}d skin=%{public}.2f eye=%{public}.2f "
@@ -820,6 +597,20 @@ static napi_value ApplyBeauty(napi_env env, napi_callback_info info) {
     return promise;
 }
 
+// ★ SetLiveBeautyNapi（setLiveBeauty）：实时美颜参数下发（美颜模式滑条 onChange
+//   即调，预览每帧即时生效；退出美颜模式传全 0 关闭）
+static napi_value SetLiveBeautyNapi(napi_env env, napi_callback_info info) {
+    size_t argc = 4; napi_value args[4];
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+    double skin = 0, eye = 0, slim = 0, white = 0;
+    if (argc > 0) napi_get_value_double(env, args[0], &skin);
+    if (argc > 1) napi_get_value_double(env, args[1], &eye);
+    if (argc > 2) napi_get_value_double(env, args[2], &slim);
+    if (argc > 3) napi_get_value_double(env, args[3], &white);
+    SetLiveBeauty((float) skin, (float) eye, (float) slim, (float) white);
+    return nullptr;
+}
+
 // ═══════════════════════ 模块注册 ═══════════════════════
 EXTERN_C_START
 static napi_value Init(napi_env env, napi_value exports) {
@@ -844,6 +635,8 @@ static napi_value Init(napi_env env, napi_value exports) {
         // 静图颜值分析 + AI 美颜
         {"analyzeFaces",        nullptr, AnalyzeFaces,        nullptr, nullptr, nullptr, napi_default, nullptr},
         {"applyBeauty",         nullptr, ApplyBeauty,         nullptr, nullptr, nullptr, napi_default, nullptr},
+        // 实时美颜参数下发（预览每帧即时生效）
+        {"setLiveBeauty",       nullptr, SetLiveBeautyNapi,   nullptr, nullptr, nullptr, napi_default, nullptr},
     };
     napi_define_properties(env, exports, sizeof(desc) / sizeof(desc[0]), desc);
     return exports;

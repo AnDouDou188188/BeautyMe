@@ -29,7 +29,9 @@ export class BeautyEngine {
       this.faceReady = ok;
       if (ok) {
         try { entry.setFaceEnabled(true); } catch (_) {}
-        try { entry.setFaceDrawEnabled(false); } catch (_) {}
+        // ★ 实时人脸框：预览画面直接绘制 106 点连线框 + 框上方
+        //   "性别 年龄 颜值"标注（native 每帧绘制，多人脸按 trackId 独立配色）
+        try { entry.setFaceDrawEnabled(true); } catch (_) {}
       }
       return ok;
     } catch (e) {
@@ -76,6 +78,57 @@ export class BeautyEngine {
       const err = e as BusinessError;
       console.error(`[BeautyEngine] apply failed: ${err.message}`);
       return null;
+    }
+  }
+
+  // ★ setLive：实时美颜参数下发（美颜模式滑条 onChange 即调，预览每帧即时生效；
+  //   退出美颜模式传全 0 关闭实时美颜，管线零开销直通）
+  setLive(skin: number, eye: number, slim: number, white: number): void {
+    try { entry.setLiveBeauty(skin, eye, slim, white); } catch (_) {}
+  }
+
+  // ★ analyzeMulti：静图多人脸颜值分析（满分挑战用：全部脸的前后对比）。
+  //   返回按面积降序排列的评分数组（最大脸在前），无人脸返回空数组
+  async analyzeMulti(buf: ArrayBuffer, w: number, h: number): Promise<BeautyScore[]> {
+    try {
+      const json = await entry.analyzeFaces(buf, w, h, false);
+      return BeautyEngine.parseScoreList(json);
+    } catch (e) {
+      const err = e as BusinessError;
+      console.error(`[BeautyEngine] analyzeMulti failed: ${err.message}`);
+      return [];
+    }
+  }
+
+  // ★ parseScoreList：native JSON → 多人脸评分数组（按面积降序）。
+  //   结构非法/无人脸返回空数组
+  static parseScoreList(json: string): BeautyScore[] {
+    const list: BeautyScore[] = [];
+    try {
+      const raw = JSON.parse(json) as FaceAnalyzeRaw;
+      if (!raw || !raw.ready || raw.count <= 0 || !raw.faces || raw.faces.length === 0) {
+        return list;
+      }
+      // 面积降序（主体脸在前）
+      const faces: FaceRaw[] = raw.faces.slice();
+      faces.sort((a: FaceRaw, b: FaceRaw): number => (b.w * b.h) - (a.w * a.h));
+      for (let i = 0; i < faces.length; i++) {
+        const f = faces[i];
+        if (!f || f.w <= 0 || f.h <= 0) continue;
+        const score: BeautyScore = emptyBeautyScore();
+        score.total = typeof f.beauty === 'number' ? f.beauty : -1;
+        score.gender = typeof f.gender === 'number' ? f.gender : -1;
+        score.age = typeof f.age === 'number' ? f.age : -1;
+        if (f.comps && f.comps.length >= 7) {
+          for (let c = 0; c < 7; c++) {
+            score.comps[c] = typeof f.comps[c] === 'number' ? f.comps[c] : -1;
+          }
+        }
+        list.push(score);
+      }
+      return list;
+    } catch (_) {
+      return list;
     }
   }
 

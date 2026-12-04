@@ -417,10 +417,16 @@ namespace ocr_bridge {
         g_api.face_release();
     }
 
-    // ★ faceDetect：一帧同步检测（face 工作线程调用）——facesOut 每脸 228 float，
-    //   布局见 ocr_c_api.h（box/分数/性别年龄颜值/106 点/颜值分项/trackId），返回脸数
+    // ★ faceDetect：一帧同步检测——facesOut 每脸 228 float，
+    //   布局见 ocr_c_api.h（box/分数/性别年龄颜值/106 点/颜值分项/trackId），返回脸数。
+    //   ★ BeautyMe 并发安全修复：检测会同时被三方调用——管线 face 工作线程（实时
+    //   检测）、napi analyzeFaces 工作线程（拍照评分）、napi applyBeauty 工作线程
+    //   （美颜前检测）。libocr 检测会话非并发安全，并发推理会死锁/挂死（满分挑战
+    //   卡死的根因）。此处全局互斥串行化，调用方各自已在独立线程，串行仅排队不卡 UI
     int faceDetect(const uint8_t *rgba, int w, int h, float *facesOut, int maxFaces) {
         if (!isLoaded()) return 0;
+        static std::mutex s_face_detect_mutex;
+        std::lock_guard<std::mutex> lock(s_face_detect_mutex);
         return g_api.face_detect_rgba(rgba, w, h, facesOut, maxFaces);
     }
 

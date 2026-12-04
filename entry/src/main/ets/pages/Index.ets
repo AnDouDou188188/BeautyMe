@@ -66,7 +66,8 @@ struct Index {
   @State previewH: number = 0;
   @State zoomRatio: number = 1.0;
   private pinchStartZoom: number = 1.0;
-  private zoomMax: number = 1.0;
+  private zoomMin: number = 1.0;   // 硬变焦下限（按会话能力刷新）
+  private zoomMax: number = 1.0;   // 硬变焦上限（按会话能力刷新，不做人为裁剪）
 
   // ───────── 模式与实时评分 ─────────
   @State mode: number = 0;             // 0=颜值 1=美颜 2=满分挑战
@@ -82,10 +83,12 @@ struct Index {
   // ───────── 处理中 / 结果浮层 ─────────
   @State processing: boolean = false;
   @State processText: string = '';
+  @State processDetail: string = '';        // 处理进度明细（满分挑战逐级实时刷新）
   @State resultVisible: boolean = false;
   @State compareMode: boolean = false;       // 满分挑战：前后对比布局
   @State resultScore: BeautyScore = emptyBeautyScore();
   @State beforeScore: number = -1;
+  @State facePairs: string[] = [];           // 满分挑战：逐脸前后分数对比文案
   @State resultSaved: boolean = false;
   @State resultPm: image.PixelMap | null = null;
   @State beforePm: image.PixelMap | null = null;
@@ -274,26 +277,40 @@ struct Index {
     }
   }
 
-  // ★ refreshZoomRange：按当前会话支持的变焦区间收敛上限
+  // ★ refreshZoomRange：按当前会话支持的硬变焦区间刷新上下限
+  //   （不做人为 6.0 裁剪，能力范围内全量支持）
   private refreshZoomRange(): void {
     try {
       const range = this.cameraService.getZoomRange();
       if (range && range.length >= 2 && range[1] > range[0]) {
-        this.zoomMax = Math.min(range[1], 6.0);
+        this.zoomMin = range[0];
+        this.zoomMax = range[1];
       } else {
+        this.zoomMin = 1.0;
         this.zoomMax = 1.0;
       }
     } catch (_) {
+      this.zoomMin = 1.0;
       this.zoomMax = 1.0;
     }
   }
 
-  // ★ 双指捏合变焦：倍率交给系统硬件变焦（超范围由系统夹紧）
+  // ★ 双指捏合变焦：倍率交给系统硬件变焦（超范围由上下限夹紧）
   private applyPinchZoom(v: number): void {
-    const clamped = Math.min(Math.max(v, 1.0), this.zoomMax);
+    const clamped = Math.min(Math.max(v, this.zoomMin), this.zoomMax);
     if (Math.abs(clamped - this.zoomRatio) < 0.001) return;
     this.zoomRatio = clamped;
     this.cameraService.setZoomRatio(clamped);
+  }
+
+  // ★ stepZoom：底部 − / + 按钮步进变焦（步长 0.5，硬变焦全范围）
+  private stepZoom(delta: number): void {
+    if (!this.started || this.switching) return;
+    const v = Math.min(Math.max(this.zoomRatio + delta, this.zoomMin), this.zoomMax);
+    const rounded = Math.round(v * 10) / 10;
+    if (Math.abs(rounded - this.zoomRatio) < 0.001) return;
+    this.zoomRatio = rounded;
+    this.cameraService.setZoomRatio(rounded);
   }
 
   // ★ pollPreviewReady：管线推流后稍等首帧上屏再撤黑遮罩
@@ -322,6 +339,25 @@ struct Index {
     if (this.faceTimer >= 0) {
       clearInterval(this.faceTimer);
       this.faceTimer = -1;
+    }
+  }
+
+  // ═══════════════ 模式切换与实时美颜下发 ═══════════════
+
+  // ★ switchMode：模式切换统一入口。离开美颜模式 → 实时美颜全 0（管线零开销
+  //   直通）；进入美颜模式 → 立即下发当前滑条强度（预览每帧即时生效）
+  private switchMode(m: number): void {
+    if (this.processing || this.resultVisible || m === this.mode) return;
+    this.mode = m;
+    this.pushLiveBeauty();
+  }
+
+  // ★ pushLiveBeauty：美颜模式 → 下发四滑条强度；其他模式 → 全 0 关闭
+  private pushLiveBeauty(): void {
+    if (this.mode === 1) {
+      this.beauty.setLive(this.skinSld, this.eyeSld, this.slimSld, this.whiteSld);
+    } else {
+      this.beauty.setLive(0, 0, 0, 0);
     }
   }
 
@@ -373,6 +409,7 @@ struct Index {
   private async runScoreMode(): Promise<void> {
     this.processing = true;
     this.processText = '颜值分析中…';
+    this.processDetail = '';
     try {
       const cap = await this.captureFrame();
       if (!cap) { this.showToast('相机未就绪，请稍后再试'); return; }
@@ -387,6 +424,7 @@ struct Index {
       this.resultScore = score;
       this.beforeScore = -1;
       this.compareMode = false;
+      this.facePairs = [];
       this.resultSaved = false;
       this.resultVisible = true;
     } finally {
@@ -394,26 +432,28 @@ struct Index {
     }
   }
 
-  // ★ 美颜模式：拍照 → 按滑条强度 AI 美颜 → 结果卡（美颜图 + 美颜后评分）
+  // ★ 美颜模式（所见即所得）：四滑条实时美颜已在预览每帧生效，快门取
+  //   "干净帧快照"（含实时美颜、不含人脸框连线）→ 静图评分 → 结果卡。
+  //   不再对拍到的帧二次 applyBeauty（预览什么样照片就什么样，不叠加）
   private async runBeautyMode(): Promise<void> {
     this.processing = true;
-    this.processText = 'AI 美颜中…';
+    this.processText = '美颜拍照评分中…';
+    this.processDetail = '';
     try {
       const cap = await this.captureFrame();
       if (!cap) { this.showToast('相机未就绪，请稍后再试'); return; }
-      const res = await this.beauty.apply(cap.buf, cap.w, cap.h,
-        this.skinSld, this.eyeSld, this.slimSld, this.whiteSld);
-      if (!res) { this.showToast('未检测到人脸，请对准面部'); return; }
-      const score = await this.beauty.analyze(res.buf, res.w, res.h);
-      const pm = this.makePixelMap(res.buf, res.w, res.h);
+      const score = await this.beauty.analyze(cap.buf, cap.w, cap.h);
+      if (!score) { this.showToast('未检测到人脸，请对准面部'); return; }
+      const pm = this.makePixelMap(cap.buf, cap.w, cap.h);
       if (!pm) { this.showToast('图像处理失败'); return; }
-      this.resultBuf = res.buf;
-      this.resultW = res.w;
-      this.resultH = res.h;
+      this.resultBuf = cap.buf;
+      this.resultW = cap.w;
+      this.resultH = cap.h;
       this.resultPm = pm;
-      this.resultScore = score !== null ? score : emptyBeautyScore();
+      this.resultScore = score;
       this.beforeScore = -1;
       this.compareMode = false;
+      this.facePairs = [];
       this.resultSaved = false;
       this.resultVisible = true;
     } finally {
@@ -421,46 +461,65 @@ struct Index {
     }
   }
 
-  // ★ 满分挑战：拍照 → 原图评分 → 逐级加强美颜直至 ≥100 分（或阶梯用尽取最高）
-  //   → 前后对比卡（原图分数 vs 美颜后分数）
+  // ★ 满分挑战：拍照 → 原图多人脸评分 → 逐级加强美颜直至主体脸 ≥100 分
+  //   （或阶梯用尽取最高）→ 前后对比卡（逐脸前后分数对比）。
+  //   每级实时刷新 processText/processDetail（进度可见，不"卡死"观感）；
+  //   多人入镜时全部脸逐一对分，主体（面积最大）脸驱动爬塔判定
   private async runChallengeMode(): Promise<void> {
     this.processing = true;
     this.processText = '满分挑战中…';
+    this.processDetail = '';
     try {
       const cap = await this.captureFrame();
       if (!cap) { this.showToast('相机未就绪，请稍后再试'); return; }
-      const before = await this.beauty.analyze(cap.buf, cap.w, cap.h);
-      if (!before) { this.showToast('未检测到人脸，请对准面部'); return; }
+      this.processDetail = '原图颜值评分中…';
+      const beforeList = await this.beauty.analyzeMulti(cap.buf, cap.w, cap.h);
+      if (beforeList.length === 0) { this.showToast('未检测到人脸，请对准面部'); return; }
       let bestRes: entry.BeautyApplyResult | null = null;
-      let bestScore: BeautyScore | null = null;
+      let bestScores: BeautyScore[] = [];
       for (let i = 0; i < CHALLENGE_LADDER.length; i++) {
         const step = CHALLENGE_LADDER[i];
+        this.processText = `满分挑战 第${i + 1}/${CHALLENGE_LADDER.length} 级`;
+        this.processDetail = `美颜强度 ${step[0]}/${step[1]}/${step[2]}/${step[3]} 应用中…`;
         const res = await this.beauty.apply(cap.buf, cap.w, cap.h,
           step[0], step[1], step[2], step[3]);
         if (!res) break;
-        const s = await this.beauty.analyze(res.buf, res.w, res.h);
-        if (s !== null) {
+        this.processDetail = '美颜后颜值评分中…';
+        const scores = await this.beauty.analyzeMulti(res.buf, res.w, res.h);
+        if (scores.length > 0) {
           bestRes = res;
-          bestScore = s;
-          if (s.total >= 100) break;
+          bestScores = scores;
+          const main = scores[0].total;
+          this.processDetail = main >= 0 ? `当前最高 ${main} 分` : '';
+          if (main >= 100) break;
         }
       }
-      if (!bestRes || !bestScore) { this.showToast('AI 美颜失败，请重试'); return; }
+      if (!bestRes || bestScores.length === 0) { this.showToast('AI 美颜失败，请重试'); return; }
       const afterPm = this.makePixelMap(bestRes.buf, bestRes.w, bestRes.h);
       const beforePm = this.makePixelMap(cap.buf, cap.w, cap.h);
       if (!afterPm || !beforePm) { this.showToast('图像处理失败'); return; }
+      // 逐脸前后分数对（双端都按面积降序，同位下标即同一张脸）
+      const pairs: string[] = [];
+      const pairCount = Math.min(beforeList.length, bestScores.length);
+      for (let i = 0; i < pairCount; i++) {
+        const b = beforeList[i].total;
+        const a = bestScores[i].total;
+        pairs.push(`脸${i + 1}  ${b >= 0 ? `${b}` : '-'} → ${a >= 0 ? `${a}` : '-'} 分`);
+      }
+      this.facePairs = pairs;
       this.resultBuf = bestRes.buf;
       this.resultW = bestRes.w;
       this.resultH = bestRes.h;
       this.resultPm = afterPm;
       this.beforePm = beforePm;
-      this.resultScore = bestScore;
-      this.beforeScore = before.total;
+      this.resultScore = bestScores[0];
+      this.beforeScore = beforeList[0].total;
       this.compareMode = true;
       this.resultSaved = false;
       this.resultVisible = true;
     } finally {
       this.processing = false;
+      this.processDetail = '';
     }
   }
 
@@ -603,6 +662,20 @@ struct Index {
           .width('100%')
           .height('46%')
         }
+        // 多人入镜：逐脸前后分数对比胶囊
+        if (this.facePairs.length > 0) {
+          Column({ space: 6 }) {
+            ForEach(this.facePairs, (pair: string, idx: number) => {
+              Text(pair)
+                .fontSize(12)
+                .fontColor('#FFFFFF')
+                .padding({ left: 14, right: 14, top: 5, bottom: 5 })
+                .borderRadius(12)
+                .backgroundColor('rgba(255,255,255,0.14)')
+            }, (pair: string, idx: number) => `${pair}_${idx}`)
+          }
+          .width('100%')
+        }
       } else {
         // 颜值 / 美颜：单图 + 评分
         Text(this.mode === 0 ? '颜值评分' : 'AI 美颜完成')
@@ -683,6 +756,11 @@ struct Index {
       Text(this.processText)
         .fontSize(15)
         .fontColor('#FFFFFF')
+      if (this.processDetail !== '') {
+        Text(this.processDetail)
+          .fontSize(13)
+          .fontColor('rgba(255,255,255,0.78)')
+      }
     }
     .width('100%')
     .height('100%')
@@ -770,13 +848,13 @@ struct Index {
 
       // ④ 底部控制区（透传触摸到预览层，控件自身可点）
       Column({ space: 14 }) {
-        // 美颜模式：四项滑条面板
+        // 美颜模式：四项滑条面板（onChange 即改即推，实时美颜每帧生效）
         if (this.mode === 1 && !this.resultVisible && !this.processing) {
           Column({ space: 10 }) {
-            this.SliderRow({ label: '美肤', val: this.skinSld, onchg: (v: number): void => { this.skinSld = v; } })
-            this.SliderRow({ label: '大眼', val: this.eyeSld, onchg: (v: number): void => { this.eyeSld = v; } })
-            this.SliderRow({ label: '瘦脸', val: this.slimSld, onchg: (v: number): void => { this.slimSld = v; } })
-            this.SliderRow({ label: '美白', val: this.whiteSld, onchg: (v: number): void => { this.whiteSld = v; } })
+            this.SliderRow({ label: '美肤', val: this.skinSld, onchg: (v: number): void => { this.skinSld = v; this.pushLiveBeauty(); } })
+            this.SliderRow({ label: '大眼', val: this.eyeSld, onchg: (v: number): void => { this.eyeSld = v; this.pushLiveBeauty(); } })
+            this.SliderRow({ label: '瘦脸', val: this.slimSld, onchg: (v: number): void => { this.slimSld = v; this.pushLiveBeauty(); } })
+            this.SliderRow({ label: '美白', val: this.whiteSld, onchg: (v: number): void => { this.whiteSld = v; this.pushLiveBeauty(); } })
           }
           .width('82%')
           .padding({ left: 18, right: 18, top: 14, bottom: 14 })
@@ -784,23 +862,56 @@ struct Index {
           .backgroundColor('rgba(0,0,0,0.35)')
         }
 
-        // 模式条（颜值 / 美颜 / 满分挑战）
+        // 模式条（颜值 / 美颜 / 满分挑战）——统一走 switchMode：
+        //   进出美颜模式同步开启/关闭实时美颜
         Row({ space: 26 }) {
           Text('颜值')
             .fontSize(15)
             .fontWeight(this.mode === 0 ? FontWeight.Bold : FontWeight.Normal)
             .fontColor(this.mode === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.55)')
-            .onClick(() => { this.mode = 0; })
+            .onClick(() => { this.switchMode(0); })
           Text('美颜')
             .fontSize(15)
             .fontWeight(this.mode === 1 ? FontWeight.Bold : FontWeight.Normal)
             .fontColor(this.mode === 1 ? '#FFFFFF' : 'rgba(255,255,255,0.55)')
-            .onClick(() => { this.mode = 1; })
+            .onClick(() => { this.switchMode(1); })
           Text('满分挑战')
             .fontSize(15)
             .fontWeight(this.mode === 2 ? FontWeight.Bold : FontWeight.Normal)
             .fontColor(this.mode === 2 ? '#FFFFFF' : 'rgba(255,255,255,0.55)')
-            .onClick(() => { this.mode = 2; })
+            .onClick(() => { this.switchMode(2); })
+        }
+
+        // 变焦排：− 当前倍率 +（捏合/按钮均走系统硬变焦，能力范围内全量支持）
+        if (this.started && !this.processing && !this.resultVisible) {
+          Row({ space: 16 }) {
+            Text('−')
+              .fontSize(22)
+              .fontColor('#FFFFFF')
+              .width(36).height(36)
+              .textAlign(TextAlign.Center)
+              .borderRadius(18)
+              .backgroundColor('rgba(255,255,255,0.18)')
+              .onClick(() => { this.stepZoom(-0.5); })
+            Text(`${this.zoomRatio.toFixed(1)}×`)
+              .fontSize(14)
+              .fontWeight(FontWeight.Medium)
+              .fontColor('#FFFFFF')
+              .width(72)
+              .textAlign(TextAlign.Center)
+              .padding({ top: 7, bottom: 7 })
+              .borderRadius(14)
+              .backgroundColor('rgba(0,0,0,0.35)')
+            Text('+')
+              .fontSize(20)
+              .fontColor('#FFFFFF')
+              .width(36).height(36)
+              .textAlign(TextAlign.Center)
+              .borderRadius(18)
+              .backgroundColor('rgba(255,255,255,0.18)')
+              .onClick(() => { this.stepZoom(0.5); })
+          }
+          .alignItems(VerticalAlign.Center)
         }
 
         // 快门排：图库缩略 | 大快门 | 翻转摄像头

@@ -30,6 +30,8 @@ export const releaseFace: () => void;
 export const setFaceEnabled: (b: boolean) => void;
 // 人脸 106 点连线框画面绘制开关（默认 false：全屏干净取景，评分走 ArkTS 卡片）
 export const setFaceDrawEnabled: (b: boolean) => void;
+// 实时美颜四项强度下发（美颜模式滑条 onChange 即调；全 0 = 关闭实时美颜）
+export const setLiveBeauty: (skin: number, eye: number, slim: number, white: number) => void;
 // 实时人脸信息 JSON（ArkTS 轮询）：
 //   {"count":N,"faces":[{"tid","gender","age","beauty","comps"[7],"x","y","w","h"}]}
 export const getFaceInfo: () => string;

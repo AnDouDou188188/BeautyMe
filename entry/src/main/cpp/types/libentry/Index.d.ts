@@ -16,16 +16,14 @@ export const attachPreviewSurface: (surfaceId: string) => void;
 export const setRotation: (degrees: number) => void;
 // 前置摄像头自拍镜像预览开关
 export const setMirror: (mirror: boolean) => void;
-// 清空预览 surface（黑帧），防切摄像头后画面残留
-export const clearSurface: () => void;
-// 拍照：取当前显示帧（内存序 RGBA）
+// 拍照：取"干净帧快照"（实时美颜之后、人脸框叠加之前的拷贝，内存序 RGBA），
+// 管线停转等异常回退当前显示帧
 export const captureLatestFrame: () => ArrayBuffer;
 // 最终显示帧尺寸 [宽, 高]
 export const getFrameSize: () => number[];
 
 // ───────── 人脸 AI（SCRFD 检测 + 106 关键点 + 性别年龄 + 几何颜值评分） ─────────
 export const initFace: (detPath: string, lmPath: string, gaPath: string, threads: number) => Promise<boolean>;
-export const releaseFace: () => void;
 // 实时人脸检测开关（预览评分数据源）
 export const setFaceEnabled: (b: boolean) => void;
 // 人脸 106 点连线框画面绘制开关（默认 false：全屏干净取景，评分走 ArkTS 卡片）

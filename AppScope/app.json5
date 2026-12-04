@@ -1,9 +1,9 @@
 {
   "app": {
-    "bundleName": "com.fish.ayf",
+    "bundleName": "com.beauty.me",
     "vendor": "ayf",
-    "versionCode": 4000100,
-    "versionName": "1.0.0",
+    "versionCode": 4000200,
+    "versionName": "3.0.0",
     "buildVersion": "1",
     "icon": "$media:layered_image",
     "label": "$string:app_name"

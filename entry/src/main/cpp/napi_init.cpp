@@ -7,8 +7,8 @@
 // ║   ③ AI 美颜（美肤双边滤波 / 大眼局部放大变形 / 瘦脸局部平移变形 / 美白）      ║
 // ║   ④ 静图颜值分析 analyzeFaces（拍照结果评分、满分挑战对比）                   ║
 // ║ 【设计原则】v1 精简：USB/UVC、OCR、表格、超分、上色、位置水印、水深、运动     ║
-// ║   等旧能力全部移除；YOLO 检测器不再加载（NativeDetectOnRgba 恒返 false，      ║
-// ║   管线推理线程空转跳过），ncnn 退出链接。                                     ║
+// ║   等旧能力全部移除；人脸推理经 FaceBridge dlopen libface.so（不静态依赖     ║
+// ║   libonnxruntime.so），YOLO/ncnn 全部退出链接。                               ║
 // ╚═══════════════════════════════════════════════════════════════════════════╝
 #include <napi/native_api.h>
 #include <cstring>
@@ -31,9 +31,8 @@
 #define LOG_DOMAIN 0x3200
 #define LOG_TAG "NAPI"
 
-#include "yolo_detector.h"
 #include "yuv_pipeline.h"
-#include "OcrBridge.h"
+#include "FaceBridge.h"
 #include "beauty_ops.h"
 
 // ───────── 全局单例与会话级状态 ─────────
@@ -48,13 +47,6 @@ extern "C" {
     void SetFaceDrawEnabled(bool enabled);
     // ★ BeautyMe 新增：实时美颜四项强度下发（0~100，全 0 = 关闭实时美颜）
     void SetLiveBeauty(float skin, float eye, float slim, float white);
-}
-
-// ★ NativeDetectOnRgba：YOLO 检测入口 stub——BeautyMe 不加载任何 YOLO 模型，
-//   恒返 false 使管线推理线程跳过本帧（yuv_pipeline.cpp extern 声明需此符号）
-bool NativeDetectOnRgba(const uint8_t *rgba, int w, int h, std::vector<Detection> &out) {
-    (void) rgba; (void) w; (void) h; (void) out;
-    return false;
 }
 
 // ═══════════════════════ 取景渲染管线 ═══════════════════════
@@ -150,13 +142,6 @@ static napi_value SetMirrorNapi(napi_env env, napi_callback_info info) {
     return nullptr;
 }
 
-// ★ ClearSurfaceNapi（clearSurface）：清空预览 surface（黑帧），防切摄像头后画面残留
-static napi_value ClearSurfaceNapi(napi_env env, napi_callback_info) {
-    std::lock_guard<std::mutex> lock(gPipelineMutex);
-    if (gPipeline) gPipeline->ClearSurface();
-    return nullptr;
-}
-
 // ★ CaptureLatestFrame（captureLatestFrame）：拍照——优先取"干净帧快照"
 //   （管线在 实时美颜之后、叠加绘制之前 的拷贝：美颜效果所见即所得，
 //   人脸框/水印不会烙进照片）；管线停转等异常回退当前显示帧
@@ -204,12 +189,12 @@ struct FaceInitCtx {
 
 static void FaceInitExecute(napi_env env, void *data) {
     auto *ctx = static_cast<FaceInitCtx *>(data);
-    if (!ocr_bridge::load()) {
-        OH_LOG_ERROR(LOG_APP, "face init: ocr bridge load failed");
+    if (!face_bridge::load()) {
+        OH_LOG_ERROR(LOG_APP, "face init: face bridge load failed");
         ctx->ok = false;
         return;
     }
-    ctx->ok = ocr_bridge::faceInit(ctx->detPath, ctx->lmPath, ctx->gaPath, ctx->threads);
+    ctx->ok = face_bridge::faceInit(ctx->detPath, ctx->lmPath, ctx->gaPath, ctx->threads);
 }
 
 static void FaceInitComplete(napi_env env, napi_status status, void *data) {
@@ -247,12 +232,6 @@ static napi_value InitFace(napi_env env, napi_callback_info info) {
                            FaceInitExecute, FaceInitComplete, ctx, &ctx->work);
     napi_queue_async_work(env, ctx->work);
     return promise;
-}
-
-// ★ ReleaseFace（releaseFace）：释放人脸模型组
-static napi_value ReleaseFace(napi_env env, napi_callback_info) {
-    ocr_bridge::faceRelease();
-    return nullptr;
 }
 
 // ★ SetFaceEnabledNapi（setFaceEnabled）：实时人脸检测开关（预览评分用）
@@ -308,7 +287,7 @@ static void AnalyzeFacesExecute(napi_env env, void *data) {
     int w = ctx->w;
     int h = ctx->h;
     if (w < 2 || h < 2 || ctx->in.size() != static_cast<size_t>(w) * h * 4 ||
-        !ocr_bridge::faceIsReady()) {
+        !face_bridge::faceIsReady()) {
         ctx->json = "{\"count\":0,\"ready\":false,\"dw\":0,\"dh\":0,\"faces\":[]}";
         return;
     }
@@ -332,7 +311,7 @@ static void AnalyzeFacesExecute(napi_env env, void *data) {
     constexpr int kStillMaxFaces = 8;
     constexpr int kFaceFloats = 228;
     std::vector<float> faces(static_cast<size_t>(kStillMaxFaces) * kFaceFloats, 0.0f);
-    const int n = ocr_bridge::faceDetect(ctx->in.data(), w, h, faces.data(), kStillMaxFaces);
+    const int n = face_bridge::faceDetect(ctx->in.data(), w, h, faces.data(), kStillMaxFaces);
     std::string json = "{\"count\":" + std::to_string(n) +
                        ",\"ready\":true,\"dw\":" + std::to_string(w) +
                        ",\"dh\":" + std::to_string(h);
@@ -455,7 +434,7 @@ static void BeautyApplyExecute(napi_env env, void *data) {
         ctx->err = "invalid";
         return;
     }
-    if (!ocr_bridge::faceIsReady()) {
+    if (!face_bridge::faceIsReady()) {
         ctx->err = "not_ready";
         return;
     }
@@ -489,7 +468,7 @@ static void BeautyApplyExecute(napi_env env, void *data) {
     constexpr int kMaxFaces = 4;
     constexpr int kFaceFloats = 228;
     std::vector<float> faces(static_cast<size_t>(kMaxFaces) * kFaceFloats, 0.0f);
-    const int n = ocr_bridge::faceDetect(detImg.data, dw, dh, faces.data(), kMaxFaces);
+    const int n = face_bridge::faceDetect(detImg.data, dw, dh, faces.data(), kMaxFaces);
     if (n <= 0) {
         ctx->err = "no_face";
         return;
@@ -623,12 +602,10 @@ static napi_value Init(napi_env env, napi_value exports) {
         {"attachPreviewSurface", nullptr, AttachPreviewSurface, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setRotation",         nullptr, SetRotationNapi,     nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setMirror",           nullptr, SetMirrorNapi,       nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"clearSurface",        nullptr, ClearSurfaceNapi,    nullptr, nullptr, nullptr, napi_default, nullptr},
         {"captureLatestFrame",  nullptr, CaptureLatestFrame,  nullptr, nullptr, nullptr, napi_default, nullptr},
         {"getFrameSize",        nullptr, GetFrameSize,        nullptr, nullptr, nullptr, napi_default, nullptr},
         // 人脸 AI
         {"initFace",            nullptr, InitFace,            nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"releaseFace",         nullptr, ReleaseFace,         nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setFaceEnabled",      nullptr, SetFaceEnabledNapi,  nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setFaceDrawEnabled",  nullptr, SetFaceDrawEnabledNapi, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"getFaceInfo",         nullptr, GetFaceInfoNapi,     nullptr, nullptr, nullptr, napi_default, nullptr},

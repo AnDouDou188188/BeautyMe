@@ -1,21 +1,16 @@
 cmake_minimum_required(VERSION 3.5.0)
-project(yoloentry)
+project(beautyme)
 
 set(NATIVERENDER_ROOT_PATH ${CMAKE_CURRENT_SOURCE_DIR})
 set(LIBYUV_DIR ${NATIVERENDER_ROOT_PATH}/third_party/libyuv)
-set(FREETYPE_DIR ${NATIVERENDER_ROOT_PATH}/freetype)
 set(OPENCV_DIR ${NATIVERENDER_ROOT_PATH}/third_party/opencv)
 set(ONNXRT_DIR ${NATIVERENDER_ROOT_PATH}/third_party/onnxruntime)
-set(OCRLITE_DIR ${NATIVERENDER_ROOT_PATH}/ocrlite)
 
 include_directories(
     ${NATIVERENDER_ROOT_PATH}
     ${LIBYUV_DIR}/include
     ${LIBYUV_DIR}/include/libyuv
     ${LIBYUV_DIR}
-    ${FREETYPE_DIR}/include
-    ${FREETYPE_DIR}/include/freetype
-    ${OCRLITE_DIR}/include
     ${OPENCV_DIR}/include/opencv5
     ${ONNXRT_DIR}/include
 )
@@ -37,113 +32,41 @@ target_include_directories(yuv PRIVATE ${LIBYUV_DIR} ${LIBYUV_DIR}/include ${LIB
 target_compile_options(yuv PRIVATE -O3 -std=c++17 -DLIBYUV_NEON)
 target_link_libraries(yuv PRIVATE libhilog_ndk.z.so)
 
-# ─────────────── FreeType (静态) ───────────────
-set(FREETYPE_SOURCES
-    ${FREETYPE_DIR}/src/base/ftbase.c
-    ${FREETYPE_DIR}/src/base/ftsystem.c
-    ${FREETYPE_DIR}/src/base/ftinit.c
-    ${FREETYPE_DIR}/src/base/ftdebug.c
-    ${FREETYPE_DIR}/src/base/ftbbox.c
-    ${FREETYPE_DIR}/src/base/ftglyph.c
-    ${FREETYPE_DIR}/src/base/ftbitmap.c
-    ${FREETYPE_DIR}/src/base/ftmm.c
-    ${FREETYPE_DIR}/src/base/ftstroke.c
-    ${FREETYPE_DIR}/src/base/ftsynth.c
-    ${FREETYPE_DIR}/src/truetype/truetype.c
-    ${FREETYPE_DIR}/src/cff/cff.c
-    ${FREETYPE_DIR}/src/sfnt/sfnt.c
-    ${FREETYPE_DIR}/src/type1/type1.c
-    ${FREETYPE_DIR}/src/cid/type1cid.c
-    ${FREETYPE_DIR}/src/pfr/pfr.c
-    ${FREETYPE_DIR}/src/type42/type42.c
-    ${FREETYPE_DIR}/src/winfonts/winfnt.c
-    ${FREETYPE_DIR}/src/pcf/pcf.c
-    ${FREETYPE_DIR}/src/bdf/bdf.c
-    ${FREETYPE_DIR}/src/smooth/smooth.c
-    ${FREETYPE_DIR}/src/raster/raster.c
-    ${FREETYPE_DIR}/src/sdf/sdf.c
-    ${FREETYPE_DIR}/src/svg/svg.c
-    ${FREETYPE_DIR}/src/autofit/autofit.c
-    ${FREETYPE_DIR}/src/psnames/psnames.c
-    ${FREETYPE_DIR}/src/pshinter/pshinter.c
-    ${FREETYPE_DIR}/src/psaux/psaux.c
-    ${FREETYPE_DIR}/src/gzip/ftgzip.c
-    ${FREETYPE_DIR}/src/lzw/ftlzw.c
-)
-add_library(freetype STATIC ${FREETYPE_SOURCES})
-target_include_directories(freetype PUBLIC ${FREETYPE_DIR}/include ${FREETYPE_DIR}/include/freetype ${FREETYPE_DIR}/include/freetype/config)
-target_compile_definitions(freetype PRIVATE FT2_BUILD_LIBRARY=1)
-target_compile_options(freetype PRIVATE -O2 -fPIC -std=gnu11 -Wno-unused-parameter -Wno-unused-function)
-
-# ─────────────── ocrlite (RapidOCR) ───────────────
-add_library(ocrlite STATIC
-    ${OCRLITE_DIR}/src/OcrLite.cpp
-    ${OCRLITE_DIR}/src/OcrLiteImpl.cpp
-    ${OCRLITE_DIR}/src/DbNet.cpp
-    ${OCRLITE_DIR}/src/AngleNet.cpp
-    ${OCRLITE_DIR}/src/CrnnNet.cpp
-    ${OCRLITE_DIR}/src/OcrResultUtils.cpp
-    ${OCRLITE_DIR}/src/OcrUtils.cpp
-    ${OCRLITE_DIR}/src/clipper.cpp
-)
-target_include_directories(ocrlite PUBLIC
-    ${OCRLITE_DIR}/include
-    ${OPENCV_DIR}/include/opencv5
-    ${ONNXRT_DIR}/include
-)
-target_compile_options(ocrlite PRIVATE -O2 -std=c++17 -Wno-unused-parameter -Wno-deprecated-declarations)
-
-# ─────────────── libocr.so（OCR 引擎独立动态库）───────────────
-# 运行时由 libentry.so 内 OcrBridge dlopen，避免 entry 模块加载期
+# ─────────────── libface.so（人脸 AI 独立动态库）───────────────
+# 仅 FaceNet.cpp：SCRFD 检测 + 106 关键点 + 性别年龄 + 几何颜值评分。
+# 运行时由 libentry.so 内 FaceBridge dlopen，避免 entry 模块加载期
 # 依赖 libonnxruntime.so 的重定位问题。
-add_library(ocr SHARED
-    RapidOCR.cpp
-    TableNet.cpp
-    SrNet.cpp
-    ColorizeNet.cpp
+add_library(face SHARED
     FaceNet.cpp
 )
-target_include_directories(ocr PRIVATE
+target_include_directories(face PRIVATE
     ${NATIVERENDER_ROOT_PATH}
-    ${OCRLITE_DIR}/include
     ${OPENCV_DIR}/include/opencv5
     ${ONNXRT_DIR}/include
 )
-target_link_libraries(ocr PRIVATE
-    ocrlite
-    ${OPENCV_DIR}/lib/libopencv_imgcodecs.a
+target_link_libraries(face PRIVATE
     ${OPENCV_DIR}/lib/libopencv_imgproc.a
-    ${OPENCV_DIR}/lib/libopencv_geometry.a
-    ${OPENCV_DIR}/lib/libopencv_flann.a
     ${OPENCV_DIR}/lib/libopencv_core.a
-    ${OPENCV_DIR}/lib/opencv5/3rdparty/liblibjpeg-turbo.a
-    ${OPENCV_DIR}/lib/opencv5/3rdparty/liblibopenjp2.a
-    ${OPENCV_DIR}/lib/opencv5/3rdparty/liblibpng.a
-    ${OPENCV_DIR}/lib/opencv5/3rdparty/liblibtiff.a
-    ${OPENCV_DIR}/lib/opencv5/3rdparty/liblibwebp.a
-    ${OPENCV_DIR}/lib/opencv5/3rdparty/liblibharfbuzz.a
     ${OPENCV_DIR}/lib/opencv5/3rdparty/libtegra_hal.a
     ${OPENCV_DIR}/lib/opencv5/3rdparty/libkleidicv_hal.a
     ${OPENCV_DIR}/lib/opencv5/3rdparty/libkleidicv.a
     ${OPENCV_DIR}/lib/opencv5/3rdparty/libkleidicv_thread.a
     ${NATIVERENDER_ROOT_PATH}/../../../libs/arm64-v8a/libonnxruntime.so
     libhilog_ndk.z.so
-    libz.so
     pthread
 )
-target_compile_options(ocr PRIVATE -O2 -std=c++17)
+target_compile_options(face PRIVATE -O2 -std=c++17)
 
 # ─────────────── 主库 ───────────────
 add_library(entry SHARED
     napi_init.cpp
-    OcrBridge.cpp
+    FaceBridge.cpp
     yuv_pipeline.cpp
     beauty_ops.cpp
 )
 
 target_link_libraries(entry PUBLIC
     yuv
-    freetype
     ${OPENCV_DIR}/lib/libopencv_imgproc.a
     ${OPENCV_DIR}/lib/libopencv_core.a
     ${OPENCV_DIR}/lib/opencv5/3rdparty/libtegra_hal.a
@@ -154,11 +77,8 @@ target_link_libraries(entry PUBLIC
     libhilog_ndk.z.so
     libohimage.so
     libimage_receiver.so
-    libnative_image.so
     libnative_buffer.so
     libnative_window.so
-    librawfile.z.so
-    libz.so
     pthread
 )
 

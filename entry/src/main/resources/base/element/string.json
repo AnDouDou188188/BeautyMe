@@ -1,8 +1,8 @@
 {
   "string": [
-    { "name": "module_desc", "value": "颜值测试机 - AI 颜值评分与美颜" },
-    { "name": "EntryAbility_desc", "value": "颜值测试机" },
-    { "name": "EntryAbility_label", "value": "颜值测试机" },
+    { "name": "module_desc", "value": "颜值评分器 - AI 颜值评分与美颜" },
+    { "name": "EntryAbility_desc", "value": "颜值评分器" },
+    { "name": "EntryAbility_label", "value": "颜值评分器" },
     { "name": "camera_reason", "value": "用于实时取景拍摄画面并进行 AI 颜值检测与美颜" }
   ]
 }

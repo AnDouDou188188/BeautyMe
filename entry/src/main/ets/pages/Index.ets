@@ -396,7 +396,7 @@ struct Index {
     try {
       const opts: image.InitializationOptions = {
         size: { width: w, height: h },
-        pixelFormat: image.PixelMapFormat.RGBA_8888,
+        srcPixelFormat: image.PixelMapFormat.RGBA_8888,
         editable: false
       };
       return image.createPixelMapSync(buf, opts);
@@ -615,17 +615,18 @@ struct Index {
     .justifyContent(FlexAlign.Center)
   }
 
-  // ★ 结果浮层单图列（图片 + 分数标题）
+  // ★ 结果浮层单图列（大图 + 说明 + 分数）
   @Builder
   CompareImage(pm: image.PixelMap, caption: string, scoreText: string) {
-    Column({ space: 8 }) {
+    Column({ space: 6 }) {
       Image(pm)
-        .height('78%')
+        .width('100%')
+        .layoutWeight(1)
         .objectFit(ImageFit.Contain)
-        .borderRadius(12)
+        .borderRadius(16)
       Text(caption)
-        .fontSize(13)
-        .fontColor('rgba(255,255,255,0.7)')
+        .fontSize(12)
+        .fontColor('rgba(255,255,255,0.65)')
       Text(scoreText)
         .fontSize(30)
         .fontWeight(FontWeight.Bold)
@@ -636,61 +637,63 @@ struct Index {
     .justifyContent(FlexAlign.Center)
   }
 
-  // ★ 结果浮层
+  // ★ 结果浮层（照片为中心：大图 + 分数醒目 + 底部操作排）
   @Builder
   ResultOverlay() {
     Column()
       .width('100%')
       .height('100%')
-      .backgroundColor('rgba(0,0,0,0.88)')
+      .backgroundColor('rgba(0,0,0,0.92)')
       .hitTestBehavior(HitTestMode.Block)
 
-    Column({ space: 16 }) {
+    Column() {
       if (this.compareMode) {
         // 满分挑战：前后对比
         Text(this.resultScore.total >= 100 ? '满分达成！' :
           (this.resultScore.total >= 0 ? `已达最高 ${this.resultScore.total} 分` : 'AI 美颜完成'))
-          .fontSize(20)
-          .fontWeight(FontWeight.Bold)
-          .fontColor('#FFFFFF')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('rgba(255,255,255,0.85)')
         if (this.beforePm) {
-          Row({ space: 12 }) {
+          Row({ space: 10 }) {
             this.CompareImage(this.beforePm, '美颜前', this.beforeScore >= 0 ? `${this.beforeScore}` : '-')
-            Divider().vertical(true).height('60%').color('rgba(255,255,255,0.25)')
             this.CompareImage(this.resultPm as image.PixelMap, '美颜后', this.resultScore.total >= 0 ? `${this.resultScore.total}` : '-')
           }
           .width('100%')
-          .height('46%')
+          .layoutWeight(1)
         }
         // 多人入镜：逐脸前后分数对比胶囊
         if (this.facePairs.length > 0) {
-          Column({ space: 6 }) {
+          Row({ space: 6 }) {
             ForEach(this.facePairs, (pair: string, idx: number) => {
               Text(pair)
-                .fontSize(12)
+                .fontSize(11)
                 .fontColor('#FFFFFF')
-                .padding({ left: 14, right: 14, top: 5, bottom: 5 })
+                .padding({ left: 12, right: 12, top: 5, bottom: 5 })
                 .borderRadius(12)
                 .backgroundColor('rgba(255,255,255,0.14)')
             }, (pair: string, idx: number) => `${pair}_${idx}`)
           }
           .width('100%')
+          .justifyContent(FlexAlign.Center)
         }
       } else {
-        // 颜值 / 美颜：单图 + 评分
-        Text(this.mode === 0 ? '颜值评分' : 'AI 美颜完成')
-          .fontSize(20)
-          .fontWeight(FontWeight.Bold)
-          .fontColor('#FFFFFF')
+        // 颜值 / 美颜：大图 + 大分数
+        Text(this.mode === 0 ? '颜值评分结果' : 'AI 美颜完成')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('rgba(255,255,255,0.85)')
         if (this.resultPm) {
           Image(this.resultPm)
-            .height('42%')
+            .width('100%')
+            .layoutWeight(1)
             .objectFit(ImageFit.Contain)
-            .borderRadius(16)
+            .borderRadius(20)
+            .margin({ top: 10 })
         }
-        Row({ space: 10 }) {
+        Row({ space: 12 }) {
           Text(this.resultScore.total >= 0 ? `${this.resultScore.total}` : '-')
-            .fontSize(64)
+            .fontSize(68)
             .fontWeight(FontWeight.Bold)
             .fontColor('#FFD54F')
           Column({ space: 3 }) {
@@ -705,42 +708,45 @@ struct Index {
           }
           .alignItems(HorizontalAlign.Start)
         }
-        .height(80)
+        .height(84)
         .alignItems(VerticalAlign.Center)
-      }
-
-      // 7 分项（满分挑战模式下隐藏，突出前后总分对比）
-      if (!this.compareMode) {
+        .margin({ top: 10 })
         this.CompChips(this.resultScore)
       }
 
-      // 按钮行：保存 / 重拍
-      Row({ space: 16 }) {
+      // 底部操作排：保存 / 重拍
+      Row({ space: 14 }) {
         Text(this.resultSaved ? '已保存' : '保存')
-          .fontSize(16)
+          .fontSize(15)
           .fontWeight(FontWeight.Medium)
           .fontColor('#1A1A1A')
-          .padding({ left: 34, right: 34, top: 10, bottom: 10 })
-          .borderRadius(22)
-          .backgroundColor(this.resultSaved ? 'rgba(255,255,255,0.5)' : '#FFFFFF')
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+          .padding({ top: 12, bottom: 12 })
+          .borderRadius(24)
+          .backgroundColor(this.resultSaved ? 'rgba(255,255,255,0.55)' : '#FFFFFF')
           .onClick(() => { this.saveResult(); })
         Text('重拍')
-          .fontSize(16)
+          .fontSize(15)
           .fontColor('#FFFFFF')
-          .padding({ left: 34, right: 34, top: 10, bottom: 10 })
-          .borderRadius(22)
-          .backgroundColor('rgba(255,255,255,0.16)')
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+          .padding({ top: 11, bottom: 11 })
+          .borderRadius(24)
+          .border({ width: 1, color: 'rgba(255,255,255,0.55)' })
           .onClick(() => { this.closeResult(); })
       }
+      .width('100%')
+      .margin({ top: 14 })
     }
     .width('100%')
     .height('100%')
-    .padding({ top: this.topInset + 20, bottom: this.bottomInset + 20, left: 20, right: 20 })
+    .padding({ top: this.topInset + 16, bottom: this.bottomInset + 16, left: 18, right: 18 })
     .justifyContent(FlexAlign.Center)
-    .hitTestBehavior(HitTestMode.Block)
+    .hitTestBehavior(HitTestMode.Default)
   }
 
-  // ★ 处理中浮层
+  // ★ 处理中浮层（毛玻璃卡片）
   @Builder
   ProcessingOverlay() {
     Column()
@@ -748,24 +754,24 @@ struct Index {
       .height('100%')
       .backgroundColor('rgba(0,0,0,0.6)')
       .hitTestBehavior(HitTestMode.Block)
-    Column({ space: 16 }) {
+    Column({ space: 14 }) {
       LoadingProgress()
-        .width(48)
-        .height(48)
+        .width(44)
+        .height(44)
         .color('#FFFFFF')
       Text(this.processText)
         .fontSize(15)
         .fontColor('#FFFFFF')
       if (this.processDetail !== '') {
         Text(this.processDetail)
-          .fontSize(13)
-          .fontColor('rgba(255,255,255,0.78)')
+          .fontSize(12)
+          .fontColor('rgba(255,255,255,0.75)')
       }
     }
-    .width('100%')
-    .height('100%')
-    .justifyContent(FlexAlign.Center)
-    .hitTestBehavior(HitTestMode.Block)
+    .padding({ left: 36, right: 36, top: 30, bottom: 30 })
+    .borderRadius(26)
+    .backgroundColor('rgba(25,25,25,0.45)')
+    .backdropBlur(20)
   }
 
   // ═══════════════ build()：全屏 Stack 层级结构 ═══════════════
@@ -838,80 +844,92 @@ struct Index {
               .fontColor('rgba(255,255,255,0.65)')
           }
         }
-        .padding({ left: 18, right: 18, top: 8, bottom: 8 })
-        .borderRadius(20)
-        .backgroundColor('rgba(0,0,0,0.35)')
-        .position({ x: '50%', y: this.topInset + 12 })
+        .padding({ left: 20, right: 20, top: 10, bottom: 10 })
+        .borderRadius(24)
+        .backgroundColor('rgba(15,15,15,0.30)')
+        .backdropBlur(16)
+        .position({ x: '50%', y: this.topInset + 14 })
         .translate({ x: '-50%' })
         .hitTestBehavior(HitTestMode.None)
       }
 
       // ④ 底部控制区（透传触摸到预览层，控件自身可点）
-      Column({ space: 14 }) {
-        // 美颜模式：四项滑条面板（onChange 即改即推，实时美颜每帧生效）
+      Column({ space: 16 }) {
+        // 美颜模式：四项滑条毛玻璃面板（onChange 即改即推，实时美颜每帧生效）
         if (this.mode === 1 && !this.resultVisible && !this.processing) {
-          Column({ space: 10 }) {
+          Column({ space: 12 }) {
             this.SliderRow({ label: '美肤', val: this.skinSld, onchg: (v: number): void => { this.skinSld = v; this.pushLiveBeauty(); } })
             this.SliderRow({ label: '大眼', val: this.eyeSld, onchg: (v: number): void => { this.eyeSld = v; this.pushLiveBeauty(); } })
             this.SliderRow({ label: '瘦脸', val: this.slimSld, onchg: (v: number): void => { this.slimSld = v; this.pushLiveBeauty(); } })
             this.SliderRow({ label: '美白', val: this.whiteSld, onchg: (v: number): void => { this.whiteSld = v; this.pushLiveBeauty(); } })
           }
-          .width('82%')
-          .padding({ left: 18, right: 18, top: 14, bottom: 14 })
-          .borderRadius(18)
-          .backgroundColor('rgba(0,0,0,0.35)')
+          .width('84%')
+          .padding({ left: 22, right: 22, top: 16, bottom: 16 })
+          .borderRadius(24)
+          .backgroundColor('rgba(20,20,20,0.30)')
+          .backdropBlur(24)
+        }
+
+        // 变焦胶囊排：− 当前倍率 +（捏合/按钮均走系统硬变焦，能力范围内全量支持）
+        if (this.started && !this.processing && !this.resultVisible) {
+          Row({ space: 12 }) {
+            Text('−')
+              .fontSize(19)
+              .fontColor('#FFFFFF')
+              .width(34).height(34)
+              .textAlign(TextAlign.Center)
+              .borderRadius(17)
+              .backgroundColor('rgba(255,255,255,0.16)')
+              .onClick(() => { this.stepZoom(-0.5); })
+            Text(`${this.zoomRatio.toFixed(1)}×`)
+              .fontSize(13)
+              .fontWeight(FontWeight.Medium)
+              .fontColor('#FFFFFF')
+              .constraintSize({ minWidth: 64 })
+              .textAlign(TextAlign.Center)
+              .padding({ top: 8, bottom: 8 })
+              .borderRadius(18)
+              .backgroundColor('rgba(15,15,15,0.35)')
+              .backdropBlur(10)
+            Text('+')
+              .fontSize(17)
+              .fontColor('#FFFFFF')
+              .width(34).height(34)
+              .textAlign(TextAlign.Center)
+              .borderRadius(17)
+              .backgroundColor('rgba(255,255,255,0.16)')
+              .onClick(() => { this.stepZoom(0.5); })
+          }
+          .alignItems(VerticalAlign.Center)
         }
 
         // 模式条（颜值 / 美颜 / 满分挑战）——统一走 switchMode：
         //   进出美颜模式同步开启/关闭实时美颜
-        Row({ space: 26 }) {
+        Row({ space: 8 }) {
           Text('颜值')
-            .fontSize(15)
+            .fontSize(14)
             .fontWeight(this.mode === 0 ? FontWeight.Bold : FontWeight.Normal)
-            .fontColor(this.mode === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.55)')
+            .fontColor(this.mode === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.60)')
+            .padding({ left: 18, right: 18, top: 7, bottom: 7 })
+            .borderRadius(18)
+            .backgroundColor(this.mode === 0 ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0)')
             .onClick(() => { this.switchMode(0); })
           Text('美颜')
-            .fontSize(15)
+            .fontSize(14)
             .fontWeight(this.mode === 1 ? FontWeight.Bold : FontWeight.Normal)
-            .fontColor(this.mode === 1 ? '#FFFFFF' : 'rgba(255,255,255,0.55)')
+            .fontColor(this.mode === 1 ? '#FFFFFF' : 'rgba(255,255,255,0.60)')
+            .padding({ left: 18, right: 18, top: 7, bottom: 7 })
+            .borderRadius(18)
+            .backgroundColor(this.mode === 1 ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0)')
             .onClick(() => { this.switchMode(1); })
           Text('满分挑战')
-            .fontSize(15)
+            .fontSize(14)
             .fontWeight(this.mode === 2 ? FontWeight.Bold : FontWeight.Normal)
-            .fontColor(this.mode === 2 ? '#FFFFFF' : 'rgba(255,255,255,0.55)')
+            .fontColor(this.mode === 2 ? '#FFFFFF' : 'rgba(255,255,255,0.60)')
+            .padding({ left: 18, right: 18, top: 7, bottom: 7 })
+            .borderRadius(18)
+            .backgroundColor(this.mode === 2 ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0)')
             .onClick(() => { this.switchMode(2); })
-        }
-
-        // 变焦排：− 当前倍率 +（捏合/按钮均走系统硬变焦，能力范围内全量支持）
-        if (this.started && !this.processing && !this.resultVisible) {
-          Row({ space: 16 }) {
-            Text('−')
-              .fontSize(22)
-              .fontColor('#FFFFFF')
-              .width(36).height(36)
-              .textAlign(TextAlign.Center)
-              .borderRadius(18)
-              .backgroundColor('rgba(255,255,255,0.18)')
-              .onClick(() => { this.stepZoom(-0.5); })
-            Text(`${this.zoomRatio.toFixed(1)}×`)
-              .fontSize(14)
-              .fontWeight(FontWeight.Medium)
-              .fontColor('#FFFFFF')
-              .width(72)
-              .textAlign(TextAlign.Center)
-              .padding({ top: 7, bottom: 7 })
-              .borderRadius(14)
-              .backgroundColor('rgba(0,0,0,0.35)')
-            Text('+')
-              .fontSize(20)
-              .fontColor('#FFFFFF')
-              .width(36).height(36)
-              .textAlign(TextAlign.Center)
-              .borderRadius(18)
-              .backgroundColor('rgba(255,255,255,0.18)')
-              .onClick(() => { this.stepZoom(0.5); })
-          }
-          .alignItems(VerticalAlign.Center)
         }
 
         // 快门排：图库缩略 | 大快门 | 翻转摄像头
@@ -922,49 +940,49 @@ struct Index {
               Image(this.thumbPm)
                 .width('100%').height('100%')
                 .objectFit(ImageFit.Cover)
-                .borderRadius(6)
+                .borderRadius(12)
             } else {
               Text('图库')
                 .fontSize(10)
-                .fontColor('rgba(255,255,255,0.7)')
+                .fontColor('rgba(255,255,255,0.75)')
             }
           }
-          .width(46).height(46)
-          .borderRadius(6)
-          .backgroundColor('rgba(255,255,255,0.18)')
+          .width(50).height(50)
+          .borderRadius(12)
+          .backgroundColor('rgba(255,255,255,0.16)')
           .onClick(() => { this.showToast('请在图库查看 Beauty_ 开头的照片'); })
 
           // 大快门（外环 + 内芯；Column+borderRadius 实现，兼容低版本 SDK）
           Stack() {
             Column()
-              .width(72).height(72)
-              .borderRadius(36)
+              .width(78).height(78)
+              .borderRadius(39)
               .border({ width: 4, color: '#FFFFFF' })
             Column()
-              .width(56).height(56)
-              .borderRadius(28)
-              .backgroundColor(this.processing || this.resultVisible ? 'rgba(255,255,255,0.5)' : '#FFFFFF')
+              .width(60).height(60)
+              .borderRadius(30)
+              .backgroundColor(this.processing || this.resultVisible ? 'rgba(255,255,255,0.55)' : '#FFFFFF')
           }
           .onClick(() => { this.onShutter(); })
 
           // 翻转摄像头
           Text('翻转')
-            .fontSize(12)
+            .fontSize(11)
             .fontColor('#FFFFFF')
-            .width(46).height(46)
+            .width(50).height(50)
             .textAlign(TextAlign.Center)
-            .borderRadius(23)
-            .backgroundColor('rgba(255,255,255,0.18)')
+            .borderRadius(25)
+            .backgroundColor('rgba(255,255,255,0.16)')
             .onClick(() => {
               this.selectCamera(this.cameraPosition === 0 ? 1 : 0);
             })
         }
-        .width('76%')
+        .width('80%')
         .alignItems(VerticalAlign.Center)
         .justifyContent(FlexAlign.SpaceBetween)
       }
       .width('100%')
-      .padding({ bottom: this.bottomInset + 18 })
+      .padding({ bottom: this.bottomInset + 20 })
       .justifyContent(FlexAlign.End)
       .hitTestBehavior(HitTestMode.Transparent)
 

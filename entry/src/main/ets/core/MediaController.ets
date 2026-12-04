@@ -36,7 +36,7 @@ export class MediaController {
     try {
       const opts: image.InitializationOptions = {
         size: { width: w, height: h },
-        pixelFormat: image.PixelMapFormat.RGBA_8888,
+        srcPixelFormat: image.PixelMapFormat.RGBA_8888,
         editable: false
       };
       pixelMap = image.createPixelMapSync(buf, opts);

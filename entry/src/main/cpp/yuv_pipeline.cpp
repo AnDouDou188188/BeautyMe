@@ -85,6 +85,9 @@ static std::atomic<int>  g_ai_clarity(50);
 static std::atomic<int>  g_ai_color(60);
 // ★ 人脸识别画面总开关（SCRFD 检测 + 106 点连线框 + 性别年龄颜值标注 + HUD）
 static std::atomic<bool> g_face_enabled(false);
+// ★ BeautyMe：人脸检测结果画面绘制开关（检测/评分照常，仅不往画面上画连线框——
+//   颜值测试机需要干净的全屏取景，评分信息由 ArkTS 侧玻璃卡片展示）
+static std::atomic<bool> g_face_draw_enabled(false);
 // ★ AI v2：SR 网格 = 显示尺寸/factor（2/4/8 三档，倍增梯子）。
 //   f=2 质量最高（SR 看到真实半分辨率细节）；f=4 与 SR 倍率(4) 对齐时
 //   SR 输出与显示 1:1 像素对齐零重采样；f=8 兜底最快。
@@ -398,6 +401,13 @@ extern "C" {
     void SetFaceEnabled(bool enabled) {
         g_face_enabled.store(enabled);
         OH_LOG_INFO(LOG_APP, "[face] enabled=%{public}d", (int)enabled);
+    }
+
+    // ★ BeautyMe：人脸框/标注画面绘制独立开关（检测与评分不受影响，
+    //   颜值测试机默认关闭保持全屏取景干净）
+    void SetFaceDrawEnabled(bool enabled) {
+        g_face_draw_enabled.store(enabled);
+        OH_LOG_INFO(LOG_APP, "[face] draw=%{public}d", (int)enabled);
     }
 
     void SetMotionEnabled(bool enabled) {
@@ -2541,7 +2551,7 @@ void YuvPipeline::FaceWorkerLoop() {
 // ★ 人脸连线框绘制（DrawOcrOverlay 之后调用，画在已增强的最终画面上）：
 //   轮廓/眉/鼻梁绿、眼/鼻环/嘴青、瞳孔红十字、框上方"性别 年龄 颜值"标注
 void YuvPipeline::DrawFaceOverlay() {
-    if (!g_face_enabled.load()) return;
+    if (!g_face_enabled.load() || !g_face_draw_enabled.load()) return;
     if (displayWidth_ <= 0 || displayHeight_ <= 0 || rgbaBuf_.empty()) return;
 
     std::vector<FaceDrawInfo> snap;

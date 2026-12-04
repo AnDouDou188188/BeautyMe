@@ -1,0 +1,122 @@
+// ★ BeautyEngine：人脸 AI / AI 美颜 native 能力的 ArkTS 封装。
+//   职责：
+//   1) 人脸三模型（SCRFD det_500m + 106 关键点 + 性别年龄）rawfile 提取到沙箱
+//      + initFace 异步加载（进程内一次，之后 getFaceInfo/analyzeFaces/applyBeauty 共用）
+//   2) analyzeFaces：静图人脸识别 + 颜值打分（拍照结果评分、满分挑战迭代）
+//   3) applyBeauty：自研 AI 美颜（美肤/大眼/瘦脸/美白，端侧本地）
+//   4) parseScore：native JSON → BeautyScore 归一化（ArkTS 严格类型安全）
+import { common } from '@kit.AbilityKit';
+import { fileIo as fs } from '@kit.CoreFileKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import entry from 'libentry.so';
+import { FaceAnalyzeRaw, FaceRaw, BeautyScore, emptyBeautyScore } from '../common/Types';
+
+export class BeautyEngine {
+  // 人脸模型加载成功标志（initFace 幂等保护：失败可重试）
+  private faceReady: boolean = false;
+
+  isReady(): boolean {
+    return this.faceReady;
+  }
+
+  // ★ init：rawfile 三模型提取到沙箱 + native initFace + 打开实时检测/关闭连线框绘制
+  async init(ctx: common.UIAbilityContext): Promise<boolean> {
+    try {
+      const detPath = await BeautyEngine.extractRawfile(ctx, 'models/det_500m.onnx');
+      const lmPath = await BeautyEngine.extractRawfile(ctx, 'models/2d106det.onnx');
+      const gaPath = await BeautyEngine.extractRawfile(ctx, 'models/genderage.onnx');
+      const ok = await entry.initFace(detPath, lmPath, gaPath, 3);
+      this.faceReady = ok;
+      if (ok) {
+        try { entry.setFaceEnabled(true); } catch (_) {}
+        try { entry.setFaceDrawEnabled(false); } catch (_) {}
+      }
+      return ok;
+    } catch (e) {
+      const err = e as BusinessError;
+      console.error(`[BeautyEngine] init failed: ${err.message}`);
+      return false;
+    }
+  }
+
+  // ★ extractRawfile：rawfile 资源解包到沙箱（已存在直接复用），返回沙箱绝对路径。
+  //   models/ 子目录拼进文件名（models_det_500m.onnx），全部平铺在 filesDir 下
+  private static async extractRawfile(ctx: common.UIAbilityContext, name: string): Promise<string> {
+    const dest = `${ctx.filesDir}/${name.replace('/', '_')}`;
+    let exist = false;
+    try { exist = fs.accessSync(dest); } catch (_) { exist = false; }
+    if (!exist) {
+      const data = await ctx.resourceManager.getRawFileContent(name);
+      const file = fs.openSync(dest, fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC);
+      fs.writeSync(file.fd, data.buffer);
+      fs.closeSync(file);
+    }
+    return dest;
+  }
+
+  // ★ analyze：静图颜值分析。buf 为内存序 RGBA 像素（本应用管线产物恒非 BGRA）。
+  //   未检出人脸返回 null（调用方提示"未检测到人脸"）
+  async analyze(buf: ArrayBuffer, w: number, h: number): Promise<BeautyScore | null> {
+    try {
+      const json = await entry.analyzeFaces(buf, w, h, false);
+      return BeautyEngine.parseScore(json);
+    } catch (e) {
+      const err = e as BusinessError;
+      console.error(`[BeautyEngine] analyze failed: ${err.message}`);
+      return null;
+    }
+  }
+
+  // ★ apply：AI 美颜。skin/eye/slim/white 各 0~100；失败返回 null
+  async apply(buf: ArrayBuffer, w: number, h: number,
+    skin: number, eye: number, slim: number, white: number): Promise<entry.BeautyApplyResult | null> {
+    try {
+      return await entry.applyBeauty(buf, w, h, false, skin, eye, slim, white);
+    } catch (e) {
+      const err = e as BusinessError;
+      console.error(`[BeautyEngine] apply failed: ${err.message}`);
+      return null;
+    }
+  }
+
+  // ★ parseScore：native JSON → BeautyScore。JSON.parse 结果先按原始接口收窄，
+  //   字段逐一经类型/空值校验后拷入严格模型；结构非法/无人脸返回 null
+  static parseScore(json: string): BeautyScore | null {
+    try {
+      const raw = JSON.parse(json) as FaceAnalyzeRaw;
+      if (!raw || !raw.ready || raw.count <= 0 || !raw.faces || raw.faces.length === 0) {
+        return null;
+      }
+      // 取画面中面积最大的人脸（多人入镜时主体优先）
+      let main: FaceRaw | null = null;
+      let maxArea = -1;
+      for (let i = 0; i < raw.faces.length; i++) {
+        const f = raw.faces[i];
+        const area = (f && f.w > 0 && f.h > 0) ? f.w * f.h : -1;
+        if (area > maxArea) {
+          maxArea = area;
+          main = f;
+        }
+      }
+      if (!main) return null;
+      const score: BeautyScore = emptyBeautyScore();
+      score.total = typeof main.beauty === 'number' ? main.beauty : -1;
+      score.gender = typeof main.gender === 'number' ? main.gender : -1;
+      score.age = typeof main.age === 'number' ? main.age : -1;
+      if (main.comps && main.comps.length >= 7) {
+        for (let i = 0; i < 7; i++) {
+          score.comps[i] = typeof main.comps[i] === 'number' ? main.comps[i] : -1;
+        }
+      }
+      return score;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ★ parseLive：getFaceInfo 实时 JSON → BeautyScore（轮询路径，
+  //   无人脸/结构非法返回 null，调用方隐藏评分卡片）
+  static parseLive(json: string): BeautyScore | null {
+    return BeautyEngine.parseScore(json);
+  }
+}

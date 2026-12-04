@@ -4,7 +4,6 @@ project(yoloentry)
 set(NATIVERENDER_ROOT_PATH ${CMAKE_CURRENT_SOURCE_DIR})
 set(LIBYUV_DIR ${NATIVERENDER_ROOT_PATH}/third_party/libyuv)
 set(FREETYPE_DIR ${NATIVERENDER_ROOT_PATH}/freetype)
-set(NCNN_DIR ${NATIVERENDER_ROOT_PATH}/third_party/ncnn)
 set(OPENCV_DIR ${NATIVERENDER_ROOT_PATH}/third_party/opencv)
 set(ONNXRT_DIR ${NATIVERENDER_ROOT_PATH}/third_party/onnxruntime)
 set(OCRLITE_DIR ${NATIVERENDER_ROOT_PATH}/ocrlite)
@@ -16,8 +15,6 @@ include_directories(
     ${LIBYUV_DIR}
     ${FREETYPE_DIR}/include
     ${FREETYPE_DIR}/include/freetype
-    ${NCNN_DIR}/include
-    ${NCNN_DIR}/include/ncnn
     ${OCRLITE_DIR}/include
     ${OPENCV_DIR}/include/opencv5
     ${ONNXRT_DIR}/include
@@ -77,52 +74,6 @@ add_library(freetype STATIC ${FREETYPE_SOURCES})
 target_include_directories(freetype PUBLIC ${FREETYPE_DIR}/include ${FREETYPE_DIR}/include/freetype ${FREETYPE_DIR}/include/freetype/config)
 target_compile_definitions(freetype PRIVATE FT2_BUILD_LIBRARY=1)
 target_compile_options(freetype PRIVATE -O2 -fPIC -std=gnu11 -Wno-unused-parameter -Wno-unused-function)
-
-# ─────────────── libusb (saki fork → OHOS fd 注入移植) ───────────────
-# -D__ANDROID__ 让全部 fd 注入分支与 Android 行为一致：
-# _get_usbfs_fd 直返 dpriv->fd、op_close 不关 fd、scan/monitor no-op。
-set(LIBUSB_DIR ${NATIVERENDER_ROOT_PATH}/third_party/libusb)
-set(PORT_DIR ${NATIVERENDER_ROOT_PATH}/third_party/port)
-add_library(usb100 STATIC
-    ${LIBUSB_DIR}/core.c
-    ${LIBUSB_DIR}/descriptor.c
-    ${LIBUSB_DIR}/hotplug.c
-    ${LIBUSB_DIR}/io.c
-    ${LIBUSB_DIR}/sync.c
-    ${LIBUSB_DIR}/strerror.c
-    ${LIBUSB_DIR}/os/android_usbfs.c
-    ${LIBUSB_DIR}/os/android_netlink.c
-    ${LIBUSB_DIR}/os/poll_posix.c
-    ${LIBUSB_DIR}/os/threads_posix.c
-)
-target_include_directories(usb100 PUBLIC ${LIBUSB_DIR} ${LIBUSB_DIR}/os ${PORT_DIR})
-target_compile_options(usb100 PRIVATE -O2 -fPIC -D__ANDROID__ -DACCESS_RAW_DESCRIPTORS -Wno-unused-parameter -Wno-unused-function -Wno-sign-compare -Wno-format)
-target_link_libraries(usb100 PUBLIC libhilog_ndk.z.so)
-
-# ─────────────── libuvc (saki fork → OHOS) ───────────────
-set(LIBUVC_DIR ${NATIVERENDER_ROOT_PATH}/third_party/libuvc)
-set(LIBJPEG_DIR ${NATIVERENDER_ROOT_PATH}/third_party/libjpeg)
-add_library(uvc STATIC
-    ${LIBUVC_DIR}/src/ctrl.c
-    ${LIBUVC_DIR}/src/device.c
-    ${LIBUVC_DIR}/src/diag.c
-    ${LIBUVC_DIR}/src/frame.c
-    ${LIBUVC_DIR}/src/frame-mjpeg.c
-    ${LIBUVC_DIR}/src/init.c
-    ${LIBUVC_DIR}/src/stream.c
-)
-target_include_directories(uvc PUBLIC
-    ${LIBUVC_DIR}/include
-    ${LIBUSB_DIR}
-    ${NATIVERENDER_ROOT_PATH}/third_party
-    ${PORT_DIR}
-    ${LIBJPEG_DIR}/include
-)
-target_compile_options(uvc PRIVATE -O2 -fPIC -D__ANDROID__ -Wno-unused-parameter -Wno-unused-function -Wno-sign-compare -Wno-format)
-target_link_libraries(uvc PUBLIC
-    usb100
-    ${OPENCV_DIR}/lib/opencv5/3rdparty/liblibjpeg-turbo.a
-)
 
 # ─────────────── ocrlite (RapidOCR) ───────────────
 add_library(ocrlite STATIC
@@ -186,18 +137,12 @@ target_compile_options(ocr PRIVATE -O2 -std=c++17)
 add_library(entry SHARED
     napi_init.cpp
     OcrBridge.cpp
-    yolo_detector.cpp
-    nms.cpp
     yuv_pipeline.cpp
-    uvc_camera.cpp
 )
 
 target_link_libraries(entry PUBLIC
     yuv
     freetype
-    uvc
-    usb100
-    ${NCNN_DIR}/lib/libncnn.a
     ${OPENCV_DIR}/lib/libopencv_imgproc.a
     ${OPENCV_DIR}/lib/libopencv_core.a
     ${OPENCV_DIR}/lib/opencv5/3rdparty/libtegra_hal.a

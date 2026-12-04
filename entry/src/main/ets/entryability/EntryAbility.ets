@@ -1,11 +1,11 @@
-// ★ 应用入口 Ability：启动即申请相机/麦克风权限（探鱼相机两者缺一不可），
+// ★ 应用入口 Ability：启动即申请相机权限（颜值测试机仅相机），
 //   创建窗口加载 pages/Index，并设置全屏沉浸布局。
 //   权限在 loadContent 之前串行申请：首页一进来即可直接开相机，
 //   避免 Index 初始化中途再弹权限框打断流程
 import { AbilityConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
-import { abilityAccessCtrl, common, Permissions } from '@kit.AbilityKit';
+import { abilityAccessCtrl, Permissions } from '@kit.AbilityKit';
 
 // ★ hilog 日志域与标签（hdc 过滤本应用日志用）
 const DOMAIN = 0x0000;
@@ -26,8 +26,7 @@ export default class EntryAbility extends UIAbility {
     hilog.info(DOMAIN, TAG, 'onWindowStageCreate');
 
     const perms: Permissions[] = [
-      'ohos.permission.CAMERA',
-      'ohos.permission.MICROPHONE'
+      'ohos.permission.CAMERA'
     ];
     try {
       const atManager = abilityAccessCtrl.createAtManager();
@@ -43,14 +42,11 @@ export default class EntryAbility extends UIAbility {
         return;
       }
       hilog.info(DOMAIN, TAG, 'loadContent succeeded');
-      // ★ 折叠屏展开/旋转后 app 整体全屏：内容铺满整个窗口（含系统栏区域），
-      //   否则展开态窗口按安全区缩排，app 看起来不是全屏
+      // ★ 全屏沉浸布局：内容铺满整个窗口（含系统栏区域），对齐系统相机观感
       try {
         const win = windowStage.getMainWindowSync();
         win.setWindowLayoutFullScreen(true);
-        // ★ 状态栏适配（AGC 规范）：沉浸布局下显式指定状态栏内容为白色——
-        //   应用整体深色调 + 页面顶部黑色渐隐蒙层（见 Index），任何画面下
-        //   （含水面反光/亮天空）状态栏时间/信号/电量均清晰可读
+        // ★ 状态栏内容白色：应用整体深色调，任何画面下状态栏时间/信号/电量清晰可读
         win.setWindowSystemBarProperties({ statusBarContentColor: '#FFFFFF' })
           .catch((): void => {});
       } catch (e) {

@@ -1,32 +1,47 @@
-// ★ 公共类型定义：ArkTS 层与 native（libentry.so）之间的"检测结果"数据契约。
-//   数据流向：native YOLO 输出裸数组 → VisionController 组装成 Det/Merged
-//   → Index.ets/HUD 消费（画框、计数、语音播报、自动录像触发）
-// ★ 单个检测框：坐标为 0~1 归一化值（渲染时乘预览尺寸换算成像素）
-//   name=中文类名（语音播报契约，始终中文）；dname=界面语言显示名（中/英）
-export interface Det {
-  label: number;
-  name: string;
-  dname: string;
-  score: number;
+// ★ 公共类型定义：BeautyMe ArkTS 层与 native（libentry.so）之间的数据契约。
+//   数据流向：native analyzeFaces/getFaceInfo 输出 JSON → BeautyEngine 解析
+//   → Index.ets 消费（实时评分卡片 / 拍照结果卡 / 满分挑战对比）
+
+// ★ analyzeFaces/getFaceInfo JSON 中单张脸的原始结构（解析中转，禁止直接使用）
+export interface FaceRaw {
+  i: number;
+  tid: number;
+  gender: number;   // 0=女 1=男 -1=未知
+  age: number;      // -1=未知
+  beauty: number;   // 0~100，-1=未知
+  comps: number[];  // 7 分项（各 0~100，-1=未知）：对称/眼形/眉形/鼻形/嘴形/三庭/眼型
   x: number;
   y: number;
   w: number;
   h: number;
 }
 
-// ★ Merged：按类别聚合后的统计行（HUD"鱼群统计"列表一行一个类别）
-export interface Merged {
-  label: number;
-  name: string;
-  dname: string;
+// ★ analyzeFaces 返回 JSON 的原始结构（解析中转）
+export interface FaceAnalyzeRaw {
   count: number;
-  avgScore: number;
+  ready: boolean;
+  dw: number;
+  dh: number;
+  faces: FaceRaw[];
 }
 
-// ★ CountInfo：聚合过程的中间计数结构（count/total 分开存，便于算平均分）
-export interface CountInfo {
-  count: number;
-  total: number;
-  name: string;
-  dname: string;
+// ★ BeautyScore：归一化后的颜值评分（BeautyEngine 解析产物，UI 直接消费）
+export interface BeautyScore {
+  total: number;      // 总分 0~100，-1=未知
+  comps: number[];    // 7 分项（各 0~100，-1=未知）
+  gender: number;     // 0=女 1=男 -1=未知
+  age: number;        // -1=未知
 }
+
+// ★ 空评分（未检出人脸/未就绪时的兜底显示）
+export function emptyBeautyScore(): BeautyScore {
+  return {
+    total: -1,
+    comps: [-1, -1, -1, -1, -1, -1, -1],
+    gender: -1,
+    age: -1
+  };
+}
+
+// ★ 7 分项中文标签（与 FaceNet.cpp comp[0..6] 一一对应）
+export const COMP_LABELS: string[] = ['对称', '眼形', '眉形', '鼻形', '嘴形', '三庭', '眼型'];

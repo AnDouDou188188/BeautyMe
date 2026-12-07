@@ -144,11 +144,27 @@ static void SkinSmoothWhitenOneFace(cv::Mat &rgba, const float *pts,
     cv::GaussianBlur(mask, mask, cv::Size(0, 0), rw / 18.0);
 
     // ROI 双边滤波（美肤：边缘保持去噪）
+    // ★ bilateralFilter 仅支持 CV_8UC1/CV_8UC3（传 CV_8UC4 会 CV_Assert 失败抛
+    //   cv::Exception，相机回调线程上未捕获直接 SIGABRT）——先去 A 通道滤波，
+    //   结果按强度混回，原 A 通道保留
     cv::Mat roi = rgba(cv::Rect(rx0, ry0, rw, rh)).clone();
     if (skinK > 0.0f) {
+        cv::Mat rgb;
+        cv::cvtColor(roi, rgb, cv::COLOR_BGRA2BGR);
         cv::Mat smooth;
-        cv::bilateralFilter(roi, smooth, 9, 60.0, 60.0);
-        cv::addWeighted(roi, 1.0f - skinK, smooth, skinK, 0.0, roi);
+        cv::bilateralFilter(rgb, smooth, 9, 60.0, 60.0);
+        const float keep = 1.0f - skinK;
+        for (int y = 0; y < rh; ++y) {
+            const uint8_t *srow = smooth.ptr<uint8_t>(y);
+            uint8_t *prow = roi.ptr<uint8_t>(y);
+            for (int x = 0; x < rw; ++x) {
+                uint8_t *px = prow + x * 4;
+                const uint8_t *sx = srow + x * 3;
+                for (int c = 0; c < 3; ++c) {
+                    px[c] = (uint8_t) (px[c] * keep + sx[c] * skinK + 0.5f);
+                }
+            }
+        }
     }
     // 美白：亮度向 255 收敛（蒙版内、保 A 通道）
     if (whiteK > 0.0f) {
@@ -186,6 +202,20 @@ static void SkinSmoothWhitenOneFace(cv::Mat &rgba, const float *pts,
     }
 }
 
+// ★ BeautyPtsValid：美颜所需关键点（下颌 0~32 + 左右眼环）全部有限才可用。
+//   runLandmarks 对越界/失效点以 NaN 标记，NaN 参与 int 转换是未定义行为，
+//   必须整脸跳过（连线框绘制只跳段，美颜是区域算子，整体跳过更安全）
+static bool BeautyPtsValid(const float *pts) {
+    for (int i = 0; i < kJawCount; ++i) {
+        if (!std::isfinite(pts[i * 2]) || !std::isfinite(pts[i * 2 + 1])) return false;
+    }
+    for (int i = 0; i < 8; ++i) {
+        if (!std::isfinite(pts[kEyeRingR[i] * 2]) || !std::isfinite(pts[kEyeRingR[i] * 2 + 1])) return false;
+        if (!std::isfinite(pts[kEyeRingL[i] * 2]) || !std::isfinite(pts[kEyeRingL[i] * 2 + 1])) return false;
+    }
+    return true;
+}
+
 // ★ ApplyFaceRgba：单脸全套美颜（美肤→美白→大眼+瘦脸 ROI remap）。
 //   变形映射限定在脸部包围盒 ROI（含余量），映射值用绝对源坐标，
 //   remap 结果拷回原图——避免全帧 float 映射（1080p 约 20MB/帧），
@@ -198,6 +228,7 @@ void ApplyFaceRgba(uint8_t *rgba, int w, int h, const float *pts,
     const float slimK = slim * 0.01f;
     const float whiteK = white * 0.01f * 0.35f;
     if (skinK <= 0.0f && eyeK <= 0.0f && slimK <= 0.0f && whiteK <= 0.0f) return;
+    if (!BeautyPtsValid(pts)) return;
 
     cv::Mat img(h, w, CV_8UC4, rgba);
 

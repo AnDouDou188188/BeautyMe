@@ -25,6 +25,38 @@ export interface FaceAnalyzeRaw {
   faces: FaceRaw[];
 }
 
+// ★ getFaceInfo 实时 HUD JSON 的原始结构（解析中转；无 ready 字段，
+//   与 analyzeFaces 的返回结构区分，勿混用）
+export interface FaceHudRaw {
+  count: number;
+  dw: number;
+  dh: number;
+  faces: FaceRaw[];
+}
+
+// ★ LiveFace：单张人脸的屏幕空间信息（getFaceInfo 轮询解析产物，
+//   坐标已从 display 像素映射到屏幕 vp 并做好边界钳制，UI 直接消费）
+export interface LiveFace {
+  tid: number;       // 跨帧跟踪 id（同脸不变）
+  gender: number;    // 0=女 1=男 -1=未知
+  age: number;       // -1=未知
+  beauty: number;    // 0~100，-1=未知
+  comps: number[];   // 7 分项（各 0~100，-1=未知）
+  boxX: number;      // 人脸框（屏幕 vp）
+  boxY: number;
+  boxW: number;
+  boxH: number;
+  labelX: number;    // 信息标签锚点（屏幕 vp，已钳制）
+  labelY: number;
+  colorIdx: number;  // 配色下标（FACE_PALETTE，按 trackId 取色与 native 连线框同色）
+}
+
+// ★ 人脸配色（6 色循环，与 native kFacePalette 完全一致：
+//   连线框/外框同色，多脸一眼区分）
+export const FACE_PALETTE: string[] = [
+  '#00EBB2', '#FF9F40', '#50AAFF', '#FF64AA', '#BC8CFF', '#FFD750'
+];
+
 // ★ BeautyScore：归一化后的颜值评分（BeautyEngine 解析产物，UI 直接消费）
 export interface BeautyScore {
   total: number;      // 总分 0~100，-1=未知

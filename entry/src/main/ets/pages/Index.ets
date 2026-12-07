@@ -18,7 +18,7 @@ import { CameraService } from '../camera/CameraService';
 import { BeautyEngine } from '../beauty/BeautyEngine';
 import { MediaController } from '../core/MediaController';
 import { LoadingOverlay } from '../components/LoadingOverlay';
-import { BeautyScore, COMP_LABELS, emptyBeautyScore } from '../common/Types';
+import { BeautyScore, COMP_LABELS, FACE_PALETTE, FaceHudRaw, LiveFace, emptyBeautyScore } from '../common/Types';
 
 // ★ 相机传感器默认旋转角（相机档位 init 后按 CameraDevice.cameraOrientation 校正）
 const SENSOR_ROTATION = 90;
@@ -69,10 +69,13 @@ struct Index {
   private zoomMin: number = 1.0;   // 硬变焦下限（按会话能力刷新）
   private zoomMax: number = 1.0;   // 硬变焦上限（按会话能力刷新，不做人为裁剪）
 
-  // ───────── 模式与实时评分 ─────────
+  // ───────── 模式与实时人脸 ─────────
   @State mode: number = 0;             // 0=颜值 1=美颜 2=满分挑战
-  @State liveScore: BeautyScore = emptyBeautyScore();
+  @State liveFaces: LiveFace[] = [];   // 实时人脸（屏幕空间，含年龄/颜值/分项）
+  @State selectedTid: number = -1;     // 点击展开分项评分卡的人脸 trackId
   private faceTimer: number = -1;
+  private screenW: number = 0;         // 屏幕尺寸（vp，坐标映射用）
+  private screenH: number = 0;
 
   // ───────── 美颜滑条（0~100） ─────────
   @State skinSld: number = 50;   // 美肤
@@ -115,6 +118,13 @@ struct Index {
         const navArea = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
         this.bottomInset = this.getUIContext().px2vp(navArea.bottomRect.height);
       }).catch((): void => {});
+    } catch (_) {}
+
+    // 屏幕尺寸（vp）：人脸框 display 像素坐标 → 屏幕坐标映射用
+    try {
+      const d = display.getDefaultDisplaySync();
+      this.screenW = d.width / d.densityPixels;
+      this.screenH = d.height / d.densityPixels;
     } catch (_) {}
 
     // 人脸三模型加载（异步；就绪前实时评分/拍照评分返回未就绪，不阻塞相机）
@@ -320,25 +330,83 @@ struct Index {
     }, 800);
   }
 
-  // ═══════════════ 实时评分轮询 ═══════════════
+  // ═══════════════ 实时人脸轮询 ═══════════════
 
-  // ★ startFacePolling：500ms 轮询 native 人脸信息 JSON → 顶部评分卡片数据源
+  // ★ startFacePolling：350ms 轮询 native 人脸信息 JSON → 屏幕空间人脸数组
+  //   （每脸坐标/年龄/颜值/分项，驱动人脸框上的彩色信息标签与分项评分卡）
   private startFacePolling(): void {
     this.stopFacePolling();
     this.faceTimer = setInterval(() => {
-      if (!this.started || this.processing || this.resultVisible) return;
+      if (!this.started || this.processing || this.resultVisible || !this.previewReady) {
+        if (this.liveFaces.length > 0) this.liveFaces = [];
+        return;
+      }
       try {
-        const json = entry.getFaceInfo();
-        const score = BeautyEngine.parseLive(json);
-        this.liveScore = score !== null ? score : emptyBeautyScore();
+        this.mapFaces(entry.getFaceInfo());
       } catch (_) {}
-    }, 500);
+    }, 350);
   }
 
   private stopFacePolling(): void {
     if (this.faceTimer >= 0) {
       clearInterval(this.faceTimer);
       this.faceTimer = -1;
+    }
+  }
+
+  // ★ mapFaces：getFaceInfo JSON → 屏幕空间 LiveFace 数组。
+  //   native 输出 display 像素坐标（dw/dh），预览层按同比例 cover 铺满屏幕，
+  //   映射：屏幕坐标 = 预览层偏移 + display 坐标 × (预览尺寸/display 尺寸)
+  private mapFaces(json: string): void {
+    try {
+      const raw = JSON.parse(json) as FaceHudRaw;
+      if (!raw || raw.count <= 0 || !raw.faces || raw.faces.length === 0 ||
+        raw.dw <= 0 || raw.dh <= 0 ||
+        this.previewW <= 0 || this.previewH <= 0 ||
+        this.screenW <= 0 || this.screenH <= 0) {
+        this.liveFaces = [];
+        return;
+      }
+      const offX = (this.screenW - this.previewW) / 2;
+      const offY = (this.screenH - this.previewH) / 2;
+      const sx = this.previewW / raw.dw;
+      const sy = this.previewH / raw.dh;
+      const list: LiveFace[] = [];
+      for (let i = 0; i < raw.faces.length; i++) {
+        const fr = raw.faces[i];
+        if (!fr || fr.w <= 0 || fr.h <= 0) continue;
+        const comps: number[] = [-1, -1, -1, -1, -1, -1, -1];
+        if (fr.comps && fr.comps.length >= 7) {
+          for (let c = 0; c < 7; c++) {
+            comps[c] = typeof fr.comps[c] === 'number' ? fr.comps[c] : -1;
+          }
+        }
+        // 配色按跨帧跟踪 id 取（与 native 连线框一致），trackId 无效时退回序号
+        const rawIdx = fr.tid > 0 ? fr.tid - 1 : i;
+        const colorIdx = ((rawIdx % 6) + 6) % 6;
+        const boxX = offX + fr.x * sx;
+        const boxY = offY + fr.y * sy;
+        const face: LiveFace = {
+          tid: fr.tid,
+          gender: typeof fr.gender === 'number' ? fr.gender : -1,
+          age: typeof fr.age === 'number' ? fr.age : -1,
+          beauty: typeof fr.beauty === 'number' ? fr.beauty : -1,
+          comps: comps,
+          boxX: boxX,
+          boxY: boxY,
+          boxW: fr.w * sx,
+          boxH: fr.h * sy,
+          // 标签锚定在人脸框左上角上方（留出分项卡空间并钳制在安全区内）
+          labelX: Math.max(6, Math.min(boxX, this.screenW - 150)),
+          labelY: Math.max(this.topInset + 8,
+            Math.min(boxY - 38, this.screenH - this.bottomInset - 310)),
+          colorIdx: colorIdx
+        };
+        list.push(face);
+      }
+      this.liveFaces = list;
+    } catch (_) {
+      this.liveFaces = [];
     }
   }
 
@@ -774,6 +842,117 @@ struct Index {
     .backdropBlur(20)
   }
 
+  // ★ 人脸信息浮层：每张脸一个彩色小标签（年龄+颜值分），锚定在人脸框上方；
+  //   点击标签展开该脸的彩色分项评分卡（总分 + 7 分项彩色进度条）。
+  //   配色按 trackId 取 FACE_PALETTE，与 native 连线框/外框同色
+  @Builder
+  FaceOverlayLayer() {
+    Column() {
+      ForEach(this.liveFaces, (f: LiveFace) => {
+        Column({ space: 6 }) {
+          // 小标签：颜值分 + 性别/年龄（点击展开/收起分项卡）
+          Row({ space: 7 }) {
+            Text(f.beauty >= 0 ? `${f.beauty}` : '-')
+              .fontSize(16)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(FACE_PALETTE[f.colorIdx])
+            Text('分')
+              .fontSize(10)
+              .fontColor('rgba(255,255,255,0.75)')
+            if (f.gender === 0 || f.gender === 1) {
+              Text(f.gender === 0 ? '女' : '男')
+                .fontSize(11)
+                .fontColor('rgba(255,255,255,0.92)')
+            }
+            if (f.age >= 0) {
+              Text(`${f.age}岁`)
+                .fontSize(11)
+                .fontColor('rgba(255,255,255,0.92)')
+            }
+          }
+          .alignItems(VerticalAlign.Center)
+          .padding({ left: 12, right: 12, top: 5, bottom: 5 })
+          .borderRadius(15)
+          .backgroundColor('rgba(12,12,12,0.55)')
+          .backdropBlur(10)
+          .border({ width: 1, color: FACE_PALETTE[f.colorIdx] })
+          .onClick(() => {
+            this.selectedTid = this.selectedTid === f.tid ? -1 : f.tid;
+          })
+
+          // 展开的彩色分项评分卡（总分大字 + 7 分项彩色进度条）
+          if (this.selectedTid === f.tid) {
+            Column({ space: 8 }) {
+              Row({ space: 10 }) {
+                Text('颜值')
+                  .fontSize(11)
+                  .fontColor('rgba(255,255,255,0.7)')
+                Text(f.beauty >= 0 ? `${f.beauty}` : '-')
+                  .fontSize(27)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(FACE_PALETTE[f.colorIdx])
+                Column({ space: 1 }) {
+                  Text(f.gender === 0 ? '女' : (f.gender === 1 ? '男' : ''))
+                    .fontSize(12)
+                    .fontColor('rgba(255,255,255,0.92)')
+                  if (f.age >= 0) {
+                    Text(`${f.age}岁`)
+                      .fontSize(12)
+                      .fontColor('rgba(255,255,255,0.92)')
+                  }
+                }
+                .alignItems(HorizontalAlign.Start)
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Bottom)
+
+              ForEach(COMP_LABELS, (label: string, idx: number) => {
+                Row({ space: 8 }) {
+                  Text(label)
+                    .fontSize(10)
+                    .fontColor('rgba(255,255,255,0.75)')
+                    .width(26)
+                  Stack({ alignContent: Alignment.Start }) {
+                    Column()
+                      .width('100%')
+                      .height(5)
+                      .borderRadius(3)
+                      .backgroundColor('rgba(255,255,255,0.16)')
+                    Column()
+                      .width(f.comps[idx] >= 0 ? `${f.comps[idx]}%` : '0%')
+                      .height(5)
+                      .borderRadius(3)
+                      .backgroundColor(FACE_PALETTE[f.colorIdx])
+                  }
+                  .layoutWeight(1)
+                  Text(f.comps[idx] >= 0 ? `${f.comps[idx]}` : '-')
+                    .fontSize(11)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#FFFFFF')
+                    .width(22)
+                    .textAlign(TextAlign.End)
+                }
+                .width('100%')
+                .alignItems(VerticalAlign.Center)
+              }, (label: string, idx: number) => `${f.tid}_${label}_${idx}_${f.comps[idx]}`)
+            }
+            .width(196)
+            .padding({ left: 14, right: 14, top: 12, bottom: 14 })
+            .borderRadius(18)
+            .backgroundColor('rgba(12,12,12,0.62)')
+            .backdropBlur(16)
+            .border({ width: 1, color: FACE_PALETTE[f.colorIdx] })
+          }
+        }
+        .alignItems(HorizontalAlign.Start)
+        .position({ x: f.labelX, y: f.labelY })
+      }, (f: LiveFace) => `${f.tid}_${Math.round(f.labelX)}_${Math.round(f.labelY)}_${f.beauty}_${f.age}_${this.selectedTid === f.tid}`)
+    }
+    .width('100%')
+    .height('100%')
+    .hitTestBehavior(HitTestMode.Transparent)
+  }
+
   // ═══════════════ build()：全屏 Stack 层级结构 ═══════════════
   // 自下而上：① cam_raw 隐藏层（相机显示 surface）
   //           ② preview 推流层（cover 铺满 + 捏合变焦）
@@ -824,33 +1003,9 @@ struct Index {
       .width('100%').height('100%')
       .clip(true)
 
-      // ③ 顶部实时评分卡片（颜值模式且检出人脸时）
-      if (this.mode === 0 && !this.resultVisible && !this.processing && this.liveScore.total >= 0) {
-        Column({ space: 2 }) {
-          Row({ space: 8 }) {
-            Text('颜值')
-              .fontSize(13)
-              .fontColor('rgba(255,255,255,0.85)')
-            Text(this.liveScore.total >= 0 ? `${this.liveScore.total}` : '-')
-              .fontSize(28)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#FFFFFF')
-          }
-          .alignItems(VerticalAlign.Bottom)
-          if (this.liveScore.age >= 0 || this.liveScore.gender >= 0) {
-            Text(`${this.liveScore.gender === 0 ? '女' : (this.liveScore.gender === 1 ? '男' : '')}` +
-              (this.liveScore.age >= 0 ? ` · ${this.liveScore.age}岁` : ''))
-              .fontSize(11)
-              .fontColor('rgba(255,255,255,0.65)')
-          }
-        }
-        .padding({ left: 20, right: 20, top: 10, bottom: 10 })
-        .borderRadius(24)
-        .backgroundColor('rgba(15,15,15,0.30)')
-        .backdropBlur(16)
-        .position({ x: '50%', y: this.topInset + 14 })
-        .translate({ x: '-50%' })
-        .hitTestBehavior(HitTestMode.None)
+      // ③ 人脸信息浮层：每脸彩色标签（年龄+颜值），点击展开彩色分项评分卡
+      if (this.liveFaces.length > 0 && !this.resultVisible && !this.processing) {
+        this.FaceOverlayLayer()
       }
 
       // ④ 底部控制区（透传触摸到预览层，控件自身可点）
@@ -982,6 +1137,7 @@ struct Index {
         .justifyContent(FlexAlign.SpaceBetween)
       }
       .width('100%')
+      .height('100%')
       .padding({ bottom: this.bottomInset + 20 })
       .justifyContent(FlexAlign.End)
       .hitTestBehavior(HitTestMode.Transparent)

@@ -36,6 +36,7 @@
 #include <algorithm>
 #include <utility>
 #include <chrono>
+#include <exception>
 #include <libyuv/scale_argb.h>
 // ★ BeautyMe：实时美颜算子（每帧人脸区域美肤/美白/大眼/瘦脸）
 #include "beauty_ops.h"
@@ -407,13 +408,20 @@ void YuvPipeline::ProcessCommonTail() {
                 // 关键点坐标对齐当前显示尺寸（分辨率切换瞬间防越界）
                 const float sx = (float) displayWidth_ / (float) fw;
                 const float sy = (float) displayHeight_ / (float) fh;
-                for (size_t fi = 0; fi < snap.size(); ++fi) {
-                    float pts[212];
-                    for (int k = 0; k < 212; ++k) {
-                        pts[k] = snap[fi].pts[k] * ((k & 1) ? sy : sx);
+                // ★ 异常边界：相机回调线程上任何 cv::Exception 未捕获都会
+                //   std::terminate 直接杀进程（见 dfx-report-cpp_crash），此处
+                //   兜底记录并跳过当帧，不阻断预览推流
+                try {
+                    for (size_t fi = 0; fi < snap.size(); ++fi) {
+                        float pts[212];
+                        for (int k = 0; k < 212; ++k) {
+                            pts[k] = snap[fi].pts[k] * ((k & 1) ? sy : sx);
+                        }
+                        beauty_ops::ApplyFaceRgba(rgbaBuf_.data(), displayWidth_,
+                                                  displayHeight_, pts, sk, ey, sl, wh);
                     }
-                    beauty_ops::ApplyFaceRgba(rgbaBuf_.data(), displayWidth_,
-                                              displayHeight_, pts, sk, ey, sl, wh);
+                } catch (const std::exception &e) {
+                    OH_LOG_ERROR(LOG_APP, "[beauty] live apply failed: %{public}s", e.what());
                 }
             }
         }

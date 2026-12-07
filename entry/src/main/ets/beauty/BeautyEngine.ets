@@ -166,10 +166,4 @@ export class BeautyEngine {
       return null;
     }
   }
-
-  // ★ parseLive：getFaceInfo 实时 JSON → BeautyScore（轮询路径，
-  //   无人脸/结构非法返回 null，调用方隐藏评分卡片）
-  static parseLive(json: string): BeautyScore | null {
-    return BeautyEngine.parseScore(json);
-  }
 }

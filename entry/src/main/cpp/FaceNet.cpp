@@ -175,14 +175,71 @@ namespace {
 
     // ★ 颜值分（0~100）：106 点几何量加权。全部以双眼中心距 d 归一化，
     //   高斯容差 gauss(r, ideal, tol) = 100*exp(-((r-ideal)/tol)^2)。
-    //   comp[7] 输出分项（各 0~100）：[0]对称 [1]眼形 [2]眉形 [3]鼻形 [4]嘴形 [5]三庭 [6]眼型
+    //   comp[7] 输出分项（各 0~100）：[0]对称 [1]眼形 [2]眉形 [3]鼻形 [4]嘴形 [5]三庭 [6]肤质
     //   dbg 可为 null；非 null 时输出 8 个诊断比值：
-    //   [0]d [1]眼宽比 [2]右眉眼距 [3]左眉眼距 [4]鼻宽比 [5]嘴宽比 [6]三庭 [7]眼开合
+    //   [0]d [1]眼宽比 [2]右眉眼距 [3]左眉眼距 [4]鼻宽比 [5]嘴宽比 [6]三庭 [7]肤质
     //   设计要点：① 以 d（双眼距）而非脸宽归一化——脸宽受姿态/表情影响更小但
     //   需要额外点位对，d 最稳；② 高斯容差而非硬阈值——比值在理想值附近
     //   平滑得分，避免"差 1% 就掉 20 分"的跳变；③ 全部 NaN 防护用
     //   !(x>=min) 写法（NaN 与任何比较为假，普通 < 会放行 NaN）
-    float faceBeautyScore(const float *p, float *comp, float *dbg) {
+    //   ★ [6] 由"眼型开合"改为"肤质"（脸颊亮度+平滑度）：纯几何 7 分项下
+    //   磨皮/美白对分数零贡献，满分挑战"美颜后分数不升反降"；肤质分项让
+    //   美肤（降纹理标准差）与美白（提亮度）直接量化提分，且开合本就
+    //   区分度低（眨眼瞬降、中值掩盖）
+    float skinQualityScore(const uint8_t *rgba, int iw, int ih, const float *p) {
+        auto SX = [&](int i) { return p[2 * i]; };
+        auto SY = [&](int i) { return p[2 * i + 1]; };
+        const float rex = SX(34), rey = SY(34);
+        const float lex = SX(88), ley = SY(88);
+        const float d = std::hypot(lex - rex, ley - rey);
+        if (!(d >= 8.0f)) return -1.0f;
+        const float rad = 0.30f * d;
+        // 颊心：外眼角(39/89) 与同侧颧位下颌点(8/18) 中点（{8,18} 为对称点对，
+        // 避开眼/鼻/嘴区域；勿用 24——它与 2 对称，位近鬓角会采到头发）
+        const float cx0 = (SX(39) + SX(8)) * 0.5f, cy0 = (SY(39) + SY(8)) * 0.5f;
+        const float cx1 = (SX(89) + SX(18)) * 0.5f, cy1 = (SY(89) + SY(18)) * 0.5f;
+        double sumL = 0.0, sumL2 = 0.0;
+        int cnt = 0;
+        const float cxs[2] = {cx0, cx1};
+        const float cys[2] = {cy0, cy1};
+        for (int s = 0; s < 2; ++s) {
+            if (!(cxs[s] >= 0.0f && cxs[s] < (float) iw &&
+                  cys[s] >= 0.0f && cys[s] < (float) ih)) continue;
+            const int x0 = std::max(0, (int) (cxs[s] - rad));
+            const int x1 = std::min(iw - 1, (int) (cxs[s] + rad));
+            const int y0 = std::max(0, (int) (cys[s] - rad));
+            const int y1 = std::min(ih - 1, (int) (cys[s] + rad));
+            const float r2 = rad * rad;
+            for (int y = y0; y <= y1; y += 2) {
+                const uint8_t *row = rgba + ((size_t) y * (size_t) iw) * 4;
+                const float dy = (float) y - cys[s];
+                for (int x = x0; x <= x1; x += 2) {
+                    const float dx = (float) x - cxs[s];
+                    if (dx * dx + dy * dy > r2) continue;
+                    const uint8_t *px = row + (size_t) x * 4;
+                    // 缓冲区为 RGBA 序：px[0]=R px[1]=G px[2]=B
+                    const double l = 0.299 * px[0] + 0.587 * px[1] + 0.114 * px[2];
+                    sumL += l;
+                    sumL2 += l * l;
+                    ++cnt;
+                }
+            }
+        }
+        if (cnt < 30) return -1.0f;
+        const double mean = sumL / cnt;
+        const double var = std::max(0.0, sumL2 / cnt - mean * mean);
+        const double stdv = std::sqrt(var);
+        // 平滑度：脸颊纹理标准差——毛孔/噪点/皱纹推高，磨皮拉低
+        const double tS = (stdv - 4.5) / 11.0;
+        const float smoothScore = 100.0f * (float) std::exp(-tS * tS);
+        // 亮度：偏亮通透得分高（美白直接提升），过暗/过曝失分
+        const double tB = (mean - 170.0) / 65.0;
+        const float brightScore = 100.0f * (float) std::exp(-tB * tB);
+        return 0.55f * smoothScore + 0.45f * brightScore;
+    }
+
+    float faceBeautyScore(const uint8_t *rgba, int iw, int ih,
+                          const float *p, float *comp, float *dbg) {
         auto X = [&](int i) { return p[2 * i]; };
         auto Y = [&](int i) { return p[2 * i + 1]; };
         const float rex = X(34), rey = Y(34);   // 右眼中心（瞳孔重复点）
@@ -267,9 +324,9 @@ namespace {
         //   （旧理想 1.0 导致三庭恒 3 分左右）。实测 0.70 → 校准后 ~93 分，
         //   下庭过长/过短仍显著失分
         const float thirdsScore = gauss(thirds, 0.74f, 0.15f);
-        // ⑦ 眼型：眼睛开合比（眼高/眼宽，上眼睑 40/94 下眼睑 33/87）
-        const float eyeH = (std::fabs(Y(33) - Y(40)) + std::fabs(Y(87) - Y(94))) * 0.5f;
-        const float aspectScore = gauss(eyeH / std::max(1.0f, eyeW), 0.40f, 0.13f);
+        // ⑦ 肤质：脸颊亮度 + 平滑度（磨皮/美白直接提升）；采样失败置 -1
+        //   跳过该分项（权重归一兜底已处理）
+        const float skinScore = skinQualityScore(rgba, iw, ih, p);
 
         comp[0] = symScore;
         comp[1] = eyeScore;
@@ -277,7 +334,7 @@ namespace {
         comp[3] = noseScore;
         comp[4] = mouthScore;
         comp[5] = thirdsScore;
-        comp[6] = aspectScore;
+        comp[6] = skinScore;
         if (dbg) {
             dbg[0] = d;
             dbg[1] = eyeW / d;
@@ -286,13 +343,14 @@ namespace {
             dbg[4] = noseW / d;
             dbg[5] = mouthW / d;
             dbg[6] = thirds;
-            dbg[7] = eyeH / std::max(1.0f, eyeW);
+            dbg[7] = skinScore;
         }
         // ★ NaN 清洗 + 权重归一：个别分项因点位 NaN 时置 -1（无效，标签/详情
         //   端按 <0 跳过），总分按有效分项权重求和后归一（全部有效时与原
         //   固定权重完全一致），有效权重不足一半视为不可信返回 -1
-        static const float kScoreW[7] = {0.22f, 0.13f, 0.12f, 0.14f,
-                                         0.14f, 0.16f, 0.09f};
+        // ★ 权重：肤质 0.16（美颜核心响应项）；几何各降少许，总权重仍为 1
+        static const float kScoreW[7] = {0.20f, 0.12f, 0.11f, 0.13f,
+                                         0.13f, 0.15f, 0.16f};
         for (int k = 0; k < 7; ++k) {
             if (std::isnan(comp[k])) comp[k] = -1.0f;
         }
@@ -608,7 +666,12 @@ void face_release(void) {
 //   ⑤ letterbox 逆映射回原图坐标（减 pad 再除 scale）
 //   ⑥ 逐脸：track 关联（IoU≥0.3）→ 按需 genderage（5 票表决+7 中值年龄）
 //      → 106 关键点 → 颜值 7 分项 → 全部中值滤波后按 227 float 布局写出
-int face_detect_rgba(const uint8_t *rgba, int w, int h, float *facesOut, int maxFaces) {
+// ★ faceDetectCore：检测主体。stillMode=true 为静图单帧路径（拍照评分/美颜
+//   前检测/满分挑战）：不读不写 g_tracks——实时轨迹的 7 样本中值缓冲会把
+//   "美颜前"的样本混进"美颜后"的评分（满分挑战前后分数一样的根因），
+//   静图必须逐帧独立出分（性别单票/年龄单样本/颜值分项原值）。
+static int faceDetectCore(const uint8_t *rgba, int w, int h, float *facesOut,
+                          int maxFaces, bool stillMode) {
     if (!g_face_ready.load() || !rgba || !facesOut || w <= 0 || h <= 0 || maxFaces <= 0) {
         return 0;
     }
@@ -616,14 +679,16 @@ int face_detect_rgba(const uint8_t *rgba, int w, int h, float *facesOut, int max
     if (!g_det_sess || !g_lm_sess) return 0;
 
     auto now = std::chrono::steady_clock::now();
-    // track GC：3 秒未命中删除
+    // track GC：3 秒未命中删除（仅实时路径；静图路径不触碰实时轨迹）
     // 先做过期回收再进入匹配，防止 track 列表被长期离场的脸占满
-    g_tracks.erase(std::remove_if(g_tracks.begin(), g_tracks.end(),
-                                  [&](const FaceTrack &t) {
-                                      return std::chrono::duration_cast<std::chrono::milliseconds>(
-                                          now - t.lastSeen).count() > 3000;
-                                  }),
-                   g_tracks.end());
+    if (!stillMode) {
+        g_tracks.erase(std::remove_if(g_tracks.begin(), g_tracks.end(),
+                                      [&](const FaceTrack &t) {
+                                          return std::chrono::duration_cast<std::chrono::milliseconds>(
+                                              now - t.lastSeen).count() > 3000;
+                                      }),
+                       g_tracks.end());
+    }
 
     // ① RGBA → RGB → letterbox 640x640（长边贴合等比缩放、短边 pad 114，insightface 官方方式），
     //    blob = (v-127.5)/128。
@@ -776,7 +841,16 @@ int face_detect_rgba(const uint8_t *rgba, int w, int h, float *facesOut, int max
         // track 匹配（IoU≥0.3）
         // 在既有 track 里找 IoU 最大的：命中则延续该脸的投票/中值状态，
         // 未命中则新建 track（并立刻触发一次 genderage）
+        // 静图路径：本地一次性 track（不进 g_tracks），单票性别/单样本年龄/
+        //   原值颜值——逐帧独立出分，与实时轨迹互不污染
+        FaceTrack localTr = {};
         FaceTrack *tr = nullptr;
+        bool needGa = false;
+        if (stillMode) {
+            localTr.id = n + 1;
+            tr = &localTr;
+            needGa = true;
+        } else {
         float bestIoU = 0.0f;
         for (auto &t : g_tracks) {
             FaceBox tb = {};
@@ -785,7 +859,6 @@ int face_detect_rgba(const uint8_t *rgba, int w, int h, float *facesOut, int max
             if (io > bestIoU) { bestIoU = io; tr = &t; }
         }
         if (bestIoU < 0.3f) tr = nullptr;
-        bool needGa = false;
         if (!tr) {
             // 新 track：容量满时删最旧的（先进先出），再压入新轨迹；
             //   同步分配跨帧跟踪 id（g_next_track_id 递增，随输出 [227] 下发）
@@ -824,6 +897,7 @@ int face_detect_rgba(const uint8_t *rgba, int w, int h, float *facesOut, int max
                     now - tr->lastGa).count() >= kGaRefreshMs) {
                 needGa = true;
             }
+        }
         }
         // 性别年龄：按需推理，性别 5 票多数表决（置信度门槛），年龄 EMA 平滑
         if (needGa) {
@@ -869,7 +943,7 @@ int face_detect_rgba(const uint8_t *rgba, int w, int h, float *facesOut, int max
         if (runLandmarks(b, pts)) {
             float comp[7] = {-1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f};
             float dbg[8] = {0};
-            const float beauty = faceBeautyScore(pts, comp, dbg);
+            const float beauty = faceBeautyScore(rgba, w, h, pts, comp, dbg);
             if (beauty >= 0.0f) {
                 // ★ 颜值/分项稳定性（同年龄）：环形 7 样本中值滤波——
                 //   关键点单帧抖动/遮挡只是离群样本，中值稳健不跟随
@@ -902,10 +976,10 @@ int face_detect_rgba(const uint8_t *rgba, int w, int h, float *facesOut, int max
                     OH_LOG_INFO(LOG_APP,
                                 "[beauty] d=%{public}.0f sym=%{public}.0f eye=%{public}.0f "
                                 "brow=%{public}.0f nose=%{public}.0f mouth=%{public}.0f "
-                                "thirds=%{public}.0f aspect=%{public}.0f | "
+                                "thirds=%{public}.0f skin=%{public}.0f | "
                                 "r: eye=%{public}.2f browR=%{public}.2f browL=%{public}.2f "
                                 "nose=%{public}.2f mouth=%{public}.2f thirds=%{public}.2f "
-                                "aspect=%{public}.2f",
+                                "skinQ=%{public}.2f",
                                 dbg[0], comp[0], comp[1], comp[2], comp[3], comp[4],
                                 comp[5], comp[6], dbg[1], dbg[2], dbg[3], dbg[4],
                                 dbg[5], dbg[6], dbg[7]);
@@ -927,6 +1001,19 @@ int face_detect_rgba(const uint8_t *rgba, int w, int h, float *facesOut, int max
         ++n;
     }
     return n;
+}
+
+// ★ face_detect_rgba：实时路径入口（track 关联 + 7 样本中值平滑，
+//   预览连线框/HUD 用——数值稳不闪跳）
+int face_detect_rgba(const uint8_t *rgba, int w, int h, float *facesOut, int maxFaces) {
+    return faceDetectCore(rgba, w, h, facesOut, maxFaces, false);
+}
+
+// ★ face_detect_rgba_still：静图单帧路径入口（不触碰实时轨迹，逐帧独立
+//   出分——拍照评分/满分挑战前后对比必须用它，否则中值缓冲把"美颜前"
+//   样本混进"美颜后"评分，前后分数一样）
+int face_detect_rgba_still(const uint8_t *rgba, int w, int h, float *facesOut, int maxFaces) {
+    return faceDetectCore(rgba, w, h, facesOut, maxFaces, true);
 }
 
 }  // extern "C"

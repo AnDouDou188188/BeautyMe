@@ -48,6 +48,10 @@ namespace face_bridge {
     // 同步检测一帧：facesOut 每脸 228 float（布局见 face_c_api.h），返回脸数
     // ★ faceDetect：一帧同步检测（face 工作线程调用），228 float 布局见 face_c_api.h
     int faceDetect(const uint8_t *rgba, int w, int h, float *facesOut, int maxFaces);
+    // ★ faceDetectStill：静图单帧检测（拍照评分/美颜前检测/满分挑战）。
+    //   不触碰实时轨迹的 track 中值缓冲——静图必须逐帧独立出分，
+    //   否则满分挑战"美颜前"样本混进"美颜后"评分，前后分数一样
+    int faceDetectStill(const uint8_t *rgba, int w, int h, float *facesOut, int maxFaces);
 
 }  // namespace face_bridge
 

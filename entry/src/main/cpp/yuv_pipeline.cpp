@@ -408,21 +408,47 @@ void YuvPipeline::ProcessCommonTail() {
                 // 关键点坐标对齐当前显示尺寸（分辨率切换瞬间防越界）
                 const float sx = (float) displayWidth_ / (float) fw;
                 const float sy = (float) displayHeight_ / (float) fh;
-                // ★ 异常边界：相机回调线程上任何 cv::Exception 未捕获都会
-                //   std::terminate 直接杀进程（见 dfx-report-cpp_crash），此处
-                //   兜底记录并跳过当帧，不阻断预览推流
-                try {
-                    for (size_t fi = 0; fi < snap.size(); ++fi) {
-                        float pts[212];
-                        for (int k = 0; k < 212; ++k) {
-                            pts[k] = snap[fi].pts[k] * ((k & 1) ? sy : sx);
-                        }
-                        beauty_ops::ApplyFaceRgba(rgbaBuf_.data(), displayWidth_,
-                                                  displayHeight_, pts, sk, ey, sl, wh);
+            // ★ 异常边界：相机回调线程上任何 cv::Exception 未捕获都会
+            //   std::terminate 直接杀进程（见 dfx-report-cpp_crash），此处
+            //   兜底记录并跳过当帧，不阻断预览推流
+            // ★ 耗时统计：每 30 帧输出一次美颜均/峰值耗时（验证实时性能）
+            const auto bt0 = std::chrono::steady_clock::now();
+            // ★ 新鲜度门控：人脸检测是异步的（约 10fps），检测结果滞后当前帧
+            //   1~4 帧。点位过期（>150ms）时脸已移位——按旧坐标贴变形蒙版
+            //   就是"扭曲气泡"贴错位置（画面扭曲的主因之一），宁缺勿错跳过
+            const auto nowB = std::chrono::steady_clock::now();
+            try {
+                for (size_t fi = 0; fi < snap.size(); ++fi) {
+                    if (std::chrono::duration_cast<std::chrono::milliseconds>(
+                            nowB - snap[fi].ts).count() > 150) {
+                        continue;
                     }
-                } catch (const std::exception &e) {
-                    OH_LOG_ERROR(LOG_APP, "[beauty] live apply failed: %{public}s", e.what());
+                    float pts[212];
+                    for (int k = 0; k < 212; ++k) {
+                        pts[k] = snap[fi].pts[k] * ((k & 1) ? sy : sx);
+                    }
+                    beauty_ops::ApplyFaceRgba(rgbaBuf_.data(), displayWidth_,
+                                              displayHeight_, pts, sk, ey, sl, wh);
                 }
+            } catch (const std::exception &e) {
+                OH_LOG_ERROR(LOG_APP, "[beauty] live apply failed: %{public}s", e.what());
+            }
+            {
+                static int sBtFrames = 0;
+                static double sBtTotalMs = 0.0;
+                static double sBtMaxMs = 0.0;
+                const double ms = std::chrono::duration<double, std::milli>(
+                    std::chrono::steady_clock::now() - bt0).count();
+                sBtTotalMs += ms;
+                if (ms > sBtMaxMs) sBtMaxMs = ms;
+                if (++sBtFrames >= 30) {
+                    OH_LOG_INFO(LOG_APP, "[beauty] apply %d faces: avg=%.2fms max=%.2fms (%df)",
+                                (int) snap.size(), sBtTotalMs / sBtFrames, sBtMaxMs, sBtFrames);
+                    sBtFrames = 0;
+                    sBtTotalMs = 0.0;
+                    sBtMaxMs = 0.0;
+                }
+            }
             }
         }
     }
@@ -628,7 +654,7 @@ void YuvPipeline::ClearSurface() {
 
 // face_detect_rgba 每脸输出 float 数：
 //   [0..3]box + [4]score + [5]gender + [6]age + [7]beauty + [8..219]106点xy
-//   + [220..226]颜值分项（对称/眼形/眉形/鼻形/嘴形/三庭/眼型）
+//   + [220..226]颜值分项（对称/眼形/眉形/鼻形/嘴形/三庭/肤质）
 //   + [227]trackId（libface 跨帧跟踪 id，同一张脸持续存在时不变）
 static constexpr int kFaceFloats = 228;
 static constexpr int kMaxFaceDraw = 4;      // 最多绘制/上报的人脸数
@@ -812,6 +838,44 @@ void YuvPipeline::FaceWorkerLoop() {
             }
             {
                 std::lock_guard<std::mutex> il(faceInfoMutex_);
+                // ★ 关键点/框跨检测 EMA（按 trackId）：检测 ~10fps、渲染 25fps，
+                //   原始点位逐次"跳变"——连线框与人脸框位移不平滑（不圆滑）的
+                //   根源。发布前按 tid EMA（新值权重 0.5：快跟随+平滑），
+                //   上次状态超过 400ms（丢检/遮挡/后台唤醒）直接复位不插值。
+                //   pts 全 0 的失败帧不作为 EMA 基准（会把点拽向画面左上角）
+                const auto nowEm = std::chrono::steady_clock::now();
+                for (auto it = ptsEma_.begin(); it != ptsEma_.end();) {
+                    if (std::chrono::duration_cast<std::chrono::milliseconds>(
+                            nowEm - it->second.ts).count() > 1000) {
+                        it = ptsEma_.erase(it);
+                    } else {
+                        ++it;
+                    }
+                }
+                for (auto &d : snap) {
+                    auto it = ptsEma_.find(d.trackId);
+                    if (it != ptsEma_.end() &&
+                        std::chrono::duration_cast<std::chrono::milliseconds>(
+                            nowEm - it->second.ts).count() <= 400) {
+                        PtsEma &e = it->second;
+                        constexpr float a = 0.5f;
+                        const bool prevOk = !(e.pts[0] == 0.0f && e.pts[1] == 0.0f);
+                        for (int k = 0; k < 212; ++k) {
+                            const float nv = d.pts[k];
+                            d.pts[k] = (prevOk && std::isfinite(e.pts[k]) &&
+                                        std::isfinite(nv) && !(nv == 0.0f && e.pts[k] != 0.0f))
+                                           ? e.pts[k] * (1.0f - a) + nv * a
+                                           : nv;
+                        }
+                        for (int k = 0; k < 4; ++k) {
+                            d.box[k] = e.box[k] * (1.0f - a) + d.box[k] * a;
+                        }
+                    }
+                    PtsEma &e = ptsEma_[d.trackId];
+                    for (int k = 0; k < 212; ++k) e.pts[k] = d.pts[k];
+                    for (int k = 0; k < 4; ++k) e.box[k] = d.box[k];
+                    e.ts = nowEm;
+                }
                 faceResults_ = std::move(snap);
                 faceResW_ = w;
                 faceResH_ = h;

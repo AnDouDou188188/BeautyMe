@@ -25,6 +25,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <map>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -44,7 +45,7 @@ struct FaceDrawInfo {
     int gender;         // 0=女 1=男 -1=未知
     float age;          // -1=未知
     float beauty;       // 0~100，-1=未知
-    float comp[7];      // 颜值分项（各 0~100，-1=未知）：对称/眼形/眉形/鼻形/嘴形/三庭/眼型
+    float comp[7];      // 颜值分项（各 0~100，-1=未知）：对称/眼形/眉形/鼻形/嘴形/三庭/肤质
     float pts[212];     // 106 关键点 x,y（图像坐标）
     std::chrono::steady_clock::time_point ts;   // 结果时间戳（超时视为过期丢弃）
 };
@@ -151,6 +152,17 @@ private:
     std::mutex faceInfoMutex_;
     std::vector<FaceDrawInfo> faceResults_;
     int faceResW_ = 0, faceResH_ = 0;
+
+    // ★ 关键点/框跨检测 EMA 平滑状态（按 trackId，faceInfoMutex_ 保护）：
+    //   检测 ~10fps 而渲染 25fps，原始点位逐次跳变；FaceWorkerLoop 发布前
+    //   做 EMA，连线框/人脸框/美颜蒙版获得时间平滑（识别框圆滑）；
+    //   上次状态 >400ms（丢检/遮挡/后台唤醒）复位，1s 未更新整体清理
+    struct PtsEma {
+        float pts[212] = {0};
+        float box[4] = {0};
+        std::chrono::steady_clock::time_point ts;
+    };
+    std::map<int, PtsEma> ptsEma_;
 
     // ───────── 相机接收与渲染状态 ─────────
 

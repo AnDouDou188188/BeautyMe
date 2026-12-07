@@ -37,12 +37,14 @@ interface SliderParam {
   onchg: (v: number) => void;
 }
 
-// ★ 满分挑战美颜强度阶梯（逐步加强，命中 100 分即停；
-//   颜值分为纯几何度量，只有大眼/瘦脸改变分数，美白/美肤改善观感）
+// ★ 满分挑战美颜强度阶梯（[美肤,大眼,瘦脸,美白]，逐步加强，命中 100 分即停）：
+//   第 1 级纯 磨皮+美白（不动几何，肤质分项稳赚不赔——美颜后分数必升），
+//   后两级温和加大眼/瘦脸（native 已标定强度上限：大眼≤×1.5、瘦脸≤22%，
+//   过强会把眼宽比/对称拉离理想值反降分）
 const CHALLENGE_LADDER: number[][] = [
-  [40, 40, 40, 30],
-  [70, 70, 70, 55],
-  [100, 100, 100, 100]
+  [45, 0, 0, 25],
+  [80, 20, 15, 50],
+  [100, 40, 35, 80]
 ];
 
 @Entry
@@ -73,9 +75,15 @@ struct Index {
   @State mode: number = 0;             // 0=颜值 1=美颜 2=满分挑战
   @State liveFaces: LiveFace[] = [];   // 实时人脸（屏幕空间，含年龄/颜值/分项）
   @State selectedTid: number = -1;     // 点击展开分项评分卡的人脸 trackId
+  @State beautyPanelOpen: boolean = true;  // 美颜滑条面板展开开关（点画面收起）
   private faceTimer: number = -1;
   private screenW: number = 0;         // 屏幕尺寸（vp，坐标映射用）
   private screenH: number = 0;
+  // ★ 后台返回标记：退后台时相机被系统收回，回前台需重建链路
+  private needResume: boolean = false;
+  // ★ 每张脸的上一帧平滑状态（按 trackId）：位置快速跟随（实时追踪），
+  //   年龄/颜值/分项慢速收敛（数据稳定不跳变）——EMA 权衡"跟得上"与"不闪跳"
+  private faceSmooth: Map<number, LiveFace> = new Map();
 
   // ───────── 美颜滑条（0~100） ─────────
   @State skinSld: number = 50;   // 美肤
@@ -141,6 +149,46 @@ struct Index {
     this.clearToastTimer();
   }
 
+  // ★ 后台唤醒/回前台：清空人脸平滑残留——faceSmooth 里存着退后台前的
+  //   旧 tid 点位，唤醒后 tid 重新编号，同号不同脸的 EMA 会让识别框
+  //   先跳到旧位置再收敛（"唤醒后框不圆滑"的根因）；清空后自然重建。
+  //   相机链路退后台时已被系统收回（会话中断、surface 可能换新），
+  //   仅清状态预览不会恢复——画面停在退后台前最后一帧（"返回键后
+  //   画面静止"的根因），必须整条链路重建
+  onPageShow(): void {
+    this.faceSmooth.clear();
+    this.selectedTid = -1;
+    this.liveFaces = [];
+    if (this.needResume && this.started) {
+      this.needResume = false;
+      this.resumeCamera();
+    }
+  }
+
+  // ★ 退后台标记：返回键/主页键把应用切后台时系统收回相机，
+  //   回前台需重建相机链路（见 onPageShow）
+  onPageHide(): void {
+    if (this.started) this.needResume = true;
+  }
+
+  // ★ 系统返回键：优先关闭界面内的浮层，而不是直接切后台——
+  //   满分挑战处理中/结果卡时误触返回会把应用切后台，相机被系统
+  //   收回，回来后画面静止。处理中拦截返回（防止后台打断 AI 流程）
+  onBackPress(): boolean {
+    if (this.resultVisible) {
+      this.closeResult();
+      return true;
+    }
+    if (this.processing) {
+      return true;
+    }
+    if (this.mode === 1 && this.beautyPanelOpen) {
+      this.beautyPanelOpen = false;
+      return true;
+    }
+    return false;
+  }
+
   // ═══════════════ 相机生命周期 ═══════════════
 
   // ★ startCamera：首次启动相机链路（preview XComponent onLoad 后调用）
@@ -190,6 +238,9 @@ struct Index {
     this.switching = true;
     this.loading = true;
     this.previewReady = false;
+    // 翻转后 trackId 重新编号，清空平滑状态与选中卡，防止跨相机串数据
+    this.faceSmooth.clear();
+    this.selectedTid = -1;
     try {
       // ★ 先停相机会话再停管线（防生产者往已释放 surface 送帧）
       await this.releaseCameraSafe();
@@ -233,6 +284,58 @@ struct Index {
         })
       ]);
     } catch (_) {}
+  }
+
+  // ★ resumeCamera：后台返回重建相机链路。退后台时系统收回相机会话、
+  //   窗口重新可见后 XComponent surface 可能换新——必须取最新 surfaceId
+  //   重建整条链路（重试等待 surface 就绪），变焦倍率保持退后台前的值
+  private async resumeCamera(): Promise<void> {
+    if (this.switching || this.loading || !this.started) return;
+    let rawId = '';
+    let previewId = '';
+    for (let attempt = 0; attempt < 6; attempt++) {
+      try {
+        rawId = this.rawCtrl.getXComponentSurfaceId();
+        previewId = this.xcController.getXComponentSurfaceId();
+      } catch (_) {}
+      if (rawId && previewId) break;
+      await new Promise<void>((resolve: () => void) => { setTimeout(resolve, 250); });
+    }
+    if (!rawId || !previewId) return;
+    this.switching = true;
+    this.loading = true;
+    this.previewReady = false;
+    this.faceSmooth.clear();
+    this.selectedTid = -1;
+    try {
+      // 先释放旧会话再重建（相机硬件不允许多个 CaptureSession 并存）
+      await this.releaseCameraSafe();
+      try { entry.stopPipeline(); } catch (_) {}
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const aiId = entry.createYuvReceiver(640, 480);
+      if (!aiId) { this.showToast('渲染管线创建失败'); return; }
+      try { entry.setRotation(SENSOR_ROTATION); } catch (_) {}
+      entry.attachPreviewSurface(previewId);
+      this.lastAttachedPreviewId = previewId;
+      await Promise.race([
+        this.cameraService.switchTo(ctx, rawId, aiId, this.cameraPosition),
+        new Promise<void>((resolve: () => void, reject: (e: Error) => void) => {
+          setTimeout(() => { reject(new Error('timeout')); }, 8000);
+        })
+      ]);
+      this.syncPipelineFrameSize();
+      this.applyCameraRenderMode();
+      this.refreshZoomRange();
+      const z = Math.min(Math.max(this.zoomRatio, this.zoomMin), this.zoomMax);
+      this.cameraService.setZoomRatio(z);
+      entry.startPipeline();
+      this.pollPreviewReady();
+    } catch (e) {
+      this.showToast('相机恢复失败，请重启应用重试');
+    } finally {
+      this.loading = false;
+      this.switching = false;
+    }
   }
 
   // ★ native 管线处理尺寸对齐实际选中的预览档位 + 预览层按显示帧比例铺满屏幕
@@ -354,9 +457,46 @@ struct Index {
     }
   }
 
+  // ★ lerp：线性插值（EMA 平滑基础）
+  private lerp(a: number, b: number, t: number): number {
+    return a + (b - a) * t;
+  }
+
+  // ★ smoothFace：单脸 EMA 平滑——位置 alpha 0.65（快速跟随，实时追踪画面；
+  //   native 发布前已做过一次点位 EMA，此处收敛更快避免双重平滑拖影），
+  //   数值 alpha 0.3（慢速收敛，年龄/颜值/分项稳定不闪跳）；无效值（-1）直通
+  private smoothFace(prev: LiveFace, next: LiveFace): LiveFace {
+    const posA = 0.65;
+    const valA = 0.3;
+    const comps: number[] = [];
+    for (let c = 0; c < 7; c++) {
+      const pv = prev.comps[c];
+      const nv = next.comps[c];
+      comps.push(pv >= 0 && nv >= 0 ? Math.round(this.lerp(pv, nv, valA)) : nv);
+    }
+    const face: LiveFace = {
+      tid: next.tid,
+      gender: next.gender >= 0 ? next.gender : prev.gender,
+      age: prev.age >= 0 && next.age >= 0 ? Math.round(this.lerp(prev.age, next.age, valA)) : next.age,
+      beauty: prev.beauty >= 0 && next.beauty >= 0 ?
+        Math.round(this.lerp(prev.beauty, next.beauty, valA)) : next.beauty,
+      comps: comps,
+      boxX: this.lerp(prev.boxX, next.boxX, posA),
+      boxY: this.lerp(prev.boxY, next.boxY, posA),
+      boxW: this.lerp(prev.boxW, next.boxW, posA),
+      boxH: this.lerp(prev.boxH, next.boxH, posA),
+      labelX: Math.max(6, Math.min(this.lerp(prev.labelX, next.labelX, posA), this.screenW - 150)),
+      labelY: Math.max(this.topInset + 8,
+        Math.min(this.lerp(prev.labelY, next.labelY, posA), this.screenH - this.bottomInset - 310)),
+      colorIdx: next.colorIdx
+    };
+    return face;
+  }
+
   // ★ mapFaces：getFaceInfo JSON → 屏幕空间 LiveFace 数组。
   //   native 输出 display 像素坐标（dw/dh），预览层按同比例 cover 铺满屏幕，
-  //   映射：屏幕坐标 = 预览层偏移 + display 坐标 × (预览尺寸/display 尺寸)
+  //   映射：屏幕坐标 = 预览层偏移 + display 坐标 × (预览尺寸/display 尺寸)。
+  //   每脸按 trackId 做 EMA 平滑（见 smoothFace）；离场脸的平滑状态即删
   private mapFaces(json: string): void {
     try {
       const raw = JSON.parse(json) as FaceHudRaw;
@@ -371,6 +511,7 @@ struct Index {
       const offY = (this.screenH - this.previewH) / 2;
       const sx = this.previewW / raw.dw;
       const sy = this.previewH / raw.dh;
+      const seen: number[] = [];
       const list: LiveFace[] = [];
       for (let i = 0; i < raw.faces.length; i++) {
         const fr = raw.faces[i];
@@ -386,7 +527,7 @@ struct Index {
         const colorIdx = ((rawIdx % 6) + 6) % 6;
         const boxX = offX + fr.x * sx;
         const boxY = offY + fr.y * sy;
-        const face: LiveFace = {
+        const target: LiveFace = {
           tid: fr.tid,
           gender: typeof fr.gender === 'number' ? fr.gender : -1,
           age: typeof fr.age === 'number' ? fr.age : -1,
@@ -402,7 +543,24 @@ struct Index {
             Math.min(boxY - 38, this.screenH - this.bottomInset - 310)),
           colorIdx: colorIdx
         };
-        list.push(face);
+        seen.push(fr.tid);
+        const prev = this.faceSmooth.get(fr.tid);
+        if (prev) {
+          const smoothed = this.smoothFace(prev, target);
+          this.faceSmooth.set(fr.tid, smoothed);
+          list.push(smoothed);
+        } else {
+          this.faceSmooth.set(fr.tid, target);
+          list.push(target);
+        }
+      }
+      // 离场脸：平滑状态立即清除（重新入镜从新值起，不残留旧位置）
+      const stale: number[] = [];
+      this.faceSmooth.forEach((v: LiveFace, k: number) => {
+        if (seen.indexOf(k) < 0) stale.push(k);
+      });
+      for (let s = 0; s < stale.length; s++) {
+        this.faceSmooth.delete(stale[s]);
       }
       this.liveFaces = list;
     } catch (_) {
@@ -417,6 +575,9 @@ struct Index {
   private switchMode(m: number): void {
     if (this.processing || this.resultVisible || m === this.mode) return;
     this.mode = m;
+    if (m === 1) {
+      this.beautyPanelOpen = true;  // 每次进美颜模式自动展开滑条面板
+    }
     this.pushLiveBeauty();
   }
 
@@ -545,6 +706,7 @@ struct Index {
       if (beforeList.length === 0) { this.showToast('未检测到人脸，请对准面部'); return; }
       let bestRes: entry.BeautyApplyResult | null = null;
       let bestScores: BeautyScore[] = [];
+      let bestMain = -1;
       for (let i = 0; i < CHALLENGE_LADDER.length; i++) {
         const step = CHALLENGE_LADDER[i];
         this.processText = `满分挑战 第${i + 1}/${CHALLENGE_LADDER.length} 级`;
@@ -555,10 +717,15 @@ struct Index {
         this.processDetail = '美颜后颜值评分中…';
         const scores = await this.beauty.analyzeMulti(res.buf, res.w, res.h);
         if (scores.length > 0) {
-          bestRes = res;
-          bestScores = scores;
           const main = scores[0].total;
-          this.processDetail = main >= 0 ? `当前最高 ${main} 分` : '';
+          // ★ 保留"主体脸得分最高"的一级——旧版无条件覆盖取最后一级
+          //   （美颜最重、几何分最低），"美颜后分值更低"的逻辑根因
+          if (bestMain < 0 || main > bestMain) {
+            bestMain = main;
+            bestRes = res;
+            bestScores = scores;
+          }
+          this.processDetail = bestMain >= 0 ? `当前最高 ${bestMain} 分` : '';
           if (main >= 100) break;
         }
       }
@@ -703,6 +870,7 @@ struct Index {
     .layoutWeight(1)
     .height('100%')
     .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
   }
 
   // ★ 结果浮层（照片为中心：大图 + 分数醒目 + 底部操作排）
@@ -730,20 +898,21 @@ struct Index {
           .width('100%')
           .layoutWeight(1)
         }
-        // 多人入镜：逐脸前后分数对比胶囊
+        // 多人入镜：逐脸前后分数对比胶囊（Flex 换行——多脸时不再溢出遮挡）
         if (this.facePairs.length > 0) {
-          Row({ space: 6 }) {
+          Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Center }) {
             ForEach(this.facePairs, (pair: string, idx: number) => {
               Text(pair)
                 .fontSize(11)
                 .fontColor('#FFFFFF')
                 .padding({ left: 12, right: 12, top: 5, bottom: 5 })
+                .margin(3)
                 .borderRadius(12)
                 .backgroundColor('rgba(255,255,255,0.14)')
             }, (pair: string, idx: number) => `${pair}_${idx}`)
           }
           .width('100%')
-          .justifyContent(FlexAlign.Center)
+          .margin({ top: 10 })
         }
       } else {
         // 颜值 / 美颜：大图 + 大分数
@@ -848,6 +1017,25 @@ struct Index {
   @Builder
   FaceOverlayLayer() {
     Column() {
+      // ① 人脸框热区：整框可点（点击弹出/收起该脸分项评分卡）；选中时显示
+      //    与标签同色的圆角描边（华为相机聚焦框风格），未选中时透明不挡视线
+      ForEach(this.liveFaces, (f: LiveFace) => {
+        Column()
+          .position({ x: f.boxX, y: f.boxY })
+          .width(f.boxW > 0 ? f.boxW : 0)
+          .height(f.boxH > 0 ? f.boxH : 0)
+          .borderRadius(14)
+          // 近透明底色：保证空白热区响应触摸测试（纯空容器不保证可点）
+          .backgroundColor('rgba(0,0,0,0.01)')
+          .border({
+            width: 1.5,
+            color: this.selectedTid === f.tid ? FACE_PALETTE[f.colorIdx] : 'rgba(255,255,255,0)'
+          })
+          .onClick(() => {
+            this.selectedTid = this.selectedTid === f.tid ? -1 : f.tid;
+          })
+      }, (f: LiveFace) => `box_${f.tid}_${Math.round(f.boxX)}_${Math.round(f.boxY)}_${Math.round(f.boxW)}_${this.selectedTid === f.tid}`)
+      // ② 标签 + 分项卡（渲染在后 → 覆盖热区上层，标签/卡片自身可点）
       ForEach(this.liveFaces, (f: LiveFace) => {
         Column({ space: 6 }) {
           // 小标签：颜值分 + 性别/年龄（点击展开/收起分项卡）
@@ -981,10 +1169,13 @@ struct Index {
               if (rawId && previewId) this.startCamera(rawId, previewId);
             }, 300);
           })
-        // 捏合变焦触摸层（与预览同尺寸，ClickEvent 坐标即预览本地坐标）
+        // 捏合变焦触摸层（与预览同尺寸，ClickEvent 坐标即预览本地坐标）；
+        // 单击画面：先收起展开的分项卡，美颜模式下再收起滑条面板（实时效果保留）
         Column()
           .width(this.previewW > 0 ? this.previewW : '100%')
           .height(this.previewH > 0 ? this.previewH : '100%')
+          // 近透明底色：保证空白区域响应触摸/手势测试（纯空容器不保证）
+          .backgroundColor('rgba(0,0,0,0.01)')
           .gesture(PinchGesture({ fingers: 2 })
             .onActionStart((event: GestureEvent) => {
               this.pinchStartZoom = this.zoomRatio;
@@ -992,6 +1183,13 @@ struct Index {
             .onActionUpdate((event: GestureEvent) => {
               this.applyPinchZoom(this.pinchStartZoom * event.scale);
             }))
+          .onClick(() => {
+            if (this.selectedTid >= 0) {
+              this.selectedTid = -1;
+            } else if (this.mode === 1 && this.beautyPanelOpen) {
+              this.beautyPanelOpen = false;
+            }
+          })
         // 未就绪黑遮罩
         if (!this.previewReady) {
           Column()
@@ -1010,8 +1208,9 @@ struct Index {
 
       // ④ 底部控制区（透传触摸到预览层，控件自身可点）
       Column({ space: 16 }) {
-        // 美颜模式：四项滑条毛玻璃面板（onChange 即改即推，实时美颜每帧生效）
-        if (this.mode === 1 && !this.resultVisible && !this.processing) {
+        // 美颜模式：四项滑条毛玻璃面板（onChange 即改即推，实时美颜每帧生效）；
+        // 点击画面收起（beautyPanelOpen），下方胶囊随时展开
+        if (this.mode === 1 && this.beautyPanelOpen && !this.resultVisible && !this.processing) {
           Column({ space: 12 }) {
             this.SliderRow({ label: '美肤', val: this.skinSld, onchg: (v: number): void => { this.skinSld = v; this.pushLiveBeauty(); } })
             this.SliderRow({ label: '大眼', val: this.eyeSld, onchg: (v: number): void => { this.eyeSld = v; this.pushLiveBeauty(); } })
@@ -1023,6 +1222,24 @@ struct Index {
           .borderRadius(24)
           .backgroundColor('rgba(20,20,20,0.30)')
           .backdropBlur(24)
+        }
+
+        // 美颜面板收起时的展开胶囊（华为相机风格图标按钮：美化图标 + 文案）
+        if (this.mode === 1 && !this.beautyPanelOpen && !this.resultVisible && !this.processing) {
+          Row({ space: 6 }) {
+            SymbolGlyph($r('sys.symbol.camera_beautify_fill'))
+              .fontSize(18)
+              .fontColor(['#FFFFFF'])
+            Text('美颜')
+              .fontSize(13)
+              .fontColor('#FFFFFF')
+          }
+          .alignItems(VerticalAlign.Center)
+          .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+          .borderRadius(17)
+          .backgroundColor('rgba(255,255,255,0.18)')
+          .backdropBlur(12)
+          .onClick(() => { this.beautyPanelOpen = true; })
         }
 
         // 变焦胶囊排：− 当前倍率 +（捏合/按钮均走系统硬变焦，能力范围内全量支持）
@@ -1089,7 +1306,7 @@ struct Index {
 
         // 快门排：图库缩略 | 大快门 | 翻转摄像头
         Row() {
-          // 图库缩略（保存后显示最近结果缩略图）
+          // 图库缩略（保存后显示最近结果缩略图；未保存时显示图库图标）
           Stack() {
             if (this.thumbPm) {
               Image(this.thumbPm)
@@ -1097,9 +1314,9 @@ struct Index {
                 .objectFit(ImageFit.Cover)
                 .borderRadius(12)
             } else {
-              Text('图库')
-                .fontSize(10)
-                .fontColor('rgba(255,255,255,0.75)')
+              SymbolGlyph($r('sys.symbol.picture'))
+                .fontSize(22)
+                .fontColor(['rgba(255,255,255,0.75)'])
             }
           }
           .width(50).height(50)
@@ -1120,17 +1337,18 @@ struct Index {
           }
           .onClick(() => { this.onShutter(); })
 
-          // 翻转摄像头
-          Text('翻转')
-            .fontSize(11)
-            .fontColor('#FFFFFF')
-            .width(50).height(50)
-            .textAlign(TextAlign.Center)
-            .borderRadius(25)
-            .backgroundColor('rgba(255,255,255,0.16)')
-            .onClick(() => {
-              this.selectCamera(this.cameraPosition === 0 ? 1 : 0);
-            })
+          // 翻转摄像头（华为相机同款：白色圆形按钮 + 翻转相机符号图标）
+          Stack() {
+            SymbolGlyph($r('sys.symbol.switch_camera'))
+              .fontSize(24)
+              .fontColor(['#FFFFFF'])
+          }
+          .width(50).height(50)
+          .borderRadius(25)
+          .backgroundColor('rgba(255,255,255,0.16)')
+          .onClick(() => {
+            this.selectCamera(this.cameraPosition === 0 ? 1 : 0);
+          })
         }
         .width('80%')
         .alignItems(VerticalAlign.Center)

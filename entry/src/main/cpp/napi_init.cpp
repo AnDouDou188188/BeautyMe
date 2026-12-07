@@ -311,7 +311,7 @@ static void AnalyzeFacesExecute(napi_env env, void *data) {
     constexpr int kStillMaxFaces = 8;
     constexpr int kFaceFloats = 228;
     std::vector<float> faces(static_cast<size_t>(kStillMaxFaces) * kFaceFloats, 0.0f);
-    const int n = face_bridge::faceDetect(ctx->in.data(), w, h, faces.data(), kStillMaxFaces);
+    const int n = face_bridge::faceDetectStill(ctx->in.data(), w, h, faces.data(), kStillMaxFaces);
     std::string json = "{\"count\":" + std::to_string(n) +
                        ",\"ready\":true,\"dw\":" + std::to_string(w) +
                        ",\"dh\":" + std::to_string(h);
@@ -443,11 +443,11 @@ static void BeautyApplyExecute(napi_env env, void *data) {
             std::swap(ctx->in[i], ctx->in[i + 2]);
         }
     }
-    // 全强度为 0：原样直通
+    // 全强度为 0：原样直通（强度系数与 beauty_ops.cpp BeautyApply 保持一致）
     const float skinK = ctx->skin * 0.01f;
-    const float eyeK = ctx->eye * 0.01f * 0.45f;
+    const float eyeK = ctx->eye * 0.01f * 0.35f;
     const float slimK = ctx->slim * 0.01f;
-    const float whiteK = ctx->white * 0.01f * 0.35f;
+    const float whiteK = ctx->white * 0.01f * 0.40f;
     if (skinK <= 0.0f && eyeK <= 0.0f && slimK <= 0.0f && whiteK <= 0.0f) {
         ctx->out = ctx->in;
         ctx->ok = true;
@@ -468,7 +468,7 @@ static void BeautyApplyExecute(napi_env env, void *data) {
     constexpr int kMaxFaces = 4;
     constexpr int kFaceFloats = 228;
     std::vector<float> faces(static_cast<size_t>(kMaxFaces) * kFaceFloats, 0.0f);
-    const int n = face_bridge::faceDetect(detImg.data, dw, dh, faces.data(), kMaxFaces);
+    const int n = face_bridge::faceDetectStill(detImg.data, dw, dh, faces.data(), kMaxFaces);
     if (n <= 0) {
         ctx->err = "no_face";
         return;

@@ -40,6 +40,7 @@ namespace face_bridge {
         int (*face_is_ready)(void);
         void (*face_release)(void);
         int (*face_detect_rgba)(const uint8_t *, int, int, float *, int);
+        int (*face_detect_rgba_still)(const uint8_t *, int, int, float *, int);
     };
 
     // ★ 全局状态：g_mutex 只保护加载/卸载流程（保证 dlopen 全进程仅一次）；
@@ -90,10 +91,12 @@ namespace face_bridge {
             api.face_release = (void (*)(void)) dlsym(h, "face_release");
             api.face_detect_rgba = (int (*)(const uint8_t *, int, int, float *, int))
                     dlsym(h, "face_detect_rgba");
+            api.face_detect_rgba_still = (int (*)(const uint8_t *, int, int, float *, int))
+                    dlsym(h, "face_detect_rgba_still");
 
             // ★ 符号完整性校验：任一为空即 dlclose 回滚（防"半初始化"状态）
             if (!api.face_init || !api.face_is_ready || !api.face_release ||
-                !api.face_detect_rgba) {
+                !api.face_detect_rgba || !api.face_detect_rgba_still) {
                 LOGE("dlsym incomplete for %{public}s", name);
                 log_dlerror(name);
                 dlclose(h);
@@ -158,6 +161,16 @@ namespace face_bridge {
         static std::mutex s_face_detect_mutex;
         std::lock_guard<std::mutex> lock(s_face_detect_mutex);
         return g_api.face_detect_rgba(rgba, w, h, facesOut, maxFaces);
+    }
+
+    // ★ faceDetectStill：静图单帧检测（拍照评分/美颜前检测/满分挑战）。
+    //   走 libface face_detect_rgba_still——不触碰实时轨迹的 track 中值缓冲，
+    //   逐帧独立出分；与 faceDetect 共用同一互斥（检测会话非并发安全）
+    int faceDetectStill(const uint8_t *rgba, int w, int h, float *facesOut, int maxFaces) {
+        if (!isLoaded()) return 0;
+        static std::mutex s_face_detect_mutex;
+        std::lock_guard<std::mutex> lock(s_face_detect_mutex);
+        return g_api.face_detect_rgba_still(rgba, w, h, facesOut, maxFaces);
     }
 
 }  // namespace face_bridge

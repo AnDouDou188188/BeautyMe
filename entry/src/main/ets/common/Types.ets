@@ -9,7 +9,7 @@ export interface FaceRaw {
   gender: number;   // 0=女 1=男 -1=未知
   age: number;      // -1=未知
   beauty: number;   // 0~100，-1=未知
-  comps: number[];  // 7 分项（各 0~100，-1=未知）：对称/眼形/眉形/鼻形/嘴形/三庭/眼型
+  comps: number[];  // 7 分项（各 0~100，-1=未知）：对称/眼形/眉形/鼻形/嘴形/三庭/肤质
   x: number;
   y: number;
   w: number;
@@ -75,5 +75,6 @@ export function emptyBeautyScore(): BeautyScore {
   };
 }
 
-// ★ 7 分项中文标签（与 FaceNet.cpp comp[0..6] 一一对应）
-export const COMP_LABELS: string[] = ['对称', '眼形', '眉形', '鼻形', '嘴形', '三庭', '眼型'];
+// ★ 7 分项中文标签（与 FaceNet.cpp comp[0..6] 一一对应；
+//   [6] 为肤质——脸颊亮度+平滑度，磨皮/美白直接提升该分项）
+export const COMP_LABELS: string[] = ['对称', '眼形', '眉形', '鼻形', '嘴形', '三庭', '肤质'];

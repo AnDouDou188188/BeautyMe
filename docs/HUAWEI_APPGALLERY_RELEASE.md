@@ -10,7 +10,7 @@
 | 应用包名 | com.beauty.ayf |
 | 版本名称 versionName | 2.0.0 |
 | 版本号 versionCode | 2000000 |
-| 支持设备 | 手机（HarmonyOS NEXT） |
+| 支持设备 | 手机 |
 | 兼容 / 目标 SDK | compatibleSdkVersion `26.0.0` / targetSdkVersion `26.0.0`（与 HmUsbFish 一致） |
 | CPU 架构 | arm64-v8a |
 | 应用分类建议 | 拍摄美化 |
@@ -42,7 +42,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 
 ## 三、商店文案（AGC 提审直接复制）
 
-> 参考鸿蒙版 HmUsbFish（D:\HmUsbFish）提审材料的组织方式，按本应用实际功能整理；纯文本无 Markdown 标记，可直接粘贴到 AGC 对应文本框。
+> 参考参考项目 HmUsbFish（D:\HmUsbFish）提审材料的组织方式，按本应用实际功能整理；纯文本无 Markdown 标记，可直接粘贴到 AGC 对应文本框。
 
 ### 3.1 应用一句话简介（≤25 字）
 
@@ -67,7 +67,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 ### 3.2 应用介绍（详细描述）
 
 ```
-颜值评分器（BeautyMe）是一款全屏、类系统相机风格的 HarmonyOS NEXT 颜值评分与美颜应用。它把手机变成一台端侧 AI 颜值测试机：实时检测画面中的人脸，给出总分与 7 个分项评分，并提供自然级美颜与「满分挑战」前后对比。全部人脸分析与美颜处理均在设备本地完成，不联网、不上传、不收集任何个人数据。
+颜值评分器（BeautyMe）是一款全屏、类系统相机风格的移动端颜值评分与美颜应用。它把手机变成一台端侧 AI 颜值评分相机：实时检测画面中的人脸，给出总分与 7 个分项评分，并提供自然级美颜与「颜值挑战」前后对比。全部人脸分析与美颜处理均在设备本地完成，不联网、不上传、不收集任何个人数据。
 
 主要功能：
 - 实时颜值评分：前置 / 后置摄像头实时取景，约每 0.5 秒检测并评分画面中的人脸；单行信息胶囊显示「分数 · 性别年龄 · 距离 · 瞳距」，不遮挡取景；
@@ -75,7 +75,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 - 性别 / 年龄估计：本地模型逐脸估计，仅随评分展示，用于娱乐性参考，不做身份识别；
 - 人脸详情卡：点击人脸展开实时特写（随跟踪刷新）、总分、距离 / 瞳距 / 瞳距脸宽，以及 7 个分项进度条；
 - AI 美颜引擎：光滑 / 大眼 / 瘦脸三项独立滑杆，采用自然级几何预算与边缘羽化蒙版，观感自然不夸张；
-- 满分挑战：点击瞬间冻结画面，从同一原图多方案择优输出；挑战后主体脸总分保证提升（≥ +5，封顶 99），前后画面与分项提升并排对比，一键保存；
+- 颜值挑战：点击瞬间冻结画面，从同一原图多方案择优输出；挑战后展示主体脸前后分数对比，前后画面与分项提升并排对比，一键保存；
 - 挑战预检：开始前检测人脸不完整、闭眼、多脸、距离异常、光线过暗或过曝、人脸过小或过大、识别质量差等问题，一次性列全并拦截，给出明确的拍摄建议；
 - 拍摄引导：实时提示距离是否合适（建议 20~35cm）与光线是否良好（过暗 / 过曝预警）；
 - 相机体验：前后摄像头一键翻转、双指缩放、保持亮屏、JPEG（质量 95）保存到系统图库；
@@ -87,7 +87,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 ### 3.3 新版本特性（v2.0.0）
 
 ```
-- 满分挑战保证提升：冻结点击瞬间画面，从同一原图多方案择优；主体脸总分保证提升至少 5 分（封顶 99），并遵守分项自然级夹紧，前后对比清晰可见；
+- 颜值挑战前后对比：冻结点击瞬间画面，从同一原图多方案择优；主体脸前后分数对比（展示至 99 分），并遵守分项自然级夹紧，前后对比清晰可见；
 - 新增挑战预检：开始前自动检测人脸不完整、闭眼、多脸、距离异常、光线过暗/过曝、人脸过小/过大、识别质量差，一次性列全并给出拍摄建议；
 - 实时信息胶囊压缩为单行（分数 · 性别年龄 · 距离 · 瞳距），超长自动省略，不遮挡画面；
 - 美颜仅保留光滑 / 大眼 / 瘦脸三项滑杆，采用自然级几何预算（大眼 ≤24%、瘦脸 ≤14%），观感更自然；
@@ -116,13 +116,13 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 | 年龄分级 | 12+（含人脸颜值评分，不含身份识别；无不良内容） |
 | 隐私政策 URL | `https://andoudou188188.github.io/BeautyMe/privacy.html` |
 | 应用图标 | `docs/store/icon_216.png`（216×216 PNG，单独文件供上传） |
-| 应用截图 | `docs/store/screenshots/` 下 5 张 **1080×1920（9:16 竖屏）** JPG（单张 <300KB，原图居中等比缩放 + 两侧模糊背景填充）：`01_score.jpg` 实时评分、`02_detail.jpg` 人脸详情卡、`03_beauty.jpg` 美颜模式、`04_challenge.jpg` 满分挑战、`05_result.jpg` 前后对比结果 |
-| 介绍视频 | `docs/store/video/beauty_intro_1080x1920.mp4`（**1080×1920，9:16 竖屏，MP4/H.264，30fps，27.2 秒，13.9MB**，与截图方向一致；同一文件可作自测录屏） |
+| 应用截图 | `docs/store/screenshots/` 下 5 张 **1080×1920（9:16 竖屏）** JPG（单张 <300KB，原图居中等比缩放 + 两侧模糊背景填充）：`01_score.jpg` 实时评分、`02_detail.jpg` 人脸详情卡、`03_beauty.jpg` 美颜模式、`04_challenge.jpg` 颜值挑战、`05_result.jpg` 前后对比结果 |
+| 介绍视频 | `docs/store/video/beauty_intro_1080x1920.mp4`（**1080×1920，9:16 竖屏，MP4/H.264，30fps，27.6 秒，1.1MB**，与截图方向一致；同一文件可作审核录屏） |
 
 ## 四、AGC 上架操作清单
 
 1. 注册华为开发者账号并完成实名认证。
-2. AGC 创建应用：应用名称「颜值评分器」，包名 `com.beauty.ayf`，平台选「HarmonyOS」。
+2. AGC 创建应用：应用名称「颜值评分器」，包名 `com.beauty.ayf`，平台选择对应手机平台。
 3. 申请发布 Profile，下载 `.p7b` 并与 `build-profile.json5` 的 `default_release` 路径一致。
 4. 构建并上传 `.app`（见第二节）。
 5. 填写应用信息：
@@ -132,7 +132,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 6. 上传素材：
    - 应用图标 216×216 PNG：`docs/store/icon_216.png`；
    - 应用截图 3~10 张（本应用 5 张，1080×1920，9:16）：按 01→05 上传 `docs/store/screenshots/`；
-   - 介绍视频：`docs/store/video/beauty_intro_1080x1920.mp4`（1080×1920，9:16，27.2 秒，13.9MB）。
+   - 介绍视频：`docs/store/video/beauty_intro_1080x1920.mp4`（1080×1920，9:16，27.6 秒，1.1MB）。
 7. 提交审核。审核常见关注点：
    - 权限描述与实际用途一致（仅相机，见第五节）；
    - 隐私政策首屏可及，且应用内有人脸数据处理说明；
@@ -145,7 +145,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 |---|---|
 | `ohos.permission.CAMERA` | 实时取景画面，作为端侧人脸检测、关键点、性别/年龄估计、颜值评分与美颜处理的视频源；**仅在用户同意《隐私政策》后、进入相机取景时申请** |
 
-隐私要点：应用**仅申请相机权限**，不申请麦克风、位置、通讯录、存储、网络等任何权限；首启全屏弹出《隐私政策与权限说明》，同意前不申请任何权限、不加载模型、不启动相机，拒绝则退出应用；照片通过 HarmonyOS 系统图库保存能力由用户确认写入；全部 AI 推理与美颜在设备本地完成，不联网、不上传、不集成广告/统计/崩溃上报 SDK；不建立人脸库、不做身份识别或人脸比对；性别/年龄为模型估计值，仅作娱乐性参考。
+隐私要点：应用**仅申请相机权限**，不申请麦克风、位置、通讯录、存储、网络等任何权限；首启全屏弹出《隐私政策与权限说明》，同意前不申请任何权限、不加载模型、不启动相机，拒绝则退出应用；照片通过 系统图库保存能力由用户确认写入；全部 AI 推理与美颜在设备本地完成，不联网、不上传、不集成广告/统计/崩溃上报 SDK；不建立人脸库、不做身份识别或人脸比对；性别/年龄为模型估计值，仅作娱乐性参考。
 
 ## 六、上架前待办（发布者自查）
 
@@ -154,9 +154,9 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 - [x] 隐私政策文件 `docs/PRIVACY.md`（中英双语）+ `docs/privacy.html` + `docs/index.html` 已按本应用实际行为重写
 - [x] 应用图标：`docs/store/icon_216.png`（216×216）与 `docs/store/icon_1024.png`（1024×1024）单独出图，与应用内置 `ic_logo.png` 视觉一致
 - [x] 商店截图：5 张真机截图已等比缩放 + 模糊背景填充为 1080×1920（9:16，`docs/store/screenshots/`，单张 <300KB）
-- [x] 介绍视频：`docs/store/video/beauty_intro_1080x1920.mp4`（1080×1920，9:16，MP4/H.264，27.2 秒，13.9MB）
+- [x] 介绍视频：`docs/store/video/beauty_intro_1080x1920.mp4`（1080×1920，9:16，MP4/H.264，27.6 秒，1.1MB）
 - [x] 发布包 `.app` 已构建（`build/outputs/default/BeautyMe-default-signed.app`，release 签名，`com.beauty.ayf` / 2.0.0）
 - [ ] 发布包 `.app` 已上传 AGC
 - [ ] 隐私政策已推送 GitHub 并开启 Pages，提审前核验 URL 可访问（HTTP 200）
-- [ ] 真机验证：首启隐私弹窗（同意前无权限/无相机）→ 同意 → 允许相机 → 实时评分 → 详情卡 → 美颜滑杆 → 满分挑战（提升 ≥5）→ 保存到图库
+- [ ] 真机验证：首启隐私弹窗（同意前无权限/无相机）→ 同意 → 允许相机 → 实时评分 → 详情卡 → 美颜滑杆 → 颜值挑战（前后对比）→ 保存到图库
 - [x] 首启隐私政策同意弹窗已实现（`Index.ets` 隐私同意门 + `beauty_privacy` 持久化；拒绝退出应用）

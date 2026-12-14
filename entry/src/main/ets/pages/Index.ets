@@ -4,7 +4,7 @@
 // ║ 【页面职责】全屏相机取景（华为相机风格）+ 三大模式：                          ║
 // ║   ① 颜值：实时人脸检测评分（顶部玻璃卡片 500ms 轮询），快门 → 评分结果卡      ║
 // ║   ② 美颜：三项自研 AI 美颜滑条（光滑/大眼/瘦脸），快门 → 美颜结果卡          ║
-// ║   ③ 满分挑战：逐步加强美颜直至颜值 100 分，展示前后对比                        ║
+// ║   ③ 颜值挑战：逐步加强美颜直至颜值 100 分，展示前后对比                        ║
 // ║ 【帧链路】CameraService 双 PreviewOutput（cam_raw 显示 surface +             ║
 // ║   createYuvReceiver 接收 surface）→ native 管线（NV21→RGBA→旋转镜像）        ║
 // ║   → preview XComponent 推流上屏；captureLatestFrame 取显示帧供评分/美颜      ║
@@ -55,7 +55,7 @@ interface FaceCropResult {
   h: number;
 }
 
-// ★ 满分挑战细项提升（主体脸 7 分项：挑战前 → 挑战后 + 增量）
+// ★ 颜值挑战细项提升（主体脸 7 分项：挑战前 → 挑战后 + 增量）
 interface CompDelta {
   label: string;
   before: number;
@@ -93,7 +93,7 @@ struct Index {
   private zoomMax: number = 1.0;   // 硬/数字变焦上限（按会话能力刷新）
 
   // ───────── 模式与实时人脸 ─────────
-  @State mode: number = 0;             // 0=颜值 1=美颜 2=满分挑战
+  @State mode: number = 0;             // 0=颜值 1=美颜 2=颜值挑战
   @State liveFaces: LiveFace[] = [];   // 实时人脸（屏幕空间，含年龄/颜值/分项）
   @State selectedTid: number = -1;     // 点击展开分项评分卡的人脸 trackId
   // ★ 详情跟踪：选中某人后仅详情页持续裁切该脸特写，主画面不变焦
@@ -124,13 +124,13 @@ struct Index {
   // ───────── 处理中 / 结果浮层 ─────────
   @State processing: boolean = false;
   @State processText: string = '';
-  @State processDetail: string = '';        // 处理进度明细（满分挑战逐级实时刷新）
+  @State processDetail: string = '';        // 处理进度明细（颜值挑战逐级实时刷新）
   @State resultVisible: boolean = false;
-  @State compareMode: boolean = false;       // 满分挑战：前后对比布局
+  @State compareMode: boolean = false;       // 颜值挑战：前后对比布局
   @State resultScore: BeautyScore = emptyBeautyScore();
   @State beforeScore: number = -1;
-  @State facePairs: string[] = [];           // 满分挑战：逐脸前后分数对比文案
-  @State compDeltas: CompDelta[] = [];       // 满分挑战：主体脸 7 分项提升明细
+  @State facePairs: string[] = [];           // 颜值挑战：逐脸前后分数对比文案
+  @State compDeltas: CompDelta[] = [];       // 颜值挑战：主体脸 7 分项提升明细
   @State resultSaved: boolean = false;
   @State resultPm: image.PixelMap | null = null;
   @State beforePm: image.PixelMap | null = null;
@@ -144,7 +144,7 @@ struct Index {
   @State bottomInset: number = 0;
   @State toastMsg: string = '';
   private toastTimer: number = -1;
-  // ★ 满分挑战预检提示：非正常人脸（不完整/闭眼/多脸/距离/光线等）先提示再拦下
+  // ★ 颜值挑战预检提示：非正常人脸（不完整/闭眼/多脸/距离/光线等）先提示再拦下
   @State challengeWarn: string = '';
   private warnTimer: number = -1;
 
@@ -307,7 +307,7 @@ struct Index {
   }
 
   // ★ 系统返回键：优先关闭界面内的浮层，而不是直接切后台——
-  //   满分挑战处理中/结果卡时误触返回会把应用切后台，相机被系统
+  //   颜值挑战处理中/结果卡时误触返回会把应用切后台，相机被系统
   //   收回，回来后画面静止。处理中拦截返回（防止后台打断 AI 流程）
   onBackPress(): boolean {
     if (this.resultVisible) {
@@ -993,7 +993,7 @@ struct Index {
     return true;
   }
 
-  // ★ precheckChallenge：满分挑战前预检——把人脸不完整 / 闭眼 / 多张脸 /
+  // ★ precheckChallenge：颜值挑战前预检——把人脸不完整 / 闭眼 / 多张脸 /
   //   距离异常 / 光线异常 / 人脸过小或过大 / 五官质量差等非正常情况一次性
   //   收集成清单返回；返回空串表示可开始挑战。宁可提前拦下，也不拿一张
   //   拍歪/闭眼/不完整的脸去评分，避免出怪异结果。
@@ -1171,7 +1171,7 @@ struct Index {
     }
   }
 
-  // ★ 满分挑战：拍照 → native 多方案择优出一张尽量高分的图 → 前后对比卡。
+  // ★ 颜值挑战：拍照 → native 多方案择优出一张尽量高分的图 → 前后对比卡。
   //   native（challengeBeauty）：从同一张原图分别套用多组"实时美颜同款算子"
   //   强度（光滑/大眼/瘦脸，由弱到强、含不同侧重），逐组独立检测评分，
   //   取主体脸分数最高的一组输出。全程不做几何变形累积，画面与美颜模式一致，
@@ -1185,7 +1185,7 @@ struct Index {
       return;
     }
     this.processing = true;
-    this.processText = '满分挑战中…';
+    this.processText = '颜值挑战中…';
     this.processDetail = '';
     try {
       const cap = await this.captureFrame();
@@ -1193,7 +1193,7 @@ struct Index {
       // ★ 点击瞬间冻结画面：用这一刻的帧作为静止底图，避免处理过程中镜头
       //   继续运动导致"看到的和评分的不是同一张脸"
       this.freezePm = this.makePixelMap(cap.buf, cap.w, cap.h);
-      this.processText = '满分挑战中…';
+      this.processText = '颜值挑战中…';
       this.processDetail = '多方案自然美颜择优（实时美颜同款算子）…';
       const outcome = await this.beauty.challenge(cap.buf, cap.w, cap.h);
       if (!outcome) { this.showToast('未检测到人脸，请对准面部'); return; }
@@ -1393,9 +1393,9 @@ struct Index {
 
     Column() {
       if (this.compareMode) {
-        // 满分挑战：前后对比
-        Text(this.resultScore.total >= 100 ? '满分达成！' :
-          (this.resultScore.total >= 0 ? `已达最高 ${this.resultScore.total} 分` : 'AI 美颜完成'))
+        // 颜值挑战：前后对比
+        Text(this.resultScore.total >= 100 ? '评分完成！' :
+          (this.resultScore.total >= 0 ? `当前得分 ${this.resultScore.total} 分` : 'AI 美颜完成'))
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
           .fontColor('rgba(255,255,255,0.85)')
@@ -1958,7 +1958,7 @@ struct Index {
           .alignItems(VerticalAlign.Center)
         }
 
-        // 模式条（颜值 / 美颜 / 满分挑战）——统一走 switchMode：
+        // 模式条（颜值 / 美颜 / 颜值挑战）——统一走 switchMode：
         //   进出美颜模式同步开启/关闭实时美颜
         Row({ space: 8 }) {
           Text('颜值')
@@ -1977,7 +1977,7 @@ struct Index {
             .borderRadius(18)
             .backgroundColor(this.mode === 1 ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0)')
             .onClick(() => { this.switchMode(1); })
-          Text('满分挑战')
+          Text('颜值挑战')
             .fontSize(14)
             .fontWeight(this.mode === 2 ? FontWeight.Bold : FontWeight.Normal)
             .fontColor(this.mode === 2 ? '#FFFFFF' : 'rgba(255,255,255,0.60)')
@@ -2056,7 +2056,7 @@ struct Index {
           .hitTestBehavior(HitTestMode.None)
       }
 
-      // ⑤.5 满分挑战预检提示卡：一次列全不正常情况，明确可执行
+      // ⑤.5 颜值挑战预检提示卡：一次列全不正常情况，明确可执行
       if (this.challengeWarn !== '') {
         Column({ space: 10 }) {
           Row({ space: 9 }) {
@@ -2069,7 +2069,7 @@ struct Index {
             .width(24).height(24).borderRadius(12)
             .backgroundColor('#FFB240')
             .justifyContent(FlexAlign.Center)
-            Text('暂时无法开始满分挑战')
+            Text('暂时无法开始颜值挑战')
               .fontSize(16)
               .fontWeight(FontWeight.Bold)
               .fontColor('#FFFFFF')
@@ -2082,7 +2082,7 @@ struct Index {
             .lineHeight(21)
             .textAlign(TextAlign.Start)
             .width('100%')
-          Text('请按提示调整，稳定后再次点击「满分挑战」')
+          Text('请按提示调整，稳定后再次点击「颜值挑战」')
             .fontSize(11)
             .fontColor('rgba(255,255,255,0.55)')
             .width('100%')
@@ -2107,7 +2107,7 @@ struct Index {
             .fontSize(18)
             .fontWeight(FontWeight.Bold)
             .fontColor('#FFFFFF')
-          Text('相机用于实时人脸识别、美颜与满分挑战。未授权时仅相机功能不可用。')
+          Text('相机用于实时人脸识别、美颜与颜值挑战。未授权时仅相机功能不可用。')
             .fontSize(12)
             .fontColor('rgba(255,255,255,0.72)')
             .textAlign(TextAlign.Center)

@@ -1,8 +1,8 @@
 # BeautyMe · 颜值评分 · AI 美颜相机
 
-![Version](https://img.shields.io/badge/version-2.0.0-blue) ![Platform](https://img.shields.io/badge/platform-HarmonyOS%20NEXT-green) ![Offline](https://img.shields.io/badge/inference-100%25%20on--device-orange)
+![Version](https://img.shields.io/badge/version-2.0.0-blue) ![Platform](https://img.shields.io/badge/platform-mobile-green) ![Offline](https://img.shields.io/badge/inference-on--device-orange)
 
-**BeautyMe（颜值评分）** 是一款全屏、类华为相机风格的 HarmonyOS NEXT 相机应用，把手机变成一台**颜值测试机**。它内置端侧人脸 AI（人脸检测 + 106 关键点 + 性别/年龄/颜值评估）与自研 AI 美颜引擎，并提供三种模式：实时**颜值评分**、**美颜**、**满分挑战**（前后对比，持续提升你的颜值分）。
+**BeautyMe（颜值评分）** 是一款全屏、类系统相机风格的 移动端相机应用，把手机变成一台**颜值评分相机**。它内置端侧人脸 AI（人脸检测 + 106 关键点 + 性别/年龄/颜值评估）与自研 AI 美颜引擎，并提供三种模式：实时**颜值评分**、**美颜**、**颜值挑战**（前后对比，持续提升你的颜值分）。
 
 所有推理均在**设备本地**完成，无网络、无云端，人脸数据不出手机。
 
@@ -14,7 +14,7 @@
 |---|---|---|
 | ![颜值](screenshots/01_score.png) | ![详情](screenshots/02_detail.png) | ![美颜](screenshots/03_beauty.png) |
 
-| 满分挑战 | 挑战结果（前后对比） |
+| 颜值挑战 | 挑战结果（前后对比） |
 |---|---|
 | ![挑战](screenshots/04_challenge.png) | ![结果](screenshots/05_result.png) |
 
@@ -32,7 +32,7 @@
 | 性别 / 年龄 | 本地模型逐脸估计，随分数展示 |
 | 人脸详情卡 | 点击人脸弹出实时特写（随跟踪刷新）+ 总分 + 距离/瞳距/瞳距脸宽 + 7 分项进度条 |
 | AI 美颜引擎 | 光滑 / 大眼 / 瘦脸三项独立滑杆，自然级几何预算，边缘羽化蒙版，观感不下重手 |
-| 满分挑战 | 点击瞬间冻结画面，从同一原图多方案择优；挑战后主体脸总分保证提升（≥ +5，封顶 99），前后分项对比一目了然 |
+| 颜值挑战 | 点击瞬间冻结画面，从同一原图多方案择优；挑战后展示主体脸前后分数对比，前后分项对比一目了然 |
 | 挑战预检 | 开始前检测人脸不完整 / 睁眼度（闭眼）/ 多脸 / 距离异常 / 光线过暗过曝 / 人脸过小过大 / 识别质量差，问题一次性列全并拦截 |
 | 保持亮屏 | 相机预览期间关闭自动锁屏，评分/挑战过程中屏幕不会熄灭 |
 | 保存到图库 | 拍摄结果以 JPEG（质量 95）编码保存为 `Beauty_*.jpg` |
@@ -41,7 +41,7 @@
 
 1. **颜值** —— 实时预览 + 浮动信息胶囊；点击快门拍摄并评分，点击人脸展开详情卡。
 2. **美颜** —— 光滑 / 大眼 / 瘦脸三项滑杆，实时应用到拍摄照片。
-3. **满分挑战** —— 冻结点击瞬间画面，端侧多方案择优输出，前后对比并行展示 7 分项提升。
+3. **颜值挑战** —— 冻结点击瞬间画面，端侧多方案择优输出，前后对比并行展示 7 分项提升。
 
 ## AI 能力
 
@@ -73,7 +73,7 @@
 ```
 entry/src/main/
 ├── cpp/
-│   ├── napi_init.cpp          # NAPI 桥：管线、人脸 AI、美颜算子、满分挑战
+│   ├── napi_init.cpp          # NAPI 桥：管线、人脸 AI、美颜算子、颜值挑战
 │   ├── yuv_pipeline.cpp/.h    # NV21→RGBA 管线 + 人脸绘制/睁眼度
 │   ├── beauty_ops.cpp/.h      # 导向滤波、美颜、理想脸重塑与几何预算
 │   ├── FaceBridge.*           # dlopen libface.so 桥
@@ -89,7 +89,7 @@ entry/src/main/
 
 ## 构建
 
-1. 用 **DevEco Studio**（HarmonyOS 7.0 / API 26）打开工程并同步。
+1. 用 **DevEco Studio**（API 26）打开工程并同步。
 2. 调试构建：`devecocli build`。
 3. 发布构建：`devecocli build --build-mode release --assemble-type assembleApp`（需在 DevEco Studio 中配置有效的发布证书与 Profile）。
 4. 产物输出到 `entry/build/default/outputs/default/`。

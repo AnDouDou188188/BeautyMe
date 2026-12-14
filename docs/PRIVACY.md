@@ -13,7 +13,7 @@
 
 ### 一、总则
 
-「颜值评分器（BeautyMe）」是一款运行在 HarmonyOS 设备上的端侧 AI 颜值评分与美颜相机应用：通过手机摄像头实时取景，在设备本地运行人脸检测、106 点关键点、性别/年龄估计与颜值评分模型，并提供光滑、大眼、瘦脸等美颜效果与「满分挑战」前后对比。
+「颜值评分器（BeautyMe）」是一款运行在移动设备上的端侧 AI 颜值评分与美颜相机应用：通过手机摄像头实时取景，在设备本地运行人脸检测、106 点关键点、性别/年龄估计与颜值评分模型，并提供光滑、大眼、瘦脸等美颜效果与「颜值挑战」前后对比。
 
 我们深知个人信息与面部图像对您的重要性。本应用遵循「最小必要」原则：
 
@@ -32,7 +32,7 @@
 说明：
 
 1. 本应用**仅申请相机权限**，不申请麦克风、位置、通讯录、存储、联网等权限。
-2. 拍摄结果通过 HarmonyOS 系统图库保存能力（用户确认写入）保存到系统相册，**无需常驻媒体/存储权限**。
+2. 拍摄结果通过 系统图库保存能力（用户确认写入）保存到系统相册，**无需常驻媒体/存储权限**。
 3. 若您拒绝相机授权，应用仍可正常打开，但无法取景、评分与美颜；您可随时在系统「设置 → 应用 → 颜值评分器 → 权限」中重新开启。
 
 ### 三、我们如何处理信息
@@ -88,7 +88,7 @@
 
 ### 1. Overview
 
-BeautyMe ("颜值评分器") is an on-device AI face-scoring and beauty camera app for HarmonyOS. It uses the phone camera for live preview, runs face detection, 106-point landmarks, gender/age estimation and beauty scoring entirely on the device, and offers smoothing, eye enlargement, face slimming and a before/after "full-score challenge".
+BeautyMe ("颜值评分器") is an on-device AI face-scoring and beauty camera app for mobile devices. It uses the phone camera for live preview, runs face detection, 106-point landmarks, gender/age estimation and beauty scoring entirely on the device, and offers smoothing, eye enlargement, face slimming and a before/after "appearance challenge".
 
 We follow a data-minimization principle:
 
@@ -107,7 +107,7 @@ Please read this policy carefully before using the app.
 Notes:
 
 1. The app requests **only the camera permission** — no microphone, location, contacts, storage or network permissions.
-2. Captured photos are saved to the system gallery through HarmonyOS's user-confirmed media save capability; **no persistent media/storage permission is required**.
+2. Captured photos are saved to the system gallery through the system's user-confirmed media save capability; **no persistent media/storage permission is required**.
 3. If you deny camera access, the app still opens but cannot preview, score or beautify. You can re-enable it in Settings → Apps → BeautyMe → Permissions.
 
 ### 3. How Information Is Processed

@@ -1,11 +1,11 @@
 # 隐私政策 / Privacy Policy
 
-**应用名称 / App**: 颜值评分器（BeautyMe）
+**应用名称 / App**: 颜值评分器（AiBeauty）
 **应用包名 / Package**: com.beauty.ayf
 **生效日期 / Effective Date**: 2026-12-15
 **开发者 / Developer**: AnDouDou188188
 **联系方式 / Contact**: 18881810008
-**在线版网页 / Web version**: https://andoudou188188.github.io/BeautyMe/privacy.html
+**在线版网页 / Web version**: https://andoudou188188.github.io/AiBeauty/privacy.html
 
 ---
 
@@ -13,7 +13,7 @@
 
 ### 一、总则
 
-「颜值评分器（BeautyMe）」是一款运行在移动设备上的端侧 AI 颜值评分与美颜相机应用：通过手机摄像头实时取景，在设备本地运行人脸检测、106 点关键点、性别/年龄估计与颜值评分模型，并提供光滑、大眼、瘦脸等美颜效果与「颜值挑战」前后对比。
+「颜值评分器（AiBeauty）」是一款运行在移动设备上的端侧 AI 颜值评分与美颜相机应用：通过手机摄像头实时取景，在设备本地运行人脸检测、106 点关键点、性别/年龄估计与颜值评分模型，并提供光滑、大眼、瘦脸等美颜效果与「颜值挑战」前后对比。
 
 我们深知个人信息与面部图像对您的重要性。本应用遵循「最小必要」原则：
 
@@ -80,7 +80,7 @@
 如对本隐私政策有任何疑问、意见或建议，请通过以下方式联系开发者：
 
 - 电话：18881810008
-- GitHub：https://github.com/AnDouDou188188/BeautyMe
+- GitHub：https://github.com/AnDouDou188188/AiBeauty
 
 ---
 
@@ -88,7 +88,7 @@
 
 ### 1. Overview
 
-BeautyMe ("颜值评分器") is an on-device AI face-scoring and beauty camera app for mobile devices. It uses the phone camera for live preview, runs face detection, 106-point landmarks, gender/age estimation and beauty scoring entirely on the device, and offers smoothing, eye enlargement, face slimming and a before/after "appearance challenge".
+AiBeauty ("颜值评分器") is an on-device AI face-scoring and beauty camera app for mobile devices. It uses the phone camera for live preview, runs face detection, 106-point landmarks, gender/age estimation and beauty scoring entirely on the device, and offers smoothing, eye enlargement, face slimming and a before/after "appearance challenge".
 
 We follow a data-minimization principle:
 
@@ -108,7 +108,7 @@ Notes:
 
 1. The app requests **only the camera permission** — no microphone, location, contacts, storage or network permissions.
 2. Captured photos are saved to the system gallery through the system's user-confirmed media save capability; **no persistent media/storage permission is required**.
-3. If you deny camera access, the app still opens but cannot preview, score or beautify. You can re-enable it in Settings → Apps → BeautyMe → Permissions.
+3. If you deny camera access, the app still opens but cannot preview, score or beautify. You can re-enable it in Settings → Apps → AiBeauty → Permissions.
 
 ### 3. How Information Is Processed
 
@@ -151,4 +151,4 @@ Material changes will be announced in the app release notes and on this page. Co
 ### 9. Contact
 
 - Phone: 18881810008
-- GitHub: https://github.com/AnDouDou188188/BeautyMe
+- GitHub: https://github.com/AnDouDou188188/AiBeauty

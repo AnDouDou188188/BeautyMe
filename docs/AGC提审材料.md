@@ -1,4 +1,4 @@
-# 颜值评分器（BeautyMe）· 华为应用市场（AGC）上架提审材料
+# 颜值评分器（AiBeauty）· 华为应用市场（AGC）上架提审材料
 
 > 包名 `com.beauty.ayf` · 应用名「颜值评分器」· 版本 **v2.0.0**（versionCode 2000000）
 > 核心定位：**端侧 AI 颜值评分 + 自然级美颜 + 颜值挑战前后对比**
@@ -12,11 +12,11 @@
 
 | 素材 | 文件路径 | 规格（对照华为应用市场要求） | 状态 |
 |---|---|---|---|
-| 应用图标（单独文件用于上传） | `docs/store/icon_216.png` | **216×216 PNG**，满幅无圆角（系统自动裁切），品牌粉底 + BeautyMe 标识 | ✅ 已就绪 |
+| 应用图标（单独文件用于上传） | `docs/store/icon_216.png` | **216×216 PNG**，满幅无圆角（系统自动裁切），品牌粉底 + AiBeauty 标识 | ✅ 已就绪 |
 | 应用图标（高清备份） | `docs/store/icon_1024.png` | 1024×1024 PNG，供官网 / 其他渠道使用 | ✅ 已就绪 |
 | 应用截图（5 张，要求 3~10 张） | `docs/store/screenshots/01_score.jpg`<br>`docs/store/screenshots/02_detail.jpg`<br>`docs/store/screenshots/03_beauty.jpg`<br>`docs/store/screenshots/04_challenge.jpg`<br>`docs/store/screenshots/05_result.jpg` | **1080×1920 px（9:16 竖屏）**，JPG，单张 235~296 KB（均 <5 MB） | ✅ 已就绪 |
-| 隐私政策（公网 URL） | `docs/privacy.html`、`docs/index.html`、`docs/PRIVACY.md` | GitHub Pages：`https://andoudou188188.github.io/BeautyMe/privacy.html` | ⚠️ 需推送仓库并开启 Pages 后核验 |
-| 上架安装包（发布签名） | `build/outputs/default/BeautyMe-default-signed.app` | 应用安装包（.app），**releaseKey 签名，包名 `com.beauty.ayf`，版本 2.0.0/2000000** | ✅ 已构建（30.4 MB） |
+| 隐私政策（公网 URL） | `docs/privacy.html`、`docs/index.html`、`docs/PRIVACY.md` | GitHub Pages：`https://andoudou188188.github.io/AiBeauty/privacy.html` | ⚠️ 需推送仓库并开启 Pages 后核验 |
+| 上架安装包（发布签名） | `build/outputs/default/AiBeauty-default-signed.app` | 应用安装包（.app），**releaseKey 签名，包名 `com.beauty.ayf`，版本 2.0.0/2000000** | ✅ 已构建（30.4 MB） |
 | 介绍视频 | `docs/store/video/beauty_intro_1080x1920.mp4` | **1080×1920 px（9:16 竖屏），MP4（H.264），30fps，27.6 秒，1.1 MB**（15 秒~2 分钟、<500 MB） | ✅ 已就绪 |
 
 > 说明：`docs/store/` 为应用市场私有材料目录；旧版的探鱼素材已移至 `docs/store/_legacy_fish/`，不参与本次提审。
@@ -46,14 +46,14 @@
 1. **创建应用**（若已创建可跳过）：[AppGallery Connect](https://developer.huawei.com/consumer/cn/service/josp/agc/index.html) → 「我的项目」→ 添加应用 → 平台选择对应手机平台，应用名称「颜值评分器」，包名 `com.beauty.ayf`，分类「拍摄美化」。
 2. **申请发布 Profile**：「用户与访问」→「证书、APP ID 与 Profile」→ 「Profile」→ 新增 **发布（release）** 类型；受理通过后下载 `.p7b`，保存为：
    ```
-   C:\Users\18882\.ohos\config\default_BeautyMe_6EEqcOaF3hVRABTHwM71P2sAyMkdcBfw5iNofYb03xQ_release=.p7b
+   C:\Users\18882\.ohos\config\default_AiBeauty_6EEqcOaF3hVRABTHwM71P2sAyMkdcBfw5iNofYb03xQ_release=.p7b
    ```
    > ✅ 已用 `D:\beautyRelease.p7b` 覆盖上述路径；该 Profile 的 `bundle-name` 为 `com.beauty.ayf`，与工程一致，`default_release` 构建已验证成功。
 3. **构建上架包**：
    ```
    devecocli build --build-mode release --assemble-type assembleApp --signing-config default_release
    ```
-   产物：`build/outputs/default/BeautyMe-default-signed.app`（release 签名，AGC 上传的就是它）。
+   产物：`build/outputs/default/AiBeauty-default-signed.app`（release 签名，AGC 上传的就是它）。
 4. **上传安装包**：AGC「我的项目 → 应用 → 版本管理」创建版本（**2.0.0 / 2000000**）→ 上传 `.app`，等待系统校验包名 / 版本号 / 签名。
 5. **上传素材**：应用图标 `docs/store/icon_216.png` → 应用截图 `docs/store/screenshots/` 5 张 → 介绍视频 `docs/store/video/beauty_intro_1080x1920.mp4` → 填写隐私政策 URL 与下方文案。
 6. 提交审核。
@@ -65,10 +65,10 @@
 仓库 Settings → Pages → Source 选 **Deploy from a branch** → 分支 `main` / 目录 **/docs** → Save。提审时填写：
 
 ```
-https://andoudou188188.github.io/BeautyMe/privacy.html
+https://andoudou188188.github.io/AiBeauty/privacy.html
 ```
 
-- 备用入口 `https://andoudou188188.github.io/BeautyMe/` 自动跳转 `privacy.html`（`docs/index.html` 已配置）。
+- 备用入口 `https://andoudou188188.github.io/AiBeauty/` 自动跳转 `privacy.html`（`docs/index.html` 已配置）。
 - 隐私政策已按本应用实际行为重写（`docs/PRIVACY.md` + `docs/privacy.html`）：仅相机权限；全部人脸分析与美颜在设备本地完成；不联网、无第三方 SDK、不建人脸库、不做身份识别。
 - 上传前请先 `git add docs && git commit && git push`，确认 Pages 生效（浏览器打开 URL 返回 200）。
 
@@ -89,7 +89,7 @@ https://andoudou188188.github.io/BeautyMe/privacy.html
 | 分类 | 拍摄美化 |
 | 是否免费 | 免费 |
 | 年龄分级 | 12+（含人脸颜值评分，不含身份识别；无不良内容） |
-| 隐私政策 URL | `https://andoudou188188.github.io/BeautyMe/privacy.html` |
+| 隐私政策 URL | `https://andoudou188188.github.io/AiBeauty/privacy.html` |
 | 应用图标 | `docs/store/icon_216.png`（216×216 PNG） |
 | 应用截图 | `docs/store/screenshots/` 5 张，1080×1920（9:16），JPG，单张 <300 KB |
 | 介绍视频 | `docs/store/video/beauty_intro_1080x1920.mp4`（1080×1920，9:16，MP4/H.264，30fps，27.6 秒，1.1 MB） |
@@ -104,7 +104,7 @@ https://andoudou188188.github.io/BeautyMe/privacy.html
 ### 3.2 应用介绍（版本介绍 / 详细描述，纯文本可直接粘贴）
 
 ```
-颜值评分器（BeautyMe）是一款全屏、类系统相机风格的移动端颜值评分与美颜应用。它把手机变成一台端侧 AI 颜值评分相机：实时检测画面中的人脸，给出总分与 7 个分项评分，并提供自然级美颜与「颜值挑战」前后对比。全部人脸分析与美颜处理均在设备本地完成，不联网、不上传、不收集任何个人数据。
+颜值评分器（AiBeauty）是一款全屏、类系统相机风格的移动端颜值评分与美颜应用。它把手机变成一台端侧 AI 颜值评分相机：实时检测画面中的人脸，给出总分与 7 个分项评分，并提供自然级美颜与「颜值挑战」前后对比。全部人脸分析与美颜处理均在设备本地完成，不联网、不上传、不收集任何个人数据。
 
 主要功能：
 - 实时颜值评分：前置 / 后置摄像头实时取景，约每 0.5 秒检测并评分画面中的人脸；单行信息胶囊显示「分数 · 性别年龄 · 距离 · 瞳距」，不遮挡取景；
@@ -171,7 +171,7 @@ https://andoudou188188.github.io/BeautyMe/privacy.html
 
 ## 四、提审前自查清单
 
-- [ ] `BeautyMe-default-signed.app`（release 签名，`build/outputs/default/`）已构建并上传 AGC（v2.0.0 / 2000000）
+- [ ] `AiBeauty-default-signed.app`（release 签名，`build/outputs/default/`）已构建并上传 AGC（v2.0.0 / 2000000）
 - [x] **release 发布 Profile `.p7b` 已安装**（`D:\beautyRelease.p7b` → `..._release=.p7b`，`bundle-name` 为 `com.beauty.ayf`，构建验证通过）
 - [ ] 应用图标 `docs/store/icon_216.png`（216×216 PNG）已上传
 - [ ] 应用截图 `docs/store/screenshots/` 5 张（1080×1920，9:16，JPG）已按 01→05 顺序上传

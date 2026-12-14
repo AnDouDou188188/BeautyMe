@@ -1,8 +1,8 @@
-# BeautyMe · 颜值评分 · AI 美颜相机
+# AiBeauty · 颜值评分 · AI 美颜相机
 
 ![Version](https://img.shields.io/badge/version-2.0.0-blue) ![Platform](https://img.shields.io/badge/platform-mobile-green) ![Offline](https://img.shields.io/badge/inference-on--device-orange)
 
-**BeautyMe（颜值评分）** 是一款全屏、类系统相机风格的 移动端相机应用，把手机变成一台**颜值评分相机**。它内置端侧人脸 AI（人脸检测 + 106 关键点 + 性别/年龄/颜值评估）与自研 AI 美颜引擎，并提供三种模式：实时**颜值评分**、**美颜**、**颜值挑战**（前后对比，持续提升你的颜值分）。
+**AiBeauty（颜值评分）** 是一款全屏、类系统相机风格的 移动端相机应用，把手机变成一台**颜值评分相机**。它内置端侧人脸 AI（人脸检测 + 106 关键点 + 性别/年龄/颜值评估）与自研 AI 美颜引擎，并提供三种模式：实时**颜值评分**、**美颜**、**颜值挑战**（前后对比，持续提升你的颜值分）。
 
 所有推理均在**设备本地**完成，无网络、无云端，人脸数据不出手机。
 

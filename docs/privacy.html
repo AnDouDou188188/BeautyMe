@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>颜值评分器（BeautyMe）隐私政策</title>
+<style>
+  body { font-family: -apple-system, "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+    max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; color: #222; line-height: 1.8; }
+  h1 { font-size: 24px; text-align: center; margin-bottom: 4px; }
+  .updated { text-align: center; color: #888; font-size: 14px; margin-bottom: 32px; }
+  h2 { font-size: 18px; margin-top: 32px; border-left: 4px solid #f2547d; padding-left: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0; }
+  th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f5f7fa; }
+  .hl { background: #fff2f5; padding: 10px 14px; border-radius: 6px; }
+  ul { padding-left: 22px; }
+  a { color: #f2547d; }
+</style>
+</head>
+<body>
+<h1>「颜值评分器（BeautyMe）」隐私政策</h1>
+<p class="updated">生效日期：2026 年 12 月 15 日 &nbsp;|&nbsp; 版本：v1.0 &nbsp;|&nbsp; 包名：com.beauty.ayf</p>
+
+<p>「颜值评分器（BeautyMe）」是一款运行在 HarmonyOS 设备上的端侧 AI 颜值评分与美颜相机应用。我们非常重视您的个人信息与面部图像的安全。请您在使用本应用前，仔细阅读并充分理解本政策的全部内容。
+<strong>本应用的核心设计原则是：全部 AI 分析（人脸检测、关键点、性别/年龄估计、颜值评分）与美颜处理均在您的设备本地完成，我们不收集、不上传、不存储您的任何人脸数据或拍摄内容；本应用没有服务器，也不接入任何广告、统计或第三方分析 SDK。</strong></p>
+
+<h2>一、我们如何收集和使用信息</h2>
+<p>本应用不要求注册账号，不采集您的身份信息。以下功能在设备本地处理相关数据：</p>
+<table>
+<tr><th>数据类型</th><th>使用目的</th><th>处理方式</th></tr>
+<tr><td>相机画面</td><td>实时预览，并在端侧进行人脸检测、106 点关键点、性别/年龄估计、颜值评分与美颜</td><td>帧数据仅在内存中参与本地推理，<strong>不保存、不上传</strong></td></tr>
+<tr><td>人脸特征点与评分结果</td><td>在屏幕上实时展示总分、7 个分项、距离/瞳距等信息</td><td>仅本地计算与展示，不建立人脸库、不做身份识别、不上传</td></tr>
+<tr><td>拍摄的照片</td><td>在您主动按下快门/保存时生成</td><td>经系统图库确认后保存到您的设备相册，由您自行管理与删除</td></tr>
+<tr><td>应用设置</td><td>记住美颜滑杆、拍摄模式等偏好</td><td>保存在设备本地应用沙箱，卸载即清除</td></tr>
+</table>
+
+<h2>二、应用申请的系统权限及用途</h2>
+<table>
+<tr><th>权限</th><th>用途</th><th>申请时机</th></tr>
+<tr><td>相机（CAMERA）</td><td>实时预览画面，并在设备本地进行人脸检测、关键点定位、性别/年龄估计、颜值评分与美颜处理</td><td><strong>用户进入相机功能、首次需要取景时</strong>由系统弹窗申请</td></tr>
+</table>
+<p>本应用<strong>仅申请相机权限</strong>，不申请麦克风、位置、通讯录、存储、联网等权限。拍摄结果通过 HarmonyOS 系统图库保存能力（用户确认写入）保存到系统相册，<strong>无需常驻媒体/存储权限</strong>。</p>
+<p>若您拒绝相机授权，应用仍可正常打开，但无法取景、评分与美颜；您可随时在系统「设置 → 应用 → 颜值评分器 → 权限」中重新开启。关闭权限后，取景、评分与美颜功能将不可用，其他界面仍可正常打开。</p>
+
+<h2>三、关于人脸分析的说明</h2>
+<div class="hl">本应用的人脸分析用于<strong>娱乐性的颜值评分与美颜效果</strong>，<strong>不用于身份识别、身份验证、人脸比对或任何生物特征身份库建设</strong>；不采集、不存储可用于识别特定自然人身份的人脸模板。性别、年龄为由模型估计的属性值，仅随评分展示，不作为任何身份判断依据。</div>
+
+<h2>四、网络访问与第三方 SDK</h2>
+<ul>
+<li>本应用<strong>不联网</strong>，不向任何服务器发送相机画面、人脸数据、评分、照片或设备信息。</li>
+<li>本应用<strong>不集成</strong>广告、统计分析、崩溃上报等任何第三方 SDK。</li>
+<li>本应用不读取、不收集设备标识符（IMEI/OAID/SN 等）、位置、通讯录、短信、通话记录等信息。</li>
+</ul>
+
+<h2>五、信息的存储、共享与披露</h2>
+<ul>
+<li>本应用不设服务器，不向开发者或任何第三方传输、存储您的个人信息。</li>
+<li>我们不会出售、出租或共享您的个人信息；法律法规另有规定的除外。</li>
+<li>您拍摄的照片仅保存在您自己的设备相册中，开发者无法访问。</li>
+</ul>
+
+<h2>六、未成年人保护</h2>
+<p>本应用不面向未成年人单独提供服务，也不收集任何年龄或身份信息。未成年人应在监护人指导下使用。如您是未成年人的监护人，发现您的孩子使用了本应用并认为其权益受到侵害，可通过本政策末尾的联系方式与我们联系。</p>
+
+<h2>七、本政策的更新</h2>
+<p>我们可能会不定期修订本政策。重大变更将通过应用更新说明或本页面公告的形式通知您。更新后的政策自发布之日起生效。</p>
+
+<h2>八、联系我们</h2>
+<p>如果您对本政策或本应用的隐私实践有任何疑问、意见或建议，欢迎通过以下方式联系我们：</p>
+<ul>
+<li>GitHub Issues：<a href="https://github.com/AnDouDou188188/BeautyMe/issues">https://github.com/AnDouDou188188/BeautyMe/issues</a></li>
+<li>项目主页：<a href="https://github.com/AnDouDou188188/BeautyMe">https://github.com/AnDouDou188188/BeautyMe</a></li>
+</ul>
+</body>
+</html>

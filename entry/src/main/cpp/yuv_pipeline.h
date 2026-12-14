@@ -46,6 +46,7 @@ struct FaceDrawInfo {
     float age;          // -1=未知
     float beauty;       // 0~100，-1=未知
     float comp[7];      // 颜值分项（各 0~100，-1=未知）：对称/眼形/眉形/鼻形/嘴形/三庭/肤质
+    float bright;       // 人脸区域平均亮度 0~255（-1=未知，拍摄光线建议用）
     float pts[212];     // 106 关键点 x,y（图像坐标）
     std::chrono::steady_clock::time_point ts;   // 结果时间戳（超时视为过期丢弃）
 };

@@ -1,11 +1,9 @@
-// ★ 应用入口 Ability：启动即申请相机权限（颜值测试机仅相机），
-//   创建窗口加载 pages/Index，并设置全屏沉浸布局。
-//   权限在 loadContent 之前串行申请：首页一进来即可直接开相机，
-//   避免 Index 初始化中途再弹权限框打断流程
+// ★ 应用入口 Ability：创建窗口加载 pages/Index，并设置全屏沉浸布局。
+//   相机权限改为【使用相机时】在 Index 内申请（应用市场合规要求：
+//   不在启动瞬间索取权限，且拒绝后提供引导去系统设置开启）
 import { AbilityConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
-import { abilityAccessCtrl, Permissions } from '@kit.AbilityKit';
 
 // ★ hilog 日志域与标签（hdc 过滤本应用日志用）
 const DOMAIN = 0x0000;
@@ -21,20 +19,9 @@ export default class EntryAbility extends UIAbility {
     hilog.info(DOMAIN, TAG, 'onDestroy');
   }
 
-  // ★ onWindowStageCreate：权限申请 → 加载首页 → 全屏化，顺序不可颠倒
+  // ★ onWindowStageCreate：加载首页 → 全屏化
   async onWindowStageCreate(windowStage: window.WindowStage): Promise<void> {
     hilog.info(DOMAIN, TAG, 'onWindowStageCreate');
-
-    const perms: Permissions[] = [
-      'ohos.permission.CAMERA'
-    ];
-    try {
-      const atManager = abilityAccessCtrl.createAtManager();
-      const result = await atManager.requestPermissionsFromUser(this.context, perms);
-      hilog.info(DOMAIN, TAG, `permission result: ${JSON.stringify(result.authResults)}`);
-    } catch (e) {
-      hilog.error(DOMAIN, TAG, `request permission failed`);
-    }
 
     windowStage.loadContent('pages/Index', (err) => {
       if (err.code) {

@@ -104,11 +104,13 @@ export class CameraService {
     } catch (_) {}
   }
 
-  // ★ 分辨率策略：取摄像头支持的最高分辨率；上限 1920x1080，
-  //   防止 4K 帧逐帧 RGBA 转换/美颜处理过重；面积并列时取更宽的
-  //   （1920x1080 优于 1440x1440：16:9 适配屏幕）
+  // ★ 分辨率策略：取摄像头支持的最高分辨率；上限 1280x720——
+  //   实时美颜（磨皮双边 + 大眼/瘦脸 remap）在相机回调线程逐帧执行，
+  //   1080p 竖屏（2MP）下美颜耗时接近帧预算导致预览掉帧/抖动；720p
+  //   （0.9MP）让美颜耗时降到一半以下，取景明显更顺畅（画质轻微变软，
+  //   自拍观感可接受）。面积并列时取更宽的
   private pickPreviewProfile(profiles: camera.Profile[]): camera.Profile {
-    const CAP = 1920 * 1080;
+    const CAP = 1280 * 720;
     let best: camera.Profile | null = null;
     let bestArea = -1;
     for (let i = 0; i < profiles.length; i++) {

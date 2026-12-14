@@ -413,22 +413,29 @@ void YuvPipeline::ProcessCommonTail() {
             //   兜底记录并跳过当帧，不阻断预览推流
             // ★ 耗时统计：每 30 帧输出一次美颜均/峰值耗时（验证实时性能）
             const auto bt0 = std::chrono::steady_clock::now();
-            // ★ 新鲜度门控：人脸检测是异步的（约 10fps），检测结果滞后当前帧
-            //   1~4 帧。点位过期（>150ms）时脸已移位——按旧坐标贴变形蒙版
-            //   就是"扭曲气泡"贴错位置（画面扭曲的主因之一），宁缺勿错跳过
+            // ★ 新鲜度门控：人脸检测是异步的，检测结果滞后当前帧 1~4 帧。
+            //   点位过期时脸已移位——按旧坐标做"几何变形"就是扭曲气泡贴错
+            //   位置（画面扭曲主因），宁缺勿错；但"美肤/美白"是羽化蒙版软
+            //   效果，短时过期仍可安全应用（蒙版边缘柔和，不会撕脸）。
+            //   因此分级：几何（大眼/瘦脸）200ms 内才做；肤质（美肤/美白）
+            //   放宽到 320ms——避免检测稍慢时皮肤效果整体消失→再出现导致
+            //   的"闪烁/抖动"观感
             const auto nowB = std::chrono::steady_clock::now();
             try {
                 for (size_t fi = 0; fi < snap.size(); ++fi) {
-                    if (std::chrono::duration_cast<std::chrono::milliseconds>(
-                            nowB - snap[fi].ts).count() > 150) {
-                        continue;
-                    }
+                    const long long ageMs =
+                        std::chrono::duration_cast<std::chrono::milliseconds>(
+                            nowB - snap[fi].ts).count();
+                    if (ageMs > 320) continue;
+                    const bool geomFresh = ageMs <= 200;
                     float pts[212];
                     for (int k = 0; k < 212; ++k) {
                         pts[k] = snap[fi].pts[k] * ((k & 1) ? sy : sx);
                     }
                     beauty_ops::ApplyFaceRgba(rgbaBuf_.data(), displayWidth_,
-                                              displayHeight_, pts, sk, ey, sl, wh);
+                                              displayHeight_, pts,
+                                              sk, geomFresh ? ey : 0.0f,
+                                              geomFresh ? sl : 0.0f, wh);
                 }
             } catch (const std::exception &e) {
                 OH_LOG_ERROR(LOG_APP, "[beauty] live apply failed: %{public}s", e.what());
@@ -780,25 +787,82 @@ static const int kFaceNoseBridge[] = {72, 73, 74, 86};             // 鼻梁
 static const int kFaceMouthOut[] = {52, 65, 64, 63, 71, 67, 68, 61, 58, 59, 53, 56, 55};  // 嘴外圈
 static const int kFaceMouthIn[] = {66, 62, 70, 69, 57, 60, 54};    // 嘴内圈
 
-// 折线绘制：closed=true 首尾相连；辉光底衬（方块笔刷低透明度）+ 抗锯齿精细线双层笔画
+// 折线绘制：Catmull-Rom 平滑 + 淡色虚线（不喧宾夺主）。
+//   原始 106 点折线在五官处会显得生硬/折角；这里对相邻点做三次插值细分，
+//   再沿平滑曲线按 短划-间隔 绘制，透明度压到原值 ~55%，让连线像"辅助线"
+//   而不是主画面元素。闭色环仍首尾相连。
 static void drawFacePoly(uint8_t *rgba, int W, int H, const FaceDrawInfo &f,
                          const int *idx, int n, bool closed, int th,
                          uint8_t r, uint8_t g, uint8_t b, int a) {
+    (void) th;
+    if (n < 2) return;
+    // 收集点位（含 NaN 的段不做平滑，直接跳过，避免整条曲线被污染）
+    std::vector<float> px((size_t) n), py((size_t) n);
+    bool hasBad = false;
+    for (int i = 0; i < n; ++i) {
+        px[(size_t) i] = f.pts[idx[i] * 2];
+        py[(size_t) i] = f.pts[idx[i] * 2 + 1];
+        if (std::isnan(px[(size_t) i]) || std::isnan(py[(size_t) i])) hasBad = true;
+    }
+    // 亮度提高（0.90，上限 225），虚线更细小密集（W/210、间隔 0.55 倍）：
+    // 既看得清，又不会连成实线抢画面
+    const int alpha = std::max(0, std::min(225, (int) ((float) a * 0.90f)));
+    const float dash = std::max(3.0f, (float) W / 210.0f);   // 短划长度（更细）
+    const float gap = dash * 0.55f;                          // 间隔（更密）
+    const float period = dash + gap;
+
+    if (hasBad) {
+        // 降级：只画两端都有效的原始线段（不插值）
+        for (int i = 0; i < (closed ? n : n - 1); ++i) {
+            const int j = (i + 1) % n;
+            const float ax = px[(size_t) i], ay = py[(size_t) i];
+            const float bx = px[(size_t) j], by = py[(size_t) j];
+            if (std::isnan(ax) || std::isnan(ay) || std::isnan(bx) || std::isnan(by)) continue;
+            float t = 0.0f;
+            const float len = std::sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+            while (t < len) {
+                const float t2 = std::min(len, t + dash);
+                const float u0 = t / std::max(1.0f, len), u1 = t2 / std::max(1.0f, len);
+                drawLineAA(rgba, W, H, ax + (bx - ax) * u0, ay + (by - ay) * u0,
+                           ax + (bx - ax) * u1, ay + (by - ay) * u1, r, g, b, alpha);
+                t += period;
+            }
+        }
+        return;
+    }
+
     const int segs = closed ? n : n - 1;
+    const int SUB = 12;   // 每段细分采样数
+    float phase = 0.0f;
+    float prevX = px[0], prevY = py[0];
     for (int i = 0; i < segs; ++i) {
-        const int ai = idx[i];
-        const int ci = closed ? idx[(i + 1) % n] : idx[i + 1];
-        const float ax = f.pts[ai * 2], ay = f.pts[ai * 2 + 1];
-        const float cx = f.pts[ci * 2], cy = f.pts[ci * 2 + 1];
-        // 端点含 NaN（runLandmarks 越界标记的无效点）时跳过该段：
-        // 眉被遮挡时避免画出"拉向窗角"的直线
-        if (std::isnan(ax) || std::isnan(ay) || std::isnan(cx) || std::isnan(cy)) {
-            continue;
+        const int i0 = closed ? (i - 1 + n) % n : std::max(0, i - 1);
+        const int i1 = i;
+        const int i2 = (i + 1) % n;
+        const int i3 = closed ? (i + 2) % n : std::min(n - 1, i + 2);
+        const float x0 = px[(size_t) i0], y0 = py[(size_t) i0];
+        const float x1 = px[(size_t) i1], y1 = py[(size_t) i1];
+        const float x2 = px[(size_t) i2], y2 = py[(size_t) i2];
+        const float x3 = px[(size_t) i3], y3 = py[(size_t) i3];
+        for (int k = 1; k <= SUB; ++k) {
+            const float t = (float) k / (float) SUB;
+            const float t2 = t * t, t3 = t2 * t;
+            // Catmull-Rom（tension 0.5）
+            const float cx = 0.5f * ((2.0f * x1) + (-x0 + x2) * t +
+                (2.0f * x0 - 5.0f * x1 + 4.0f * x2 - x3) * t2 +
+                (-x0 + 3.0f * x1 - 3.0f * x2 + x3) * t3);
+            const float cy = 0.5f * ((2.0f * y1) + (-y0 + y2) * t +
+                (2.0f * y0 - 5.0f * y1 + 4.0f * y2 - y3) * t2 +
+                (-y0 + 3.0f * y1 - 3.0f * y2 + y3) * t3);
+            const float segLen = std::sqrt((cx - prevX) * (cx - prevX) + (cy - prevY) * (cy - prevY));
+            if (phase < dash) {
+                drawLineAA(rgba, W, H, prevX, prevY, cx, cy, r, g, b, alpha);
+            }
+            phase += segLen;
+            while (phase >= period) phase -= period;
+            prevX = cx;
+            prevY = cy;
         }
-        if (th > 1) {
-            drawLineRgba(rgba, W, H, ax, ay, cx, cy, th, r, g, b, 48);
-        }
-        drawLineAA(rgba, W, H, ax, ay, cx, cy, r, g, b, a);
     }
 }
 
@@ -833,14 +897,34 @@ void YuvPipeline::FaceWorkerLoop() {
                 d.beauty = fl[7];
                 for (int k = 0; k < 212; ++k) d.pts[k] = fl[8 + k];
                 for (int k = 0; k < 7; ++k) d.comp[k] = fl[220 + k];
+                // ★ 人脸区域平均亮度：人脸框内 4px 步长采样 luma，
+                //   供 UI 判断"光线偏暗/过曝"，给出明确拍摄建议
+                {
+                    const int x0 = std::max(0, (int) fl[0]);
+                    const int y0 = std::max(0, (int) fl[1]);
+                    const int x1 = std::min(w - 1, (int) fl[2]);
+                    const int y1 = std::min(h - 1, (int) fl[3]);
+                    double sum = 0.0;
+                    int cnt = 0;
+                    for (int yy = y0; yy <= y1; yy += 4) {
+                        const uint8_t *row = faceWork_.data() +
+                            ((size_t) yy * (size_t) w) * 4;
+                        for (int xx = x0; xx <= x1; xx += 4) {
+                            const uint8_t *px = row + (size_t) xx * 4;
+                            sum += 0.299 * px[0] + 0.587 * px[1] + 0.114 * px[2];
+                            ++cnt;
+                        }
+                    }
+                    d.bright = cnt > 0 ? (float) (sum / cnt) : -1.0f;
+                }
                 d.ts = now;
                 snap.push_back(d);
             }
             {
                 std::lock_guard<std::mutex> il(faceInfoMutex_);
                 // ★ 关键点/框跨检测 EMA（按 trackId）：检测 ~10fps、渲染 25fps，
-                //   原始点位逐次"跳变"——连线框与人脸框位移不平滑（不圆滑）的
-                //   根源。发布前按 tid EMA（新值权重 0.5：快跟随+平滑），
+                //   原始点位逐次"跳变"——连线框/美颜蒙版逐次跳动（抖动）的
+                //   根源。发布前按 tid EMA（新值权重 0.4：跟手同时压抖动），
                 //   上次状态超过 400ms（丢检/遮挡/后台唤醒）直接复位不插值。
                 //   pts 全 0 的失败帧不作为 EMA 基准（会把点拽向画面左上角）
                 const auto nowEm = std::chrono::steady_clock::now();
@@ -858,7 +942,7 @@ void YuvPipeline::FaceWorkerLoop() {
                         std::chrono::duration_cast<std::chrono::milliseconds>(
                             nowEm - it->second.ts).count() <= 400) {
                         PtsEma &e = it->second;
-                        constexpr float a = 0.5f;
+                        constexpr float a = 0.4f;
                         const bool prevOk = !(e.pts[0] == 0.0f && e.pts[1] == 0.0f);
                         for (int k = 0; k < 212; ++k) {
                             const float nv = d.pts[k];
@@ -955,22 +1039,51 @@ void YuvPipeline::DrawFaceOverlay() {
         drawFacePoly(buf, W, H, f, kFaceMouthOut, 13, true, th, R2, G2, B2, 225);
         drawFacePoly(buf, W, H, f, kFaceMouthIn, 6, true, th, R2, G2, B2, 195);
 
-        // ★ 每人脸彩色外框（连线框同色）
+        // ★ 每人脸彩色外框：亮度/粗细提高，确保一眼可辨（仍不遮挡主体）
         {
-            const int bth = std::max(2, th / 2);
+            const int bth = std::max(2, (th * 2) / 3);
             const int bx0 = (int)f.box[0] - bth;
             const int by0 = (int)f.box[1] - bth;
             const int bw = (int)(f.box[2] - f.box[0]) + bth * 2;
             const int bh = (int)(f.box[3] - f.box[1]) + bth * 2;
-            fillRectAlpha(buf, W, H, bx0, by0, bw, bth, R1, G1, B1, 130);
-            fillRectAlpha(buf, W, H, bx0, by0 + bh - bth, bw, bth, R1, G1, B1, 130);
-            fillRectAlpha(buf, W, H, bx0, by0, bth, bh, R1, G1, B1, 130);
-            fillRectAlpha(buf, W, H, bx0 + bw - bth, by0, bth, bh, R1, G1, B1, 130);
+            const int ba = 145;
+            fillRectAlpha(buf, W, H, bx0, by0, bw, bth, R1, G1, B1, ba);
+            fillRectAlpha(buf, W, H, bx0, by0 + bh - bth, bw, bth, R1, G1, B1, ba);
+            fillRectAlpha(buf, W, H, bx0, by0, bth, bh, R1, G1, B1, ba);
+            fillRectAlpha(buf, W, H, bx0 + bw - bth, by0, bth, bh, R1, G1, B1, ba);
         }
     }
 }
 
-// ★ HUD 人脸信息 JSON：{count, faces:[{i,tid,gender,age,beauty,comps,x,y,w,h}]}
+// ★ EyeOpenPct：由 106 关键点眼睛轮廓估"睁眼度"（0~100，-1=无效）。
+//   取左右眼 8 点轮廓的包围盒高/宽比 ×100；闭眼时轮廓纵向压扁 → 比值显著变小。
+//   与 beauty_ops.cpp 的 kEyeRingR / kEyeRingL 完全一致。
+static float EyeOpenPct(const float *lm) {
+    static const int kR[8] = {35, 41, 40, 42, 39, 37, 33, 36};
+    static const int kL[8] = {93, 96, 94, 95, 89, 90, 87, 91};
+    auto one = [&](const int *r, float *out) -> bool {
+        float minx = 1e9f, maxx = -1e9f, miny = 1e9f, maxy = -1e9f;
+        for (int i = 0; i < 8; ++i) {
+            const float x = lm[r[i] * 2], y = lm[r[i] * 2 + 1];
+            if (!std::isfinite(x) || !std::isfinite(y)) return false;
+            minx = std::min(minx, x); maxx = std::max(maxx, x);
+            miny = std::min(miny, y); maxy = std::max(maxy, y);
+        }
+        const float w = maxx - minx;
+        if (w < 0.5f) return false;
+        *out = (maxy - miny) / w;
+        return true;
+    };
+    float r1 = 0.0f, r2 = 0.0f;
+    const bool a = one(kR, &r1);
+    const bool b = one(kL, &r2);
+    if (a && b) return (r1 + r2) * 0.5f * 100.0f;
+    if (a) return r1 * 100.0f;
+    if (b) return r2 * 100.0f;
+    return -1.0f;
+}
+
+// ★ HUD 人脸信息 JSON：{count, faces:[{i,tid,gender,age,beauty,pd,comps,x,y,w,h}]}
 //   tid=跨帧跟踪 id（同脸不变）；过期结果自动剔除；坐标缩放到当前显示尺寸
 std::string YuvPipeline::GetFaceInfoJson() {
     std::vector<FaceDrawInfo> snap;
@@ -1006,8 +1119,23 @@ std::string YuvPipeline::GetFaceInfoJson() {
             const float y = f.box[1] * sy;
             const float w = (f.box[2] - f.box[0]) * sx;
             const float h = (f.box[3] - f.box[1]) * sy;
+            // ★ 瞳距（display 像素，瞳孔 34/88 距离）：人脸识别信息展示用；
+            //   无效点（NaN/全 0）时输出 -1 由 ETS 侧显示 "-"
+            int pd = -1;
+            {
+                const float ax = f.pts[34 * 2], ay = f.pts[34 * 2 + 1];
+                const float bx = f.pts[88 * 2], by = f.pts[88 * 2 + 1];
+                if (std::isfinite(ax) && std::isfinite(ay) &&
+                    std::isfinite(bx) && std::isfinite(by) &&
+                    !(ax == 0.0f && ay == 0.0f) && !(bx == 0.0f && by == 0.0f)) {
+                    const float ddx = (bx - ax) * sx;
+                    const float ddy = (by - ay) * sy;
+                    pd = (int) (std::sqrt(ddx * ddx + ddy * ddy) + 0.5f);
+                }
+            }
             if (!first) json += ",";
             first = false;
+            const float eyeOpenF = EyeOpenPct(f.pts);
             // ★ i：数组序号（兼容保留）；tid：跨帧跟踪 id（libface 稳定身份，
             //   同脸不变）——ETS 配色/详情面板/箭头跟随一律按 tid 认脸，
             //   不再用会随置信度排序跳变的数组下标
@@ -1016,6 +1144,9 @@ std::string YuvPipeline::GetFaceInfoJson() {
                     ",\"gender\":" + std::to_string(f.gender) +
                     ",\"age\":" + std::to_string(f.age >= 0 ? (int)(f.age + 0.5f) : -1) +
                     ",\"beauty\":" + std::to_string(f.beauty >= 0 ? (int)(f.beauty + 0.5f) : -1) +
+                    ",\"pd\":" + std::to_string(pd) +
+                    ",\"bright\":" + std::to_string(f.bright >= 0 ? (int)(f.bright + 0.5f) : -1) +
+                    ",\"eyeOpen\":" + std::to_string(eyeOpenF >= 0 ? (int)(eyeOpenF + 0.5f) : -1) +
                     ",\"comps\":[" +
                     std::to_string((int)(f.comp[0] + 0.5f)) + "," +
                     std::to_string((int)(f.comp[1] + 0.5f)) + "," +

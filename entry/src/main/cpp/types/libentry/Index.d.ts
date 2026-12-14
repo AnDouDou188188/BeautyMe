@@ -1,4 +1,4 @@
-// ╔═══════════════════════════════════════════════════════════════════════════╗
+﻿// ╔═══════════════════════════════════════════════════════════════════════════╗
 // ║ libentry.so 类型声明 —— BeautyMe 颜值测试机 native 能力契约                    ║
 // ║   实现见 entry/src/main/cpp/napi_init.cpp（模块注册表与此文件一一对应）        ║
 // ╚═══════════════════════════════════════════════════════════════════════════╝
@@ -19,6 +19,10 @@ export const setMirror: (mirror: boolean) => void;
 // 拍照：取"干净帧快照"（实时美颜之后、人脸框叠加之前的拷贝，内存序 RGBA），
 // 管线停转等异常回退当前显示帧
 export const captureLatestFrame: () => ArrayBuffer;
+// 应用级数字变焦（前置摄像头无硬件变焦时）：中心裁切 w/z×h/z 再放大回原尺寸，
+// 返回同尺寸 RGBA ArrayBuffer；z<=1.01 原样返回
+export const cropZoomFrame: (buf: ArrayBuffer, w: number, h: number, z: number) => ArrayBuffer;
+export const cropFaceFrame: (buf: ArrayBuffer, w: number, h: number, x: number, y: number, fw: number, fh: number) => { buf: ArrayBuffer; w: number; h: number };
 // 最终显示帧尺寸 [宽, 高]
 export const getFrameSize: () => number[];
 
@@ -50,3 +54,20 @@ export interface BeautyApplyResult {
 // 输出恒 RGBA_8888；参数非法/未检测到人脸/模型未就绪返回 null
 export const applyBeauty: (buf: ArrayBuffer, w: number, h: number, bgra: boolean,
   skin: number, eye: number, slim: number, white: number) => Promise<BeautyApplyResult | null>;
+
+// ───────── 满分挑战（native 闭环迭代：理想重塑 + 肤质完美化 → 复测择优） ─────────
+export interface ChallengeResult {
+  // 重塑输出像素（恒 RGBA_8888，历史最佳快照，永不劣于输入）
+  buf: ArrayBuffer;
+  w: number;
+  h: number;
+  // 实际执行的重塑轮数（0~5）
+  iterations: number;
+  // 挑战前评分 JSON（analyzeFaces 同构）
+  before: string;
+  // 挑战后评分 JSON（对输出 buf 复测，与展示图严格一致）
+  after: string;
+}
+// 无脸 / 主脸关键点缺失 / 模型未就绪 / 参数非法均 resolve null
+export const challengeBeauty: (buf: ArrayBuffer, w: number, h: number, bgra: boolean) => Promise<ChallengeResult | null>;
+

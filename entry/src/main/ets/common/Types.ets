@@ -9,6 +9,9 @@ export interface FaceRaw {
   gender: number;   // 0=女 1=男 -1=未知
   age: number;      // -1=未知
   beauty: number;   // 0~100，-1=未知
+  pd: number;       // 瞳距（display 像素，-1=未知）
+  bright?: number;  // 人脸平均亮度 0~255（仅实时 HUD 有；-1/缺省=未知）
+  eyeOpen?: number; // 睁眼度 0~100（-1/缺省=未知；闭眼时显著偏小）
   comps: number[];  // 7 分项（各 0~100，-1=未知）：对称/眼形/眉形/鼻形/嘴形/三庭/肤质
   x: number;
   y: number;
@@ -41,6 +44,12 @@ export interface LiveFace {
   gender: number;    // 0=女 1=男 -1=未知
   age: number;       // -1=未知
   beauty: number;    // 0~100，-1=未知
+  pd: number;        // 瞳距（屏幕 vp，像素值，仅内部换算用）
+  pdMm: number;      // 瞳距（mm，结合距镜头估算的真实物理瞳距，-1=未知）
+  pdRatio: number;   // 瞳距 / 人脸宽（-1=未知，常用于五官比例参考）
+  distCm: number;    // 人脸到摄像头近似距离（cm，-1=未知）
+  bright: number;    // 人脸平均亮度 0~255（-1=未知，拍摄光线建议用）
+  eyeOpen: number;   // 睁眼度 0~100（-1=未知；闭眼时显著偏小，挑战前预检用）
   comps: number[];   // 7 分项（各 0~100，-1=未知）
   boxX: number;      // 人脸框（屏幕 vp）
   boxY: number;

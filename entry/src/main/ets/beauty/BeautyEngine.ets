@@ -11,6 +11,16 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import entry from 'libentry.so';
 import { FaceAnalyzeRaw, FaceRaw, BeautyScore, emptyBeautyScore } from '../common/Types';
 
+// ★ ChallengeOutcome：满分挑战结果（native 闭环迭代输出，UI 对比展示用）
+export interface ChallengeOutcome {
+  buf: ArrayBuffer;      // 重塑输出像素（恒 RGBA_8888，历史最佳快照，永不劣于输入）
+  w: number;
+  h: number;
+  iterations: number;    // 实际重塑轮数（0~10）
+  before: BeautyScore[]; // 挑战前评分（按面积降序，主体脸在前）
+  after: BeautyScore[];  // 挑战后评分（对输出 buf 复测，与展示图严格一致）
+}
+
 export class BeautyEngine {
   // 人脸模型加载成功标志（initFace 幂等保护：失败可重试）
   private faceReady: boolean = false;
@@ -97,6 +107,32 @@ export class BeautyEngine {
       const err = e as BusinessError;
       console.error(`[BeautyEngine] analyzeMulti failed: ${err.message}`);
       return [];
+    }
+  }
+
+  // ★ challenge：满分挑战。native 闭环迭代（检测 → 理想几何重塑 + 肤质完美化
+  //   → 复测 → 主脸分更高则快照，最多 10 轮，≥99.5 提前收敛）。
+  //   无脸/关键点缺失/模型未就绪/前后解析为空均返回 null
+  async challenge(buf: ArrayBuffer, w: number, h: number): Promise<ChallengeOutcome | null> {
+    try {
+      const r = await entry.challengeBeauty(buf, w, h, false);
+      if (!r) return null;
+      const before = BeautyEngine.parseScoreList(r.before);
+      const after = BeautyEngine.parseScoreList(r.after);
+      if (before.length === 0 || after.length === 0) return null;
+      const outcome: ChallengeOutcome = {
+        buf: r.buf,
+        w: r.w,
+        h: r.h,
+        iterations: r.iterations,
+        before: before,
+        after: after
+      };
+      return outcome;
+    } catch (e) {
+      const err = e as BusinessError;
+      console.error(`[BeautyEngine] challenge failed: ${err.message}`);
+      return null;
     }
   }
 

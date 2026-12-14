@@ -23,3 +23,12 @@
 *.hap
 *.hsp
 *.so.debug
+
+# 应用市场私有材料（不入公开仓库）
+docs/oauth_credentials.local.md
+docs/store/_legacy_fish/
+docs/screenshots/SVID_*.mp4
+*.p7b
+*.p12
+*.cer
+*.keystore

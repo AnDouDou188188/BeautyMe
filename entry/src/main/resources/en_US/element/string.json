@@ -3,6 +3,10 @@
     { "name": "module_desc", "value": "Beauty Score - AI face score and beauty" },
     { "name": "EntryAbility_desc", "value": "颜值评分器" },
     { "name": "EntryAbility_label", "value": "颜值评分器" },
-    { "name": "camera_reason", "value": "Captures the live camera feed for AI face scoring and beauty" }
+    { "name": "camera_reason", "value": "Captures the live camera feed for AI face scoring and beauty" },
+    { "name": "privacy_title", "value": "Privacy Policy & Permissions" },
+    { "name": "privacy_body", "value": "Welcome to BeautyMe. To provide live preview, face scoring and beautification, the app will request the following permission after your consent:\n- Camera: live preview and on-device face detection, scoring and beautification.\nAll camera frames, scores and photos are processed only on your device. Nothing is uploaded or shared, no face database is built, and no third-party SDK is integrated. Tapping \"Agree & Continue\" means you have read and accepted the Privacy Policy. Tapping \"Decline & Exit\" will exit the app immediately." },
+    { "name": "privacy_agree", "value": "Agree & Continue" },
+    { "name": "privacy_decline", "value": "Decline & Exit" }
   ]
 }

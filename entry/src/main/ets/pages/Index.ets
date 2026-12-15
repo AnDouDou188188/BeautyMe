@@ -61,6 +61,12 @@ interface CompDelta {
   delta: number;
 }
 
+// ★ AI 气质评估维度（基于人脸几何与表情线索的启发式评分，娱乐参考）
+interface TraitScore {
+  label: string;
+  value: number;
+}
+
 @Entry
 @Component
 struct Index {
@@ -101,6 +107,12 @@ struct Index {
   private cropY: number = 0;
   private cropW: number = 0;
   private cropH: number = 0;
+  // ★ 详情特写刷新去抖：框基本不动时不重建 PixelMap，降低 UI 线程抖动/闪烁
+  private lastCropX: number = -1;
+  private lastCropY: number = -1;
+  private lastCropW: number = -1;
+  private lastCropH: number = -1;
+  private detailTick: number = 0;
   @State beautyPanelOpen: boolean = true;  // 美颜滑条面板展开开关（点画面收起）
   private faceTimer: number = -1;
   private screenW: number = 0;         // 屏幕尺寸（vp，坐标映射用）
@@ -848,7 +860,7 @@ struct Index {
         // 选中脸离场：解除选中，避免详情页停留在旧人脸
         if (!found) {
           this.selectedTid = -1;
-          this.detailPm = null;
+          this.clearDetailPm();
           this.stopDetailLoop();
         }
       }
@@ -858,16 +870,76 @@ struct Index {
     }
   }
 
+  // ★ AI 气质评估：用已有关键点分项 + 睁眼度做加权启发式计算。
+  //   仅作娱乐性气质参考，不构成心理测评或身份判断。
+  private traitsOf(f: LiveFace): TraitScore[] {
+    const c = f.comps;
+    const mouth = c[4] >= 0 ? c[4] : 50;
+    const eye = c[1] >= 0 ? c[1] : 50;
+    const brow = c[2] >= 0 ? c[2] : 50;
+    const sym = c[0] >= 0 ? c[0] : 50;
+    const thirds = c[5] >= 0 ? c[5] : 50;
+    const skin = c[6] >= 0 ? c[6] : 50;
+    const eo = f.eyeOpen >= 0 ? f.eyeOpen : 50;
+    const smile = 0.45 * mouth + 0.35 * eo + 0.20 * eye;
+    const gaze = 0.70 * eo + 0.30 * eye;
+    const affinity = 0.40 * smile + 0.30 * eo + 0.30 * sym;
+    const confidence = 0.40 * sym + 0.30 * thirds + 0.30 * eo;
+    const gentle = 0.40 * skin + 0.30 * brow + 0.30 * mouth;
+    return [
+      { label: '笑容感染力', value: Math.round(Math.max(0, Math.min(100, smile))) },
+      { label: '眼神专注', value: Math.round(Math.max(0, Math.min(100, gaze))) },
+      { label: '亲和力', value: Math.round(Math.max(0, Math.min(100, affinity))) },
+      { label: '自信度', value: Math.round(Math.max(0, Math.min(100, confidence))) },
+      { label: '温柔度', value: Math.round(Math.max(0, Math.min(100, gentle))) }
+    ];
+  }
+
+  private traitSummary(ts: TraitScore[]): string {
+    let best: TraitScore = ts[0];
+    let weak: TraitScore = ts[0];
+    for (let i = 1; i < ts.length; i++) {
+      if (ts[i].value > best.value) best = ts[i];
+      if (ts[i].value < weak.value) weak = ts[i];
+    }
+    const tail = weak.value < 45 ? `待提升：${weak.label}` : `相对短板：${weak.label}`;
+    return `优势：${best.label} · ${tail}`;
+  }
+
+  private traitAdvice(ts: TraitScore[]): string {
+    let weak: TraitScore = ts[0];
+    for (let i = 1; i < ts.length; i++) {
+      if (ts[i].value < weak.value) weak = ts[i];
+    }
+    if (weak.label === '笑容感染力') return '建议：对镜练习自然微笑，放松嘴角与苹果肌，拍照时保持轻微微笑。';
+    if (weak.label === '眼神专注') return '建议：保证充足睡眠，注视镜头练习眼神交流，避免频繁眨眼或向下看。';
+    if (weak.label === '亲和力') return '建议：放松眉间与下颌，配合轻微微笑，能明显减少距离感。';
+    if (weak.label === '自信度') return '建议：抬头挺胸、正对镜头，保持肩颈放松与稳定视线。';
+    return '建议：保持规律作息与皮肤护理，柔和眉形与表情能提升温和感。';
+  }
+
+  private traitLevel(v: number): string {
+    if (v >= 70) return '优势';
+    if (v >= 45) return '均衡';
+    return '待提升';
+  }
+
+  private traitColor(v: number): string {
+    if (v >= 70) return '#7DE2A8';
+    if (v >= 45) return '#FFD750';
+    return '#FF8A8A';
+  }
+
   // ★ selectFace：人脸选中统一入口（标签/人脸框/画面点击共用）。
   //   重复点击同一人 = 取消选中并解除跟随锁定（预览平移/放大立即还原）
   private selectFace(tid: number): void {
     if (this.selectedTid === tid) {
       this.selectedTid = -1;
-      this.detailPm = null;
+      this.clearDetailPm();
       this.stopDetailLoop();
     } else {
       this.selectedTid = tid;
-      this.detailPm = null;
+      this.clearDetailPm();
       this.startDetailLoop();
     }
   }
@@ -876,10 +948,15 @@ struct Index {
   //   裁切框随跟踪结果更新 → 详情页里"固定捕捉"这张脸，画面移动也不丢。
   private startDetailLoop(): void {
     this.stopDetailLoop();
+    this.lastCropX = -1;
+    this.lastCropY = -1;
+    this.lastCropW = -1;
+    this.lastCropH = -1;
+    this.detailTick = 0;
     this.updateDetail();
     this.detailTimer = setInterval(() => {
       this.updateDetail();
-    }, 380);
+    }, 500);
   }
 
   private stopDetailLoop(): void {
@@ -889,8 +966,24 @@ struct Index {
     }
   }
 
+  private clearDetailPm(): void {
+    const old = this.detailPm;
+    this.detailPm = null;
+    if (old) {
+      setTimeout(() => {
+        try { old.release(); } catch (_) {}
+      }, 150);
+    }
+  }
+
   private updateDetail(): void {
     if (this.selectedTid < 0 || this.cropW <= 0 || this.cropH <= 0) return;
+    this.detailTick++;
+    const moved = this.lastCropX < 0 ||
+      Math.abs(this.cropX - this.lastCropX) > 3 || Math.abs(this.cropY - this.lastCropY) > 3 ||
+      Math.abs(this.cropW - this.lastCropW) > 3 || Math.abs(this.cropH - this.lastCropH) > 3;
+    // 人脸基本静止时降低刷新到约 1.5s 一次，避免每 500ms 重建 PixelMap 造成闪烁/卡顿
+    if (!moved && this.detailPm && this.detailTick % 3 !== 0) return;
     try {
       const buf = entry.captureLatestFrame() as ArrayBuffer;
       const size = entry.getFrameSize() as number[];
@@ -901,7 +994,19 @@ struct Index {
         Math.round(this.cropY), Math.round(this.cropW), Math.round(this.cropH)) as FaceCropResult;
       if (!r || !r.buf || r.w <= 0 || r.h <= 0) return;
       const pm = this.makePixelMap(r.buf, r.w, r.h);
-      if (pm) this.detailPm = pm;
+      if (pm) {
+        const old = this.detailPm;
+        this.detailPm = pm;
+        this.lastCropX = this.cropX;
+        this.lastCropY = this.cropY;
+        this.lastCropW = this.cropW;
+        this.lastCropH = this.cropH;
+        if (old) {
+          setTimeout(() => {
+            try { old.release(); } catch (_) {}
+          }, 250);
+        }
+      }
     } catch (_) {
     }
   }
@@ -1636,6 +1741,8 @@ struct Index {
                   .width('100%')
                   .height(170)
                   .objectFit(ImageFit.Cover)
+                  .syncLoad(true)
+                  .draggable(false)
                   .borderRadius(12)
                   .margin({ bottom: 2 })
               }
@@ -1713,8 +1820,68 @@ struct Index {
                 .width('100%')
                 .alignItems(VerticalAlign.Center)
               }, (label: string, idx: number) => `${f.tid}_${label}_${idx}_${f.comps[idx]}`)
+
+              // AI 气质评估：5 维启发式评分（优势 / 均衡 / 待提升）+ 培养建议
+              Divider()
+                .color('rgba(255,255,255,0.14)')
+                .margin({ top: 3, bottom: 1 })
+              Row({ space: 6 }) {
+                Text('AI 气质评估')
+                  .fontSize(11)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#FFFFFF')
+                Blank()
+                Text('娱乐参考')
+                  .fontSize(9)
+                  .fontColor('rgba(255,255,255,0.45)')
+              }
+              .width('100%')
+              ForEach(this.traitsOf(f), (t: TraitScore, idx: number) => {
+                Row({ space: 6 }) {
+                  Text(t.label)
+                    .fontSize(10)
+                    .fontColor('rgba(255,255,255,0.80)')
+                    .width(62)
+                  Stack({ alignContent: Alignment.Start }) {
+                    Column()
+                      .width('100%')
+                      .height(3)
+                      .borderRadius(2)
+                      .backgroundColor('rgba(255,255,255,0.14)')
+                    Column()
+                      .width(`${t.value}%`)
+                      .height(3)
+                      .borderRadius(2)
+                      .backgroundColor(this.traitColor(t.value))
+                  }
+                  .layoutWeight(1)
+                  Text(this.traitLevel(t.value))
+                    .fontSize(9)
+                    .fontColor(this.traitColor(t.value))
+                    .width(34)
+                  Text(`${t.value}`)
+                    .fontSize(10)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#FFFFFF')
+                    .width(20)
+                    .textAlign(TextAlign.End)
+                }
+                .width('100%')
+                .alignItems(VerticalAlign.Center)
+              }, (t: TraitScore, idx: number) => `${f.tid}_${t.label}_${idx}_${t.value}`)
+              Text(this.traitSummary(this.traitsOf(f)))
+                .fontSize(10)
+                .fontColor('rgba(255,255,255,0.90)')
+                .width('100%')
+                .margin({ top: 2 })
+              Text(this.traitAdvice(this.traitsOf(f)))
+                .fontSize(9)
+                .fontColor('rgba(255,255,255,0.62)')
+                .lineHeight(14)
+                .maxLines(3)
+                .width('100%')
             }
-            .width(206)
+            .width(236)
             .padding({ left: 12, right: 12, top: 10, bottom: 12 })
             .borderRadius(16)
             .backgroundColor('rgba(10,10,10,0.72)')
@@ -1727,7 +1894,7 @@ struct Index {
         }
         .alignItems(HorizontalAlign.Start)
         .position({
-          x: this.selectedTid === f.tid ? Math.max(8, this.screenW - 220) : f.labelX,
+          x: this.selectedTid === f.tid ? Math.max(8, this.screenW - 252) : f.labelX,
           y: this.selectedTid === f.tid ? this.topInset + 64 : f.labelY
         })
       }, (f: LiveFace) => `${f.tid}_${Math.round(f.labelX)}_${Math.round(f.labelY)}_${f.beauty}_${f.age}_${this.selectedTid === f.tid}`)

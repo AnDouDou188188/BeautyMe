@@ -35,6 +35,7 @@
 | 7 分项评分 | 对称、眼形、眉形、鼻形、嘴形、三庭、肤质，逐项几何打分 |
 | 性别 / 年龄 | 本地模型逐脸估计，随分数展示 |
 | 人脸详情卡 | 点击人脸弹出实时特写（随跟踪刷新）+ 总分 + 距离/瞳距/瞳距脸宽 + 7 分项进度条 |
+| AI 气质评估 | 基于笑容、眼神、亲和、自信、温柔 5 个维度综合计算，标注优势 / 均衡 / 待提升，并给出对应培养建议（娱乐参考，非心理测评） |
 | AI 美颜引擎 | 光滑 / 大眼 / 瘦脸三项独立滑杆，自然级几何预算，边缘羽化蒙版，观感不下重手 |
 | 颜值挑战 | 点击瞬间冻结画面，从同一原图多方案择优；挑战后展示主体脸前后分数对比与分项明细 |
 | 挑战预检 | 开始前检测人脸不完整 / 闭眼 / 多脸 / 距离异常 / 光线过暗过曝 / 人脸过小过大 / 识别质量差，问题一次性列全并拦截 |
@@ -138,6 +139,7 @@ All inference runs **on-device**: no network, no cloud, and no face data ever le
 | 7 sub-scores | Symmetry, eyes, brows, nose, mouth, facial thirds, skin quality — each scored geometrically |
 | Gender / age | Per-face estimation by local models, shown alongside the score |
 | Face detail card | Tap a face for a live close-up (tracking), total score, distance / IPD / IPD-to-face-width and 7 sub-score bars |
+| AI vibe assessment | Five heuristic dimensions — smile, eye focus, approachability, confidence, gentleness — marked as strength / balanced / to improve, with practical cultivation tips (entertainment only, not a psychological test) |
 | Beauty engine | Independent smoothing / eye-enlarge / face-slim sliders with natural-level geometry budgets and feathered masks |
 | Beauty challenge | Freezes the tapped frame and picks the best result from multiple on-device candidates; shows before/after scores and sub-score changes |
 | Challenge pre-check | Detects incomplete face, closed eyes, multiple faces, bad distance, under/over-exposure, face too small/large or poor detection quality, lists all issues and blocks the start |

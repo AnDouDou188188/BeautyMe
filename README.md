@@ -108,6 +108,7 @@ entry/src/main/
 
 - 首次启动全屏弹出《隐私政策与权限说明》：点「同意并继续」前不申请任何权限、不加载模型、不启动相机；点「不同意并退出」立即退出应用；同意标志本地持久化。
 - 所有人脸分析与美颜处理均在**设备本地**完成，不上传、不远程存储、不共享任何人脸数据、照片或评分。
+- 保存的图片左下角带「AI生成」显式标识，JPEG 元数据写入 AIGC 隐式标识。
 
 ---
 
@@ -211,6 +212,7 @@ entry/src/main/
 
 - A full-screen Privacy Policy & Permissions dialog appears on first launch: no permission is requested, no model is loaded and no camera is started until "Agree & Continue" is tapped. "Decline & Exit" closes the app immediately. Consent is stored locally.
 - All face analysis and beautification run **on-device**; no face data, photos or scores are uploaded, stored remotely or shared.
+- Saved images carry an "AI生成" (AI-generated) visible label at the lower-left corner, and the JPEG metadata contains an AIGC implicit label.
 
 ---
 

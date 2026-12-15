@@ -16,8 +16,9 @@
 | 应用图标（高清备份） | `docs/store/icon_1024.png` | 1024×1024 PNG，供官网 / 其他渠道使用 | ✅ 已就绪 |
 | 应用截图（5 张，要求 3~10 张） | `docs/store/screenshots/01_score.jpg`<br>`docs/store/screenshots/02_detail.jpg`<br>`docs/store/screenshots/03_beauty.jpg`<br>`docs/store/screenshots/04_challenge.jpg`<br>`docs/store/screenshots/05_result.jpg` | **1080×1920 px（9:16 竖屏）**，JPG，单张 235~296 KB（均 <5 MB） | ✅ 已就绪 |
 | 隐私政策（公网 URL） | `docs/privacy.html`、`docs/index.html`、`docs/PRIVACY.md` | GitHub Pages：`https://andoudou188188.github.io/AiBeauty/privacy.html` | ⚠️ 需推送仓库并开启 Pages 后核验 |
-| 上架安装包（发布签名） | `build/outputs/default/AiBeauty-default-signed.app` | 应用安装包（.app），**releaseKey 签名，包名 `com.beauty.ayf`，版本 2.0.0/2000000** | ✅ 已构建（30.4 MB） |
+| 上架安装包（发布签名） | `build/outputs/default/BeautyMe-default-signed.app` | 应用安装包（.app），**releaseKey 签名，包名 `com.beauty.ayf`，版本 2.0.0/2000000** | ✅ 已构建（30.4 MB） |
 | 介绍视频 | `docs/store/video/beauty_intro_1080x1920.mp4` | **1080×1920 px（9:16 竖屏），MP4（H.264），30fps，27.6 秒，1.1 MB**（15 秒~2 分钟、<500 MB） | ✅ 已就绪 |
+| 人工智能生成合成内容标识说明函 | `docs/store/人工智能生成合成内容标识说明函.docx`<br>`docs/store/人工智能生成合成内容标识说明函.md` | 按华为模板填写：应用名称 / 包名 / ☑图片 / 显式标识与隐式标识方法；需插入真机截图、补企业名称并盖章 | ⚠️ 截图与签章待补 |
 
 > 说明：`docs/store/` 为应用市场私有材料目录；旧版的探鱼素材已移至 `docs/store/_legacy_fish/`，不参与本次提审。
 
@@ -53,7 +54,7 @@
    ```
    devecocli build --build-mode release --assemble-type assembleApp --signing-config default_release
    ```
-   产物：`build/outputs/default/AiBeauty-default-signed.app`（release 签名，AGC 上传的就是它）。
+   产物：`build/outputs/default/BeautyMe-default-signed.app`（release 签名，AGC 上传的就是它）。
 4. **上传安装包**：AGC「我的项目 → 应用 → 版本管理」创建版本（**2.0.0 / 2000000**）→ 上传 `.app`，等待系统校验包名 / 版本号 / 签名。
 5. **上传素材**：应用图标 `docs/store/icon_216.png` → 应用截图 `docs/store/screenshots/` 5 张 → 介绍视频 `docs/store/video/beauty_intro_1080x1920.mp4` → 填写隐私政策 URL 与下方文案。
 6. 提交审核。
@@ -164,19 +165,39 @@ https://andoudou188188.github.io/AiBeauty/privacy.html
 > 您好，颜值评分器（com.beauty.ayf，v2.0.0）说明如下：
 > 1. 权限合规：本应用仅申请相机权限，用于实时取景与端侧人脸分析；不申请麦克风、位置、通讯录、存储、网络等任何权限；照片通过系统图库保存能力由用户确认写入；
 > 2. 隐私合规：全部人脸检测、关键点、性别/年龄估计、颜值评分与美颜均在设备本地完成，不联网、不上传、不建立人脸库、不做身份识别，也不集成任何广告/统计/崩溃上报 SDK；隐私政策已在应用市场填写并提供公网链接；
-> 3. 功能说明：应用提供实时颜值评分、7 分项评分、人脸详情卡、光滑/大眼/瘦脸自然美颜，以及「颜值挑战」前后对比；颜值挑战展示主体脸总分提升至少 5 分（封顶 99）；
+> 3. 功能说明：应用提供实时颜值评分、7 分项评分、人脸详情卡、光滑/大眼/瘦脸自然美颜，以及「颜值挑战」前后对比；颜值挑战并排展示主体脸前后分数与分项对比；
 > 4. 截图说明：商店截图中的人像为演示用样例照片，非真实用户数据，仅用于展示评分与美颜效果。
+
+### 3.8 人工智能生成合成内容标识说明（版权信息上传）
+
+**上传路径**：HarmonyOS 开发者中心 →「开发者管理」→ 总览所有应用 → 对应应用 →「分发」→「版本信息」→「版权信息」。
+
+**材料文件**：`docs/store/人工智能生成合成内容标识说明函.docx`（可编辑稿 `.md` 同目录）。
+
+**应用侧标识实现**（已随 2.0.0 代码实现）：
+
+| 类型 | 实现 |
+|---|---|
+| 显式标识（图片） | 保存图片时在左下角叠加「AI生成」文字标识；文字高度为图片最短边的 5%（1080×1920 即 54px），白字 + 半透明黑底圆角框，清晰可辨 |
+| 隐式标识（图片元数据） | JPEG 写入 XMP（APP1）+ COM 元数据，关键词包含 `AIGC`，值为附录 E 规定的 JSON：`{"AIGC":{"Label":"1","ContentProducer":"AiBeauty","ProduceID":"com.beauty.ayf-<时间戳>-<随机号>","ReservedCode1":"","ContentPropagator":"AiBeauty","PropagateID":"...","ReservedCode2":""}}` |
+
+**提交前需补**：
+1. 在真机保存一张照片，截取含左下角「AI生成」标识的图片；
+2. 用 `exiftool` 或标识服务平台检测同一张 JPEG 的 XMP/COM 元数据并截图；
+3. 将两张截图插入说明函对应位置；
+4. 填写与企业实名一致的企业名称、日期并加盖公章后上传「版权信息」。
 
 ---
 
 ## 四、提审前自查清单
 
-- [ ] `AiBeauty-default-signed.app`（release 签名，`build/outputs/default/`）已构建并上传 AGC（v2.0.0 / 2000000）
+- [ ] `BeautyMe-default-signed.app`（release 签名，`build/outputs/default/`）已构建并上传 AGC（v2.0.0 / 2000000）
 - [x] **release 发布 Profile `.p7b` 已安装**（`D:\beautyRelease.p7b` → `..._release=.p7b`，`bundle-name` 为 `com.beauty.ayf`，构建验证通过）
 - [ ] 应用图标 `docs/store/icon_216.png`（216×216 PNG）已上传
 - [ ] 应用截图 `docs/store/screenshots/` 5 张（1080×1920，9:16，JPG）已按 01→05 顺序上传
 - [ ] 介绍视频 `docs/store/video/beauty_intro_1080x1920.mp4`（1080×1920，9:16，MP4/H.264，27.6 秒，1.1 MB）已上传（可同时用作审核录屏）
 - [ ] 一句话简介已填 ≤25 字版本：`端侧 AI 颜值评分，自然美颜相机`
+- [ ] 人工智能生成合成内容标识说明函已补显式/隐式标识截图、企业名称、日期并盖章，上传至「版权信息」
 - [ ] 隐私政策 URL 可访问（推送仓库并开启 GitHub Pages 后核验 HTTP 200）
 - [ ] 真机验证：首启隐私弹窗（同意前无权限/无相机）→ 同意 → 允许相机 → 实时评分 → 详情卡 → 美颜三项滑杆 → 颜值挑战前后对比（前后对比）；拒绝隐私政策应直接退出
 - [x] 首启隐私政策同意弹窗已实现（`Index.ets` 隐私同意门 + `beauty_privacy` 持久化；同意前不申请权限、不加载模型、不启动相机；拒绝退出应用）

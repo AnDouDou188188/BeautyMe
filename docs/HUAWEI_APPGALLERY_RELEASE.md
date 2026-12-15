@@ -35,7 +35,7 @@
 devecocli build --build-mode release --assemble-type assembleApp --signing-config default_release
 ```
 
-产物：`build/outputs/default/AiBeauty-default-signed.app`（release 签名，AGC 上传的就是它）。
+产物：`build/outputs/default/BeautyMe-default-signed.app`（release 签名，AGC 上传的就是它）。
 
 > ⚠️ 务必备份 `C:\Users\18882\.ohos\config\` 下的 release `.p12 / .p7b / .cer` 与密码：丢失后无法对已上架应用发布升级版本。
 > AGC 首次上传后可在「证书指纹」中核对签名 SHA-256；后续升级需保持同一证书。
@@ -155,7 +155,9 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 - [x] 应用图标：`docs/store/icon_216.png`（216×216）与 `docs/store/icon_1024.png`（1024×1024）单独出图，与应用内置 `ic_logo.png` 视觉一致
 - [x] 商店截图：5 张真机截图已等比缩放 + 模糊背景填充为 1080×1920（9:16，`docs/store/screenshots/`，单张 <300KB）
 - [x] 介绍视频：`docs/store/video/beauty_intro_1080x1920.mp4`（1080×1920，9:16，MP4/H.264，27.6 秒，1.1MB）
-- [x] 发布包 `.app` 已构建（`build/outputs/default/AiBeauty-default-signed.app`，release 签名，`com.beauty.ayf` / 2.0.0）
+- [x] AI 生成合成内容标识：已实现保存图片左下角「AI生成」显式标识 + JPEG XMP/COM 隐式标识（`MediaController.ets`）
+- [ ] AI 标识说明函：`docs/store/人工智能生成合成内容标识说明函.docx` 已补真机截图、企业名称、盖章，并上传至「开发者管理 → 分发 → 版本信息 → 版权信息」
+- [x] 发布包 `.app` 已构建（`build/outputs/default/BeautyMe-default-signed.app`，release 签名，`com.beauty.ayf` / 2.0.0）
 - [ ] 发布包 `.app` 已上传 AGC
 - [ ] 隐私政策已推送 GitHub 并开启 Pages，提审前核验 URL 可访问（HTTP 200）
 - [ ] 真机验证：首启隐私弹窗（同意前无权限/无相机）→ 同意 → 允许相机 → 实时评分 → 详情卡 → 美颜滑杆 → 颜值挑战（前后对比）→ 保存到图库

@@ -12,12 +12,10 @@
 import { common, Want, bundleManager, abilityAccessCtrl, PermissionRequestResult, Permissions } from '@kit.AbilityKit';
 import { window, display } from '@kit.ArkUI';
 import { image } from '@kit.ImageKit';
-import { fileIo as fs } from '@kit.CoreFileKit';
 import { preferences } from '@kit.ArkData';
 import entry from 'libentry.so';
 import { CameraService } from '../camera/CameraService';
 import { BeautyEngine } from '../beauty/BeautyEngine';
-import { MediaController } from '../core/MediaController';
 import { LoadingOverlay } from '../components/LoadingOverlay';
 import { BeautyProgressEffect } from '../components/BeautyProgressEffect';
 import { BeautyScore, COMP_LABELS, FACE_PALETTE, FaceHudRaw, LiveFace, emptyBeautyScore } from '../common/Types';
@@ -69,7 +67,6 @@ struct Index {
   // ───────── 服务与控制器 ─────────
   private cameraService: CameraService = new CameraService();
   private beauty: BeautyEngine = new BeautyEngine();
-  private media: MediaController = new MediaController();
   private rawCtrl: XComponentController = new XComponentController();
   private xcController: XComponentController = new XComponentController();
   private lastAttachedPreviewId: string = '';
@@ -131,7 +128,6 @@ struct Index {
   @State beforeScore: number = -1;
   @State facePairs: string[] = [];           // 颜值挑战：逐脸前后分数对比文案
   @State compDeltas: CompDelta[] = [];       // 颜值挑战：主体脸 7 分项提升明细
-  @State resultSaved: boolean = false;
   @State resultPm: image.PixelMap | null = null;
   @State beforePm: image.PixelMap | null = null;
   @State thumbPm: image.PixelMap | null = null;
@@ -1134,7 +1130,6 @@ struct Index {
       this.compareMode = false;
       this.facePairs = [];
       this.compDeltas = [];
-      this.resultSaved = false;
       this.resultVisible = true;
     } finally {
       this.processing = false;
@@ -1164,7 +1159,6 @@ struct Index {
       this.compareMode = false;
       this.facePairs = [];
       this.compDeltas = [];
-      this.resultSaved = false;
       this.resultVisible = true;
     } finally {
       this.processing = false;
@@ -1235,7 +1229,6 @@ struct Index {
       this.resultScore = outcome.after[0];
       this.beforeScore = outcome.before[0].total;
       this.compareMode = true;
-      this.resultSaved = false;
       this.resultVisible = true;
     } finally {
       this.processing = false;
@@ -1271,22 +1264,6 @@ struct Index {
   private closeResult(): void {
     this.resultVisible = false;
     if (this.resultPm) this.thumbPm = this.resultPm;
-  }
-
-  // ★ saveResult：结果图（RGBA）→ JPEG → 系统图库
-  private async saveResult(): Promise<void> {
-    if (this.resultSaved || !this.resultBuf || this.resultW <= 0 || this.resultH <= 0) return;
-    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-    const path = await this.media.encodeJpeg(ctx, this.resultBuf, this.resultW, this.resultH);
-    if (!path) { this.showToast('保存失败'); return; }
-    const r = await this.media.saveToGallery(ctx, path);
-    if (r.success) {
-      this.resultSaved = true;
-      this.showToast('已保存到图库');
-    } else if (r.reason !== 'canceled') {
-      this.showToast('保存失败');
-    }
-    try { if (fs.accessSync(path)) fs.unlinkSync(path); } catch (_) {}
   }
 
   // ═══════════════ Toast ═══════════════
@@ -1363,11 +1340,22 @@ struct Index {
   @Builder
   CompareImage(pm: image.PixelMap, caption: string, scoreText: string) {
     Column({ space: 6 }) {
-      Image(pm)
-        .width('100%')
-        .layoutWeight(1)
-        .objectFit(ImageFit.Contain)
-        .borderRadius(16)
+      Stack({ alignContent: Alignment.BottomStart }) {
+        Image(pm)
+          .width('100%')
+          .height('100%')
+          .objectFit(ImageFit.Contain)
+          .borderRadius(16)
+        Text('AI生成')
+          .fontSize(13)
+          .fontColor('#FFFFFF')
+          .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+          .backgroundColor('rgba(0,0,0,0.62)')
+          .borderRadius(8)
+          .margin(10)
+      }
+      .width('100%')
+      .layoutWeight(1)
       Text(caption)
         .fontSize(12)
         .fontColor('rgba(255,255,255,0.65)')
@@ -1469,12 +1457,23 @@ struct Index {
             .margin({ top: 4 })
         }
         if (this.resultPm) {
-          Image(this.resultPm)
-            .width('100%')
-            .layoutWeight(1)
-            .objectFit(ImageFit.Contain)
-            .borderRadius(20)
-            .margin({ top: 10 })
+          Stack({ alignContent: Alignment.BottomStart }) {
+            Image(this.resultPm)
+              .width('100%')
+              .height('100%')
+              .objectFit(ImageFit.Contain)
+              .borderRadius(20)
+            Text('AI生成')
+              .fontSize(14)
+              .fontColor('#FFFFFF')
+              .padding({ left: 9, right: 9, top: 4, bottom: 4 })
+              .backgroundColor('rgba(0,0,0,0.62)')
+              .borderRadius(8)
+              .margin(12)
+          }
+          .width('100%')
+          .layoutWeight(1)
+          .margin({ top: 10 })
         }
         Row({ space: 12 }) {
           Text(this.resultScore.total >= 0 ? `${this.resultScore.total}` : '-')
@@ -1499,9 +1498,9 @@ struct Index {
         this.CompChips(this.resultScore)
       }
 
-      // 底部操作排：保存 / 重拍
+      // 底部操作：完成 / 重拍（应用不提供 AI 生成图片的保存/导出）
       Row({ space: 14 }) {
-        Text(this.resultSaved ? '已保存' : '保存')
+        Text('完成')
           .fontSize(15)
           .fontWeight(FontWeight.Medium)
           .fontColor('#1A1A1A')
@@ -1509,8 +1508,8 @@ struct Index {
           .textAlign(TextAlign.Center)
           .padding({ top: 12, bottom: 12 })
           .borderRadius(24)
-          .backgroundColor(this.resultSaved ? 'rgba(255,255,255,0.55)' : '#FFFFFF')
-          .onClick(() => { this.saveResult(); })
+          .backgroundColor('#FFFFFF')
+          .onClick(() => { this.closeResult(); })
         Text('重拍')
           .fontSize(15)
           .fontColor('#FFFFFF')

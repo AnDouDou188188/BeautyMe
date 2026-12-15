@@ -32,7 +32,7 @@
 说明：
 
 1. 本应用**仅申请相机权限**，不申请麦克风、位置、通讯录、存储、联网等权限。
-2. 拍摄结果通过 系统图库保存能力（用户确认写入）保存到系统相册，**无需常驻媒体/存储权限**。
+2. AI 结果仅在应用内展示，**不保存到系统相册、不提供下载 / 导出**，因此无需媒体或存储权限。
 3. 若您拒绝相机授权，应用仍可正常打开，但无法取景、评分与美颜；您可随时在系统「设置 → 应用 → 颜值评分器 → 权限」中重新开启。
 
 ### 三、我们如何处理信息
@@ -41,7 +41,7 @@
 |---|---|---|
 | 相机画面 | 实时预览，以及在设备本地进行人脸检测、关键点、性别/年龄估计、颜值评分与美颜 | 帧数据仅在设备内存中参与本地推理，**不保存、不上传** |
 | 人脸特征点与评分结果 | 在屏幕上实时展示总分、7 个分项、距离/瞳距等信息 | 仅本地计算与展示，不建立人脸库、不做身份识别、不上传 |
-| 拍摄的照片 | 在您主动按下快门/保存时生成 | 经系统图库确认后保存到您设备的相册，由您自行管理与删除 |
+| AI 结果图片 | 在您按下快门或发起颜值挑战时生成 | 仅在应用内展示，**不保存到相册、不导出** |
 | 应用设置 | 记住美颜滑杆、模式等偏好 | 保存在设备本地应用沙箱，卸载即清除 |
 
 特别说明：
@@ -59,12 +59,12 @@
 
 - 本应用不设服务器，不向开发者或任何第三方传输、存储您的个人信息。
 - 我们不会出售、出租或共享您的个人信息；法律法规另有规定的除外。
-- 您拍摄的照片仅保存在您自己的设备相册中，开发者无法访问。
+- 本应用不保存、不导出结果图片，开发者无法访问任何图片内容。
 
 ### 六、您的权利
 
 - 您可随时在系统设置中关闭相机权限；关闭后取景、评分与美颜功能将不可用，其他界面仍可正常打开。
-- 您可随时在系统相册中删除由本应用保存的照片。
+- 本应用不向系统相册写入任何内容，无需清理相册。
 - 卸载应用即可清除应用产生的全部本地数据（设置、缓存等）。
 
 ### 七、未成年人保护
@@ -107,7 +107,7 @@ Please read this policy carefully before using the app.
 Notes:
 
 1. The app requests **only the camera permission** — no microphone, location, contacts, storage or network permissions.
-2. Captured photos are saved to the system gallery through the system's user-confirmed media save capability; **no persistent media/storage permission is required**.
+2. AI results are shown in the app only; they are **not saved to the gallery and cannot be downloaded or exported**, so no media/storage permission is required.
 3. If you deny camera access, the app still opens but cannot preview, score or beautify. You can re-enable it in Settings → Apps → AiBeauty → Permissions.
 
 ### 3. How Information Is Processed
@@ -116,7 +116,7 @@ Notes:
 |---|---|---|
 | Camera frames | Live preview and on-device face detection, landmarks, gender/age estimation, scoring and beautification | Processed in memory only for local inference; **never saved or uploaded** |
 | Landmarks and scores | Real-time display of total score, 7 sub-scores, distance and interpupillary distance | Computed and displayed locally only; no face database, no identity recognition, no upload |
-| Captured photos | Created only when you press the shutter/save | Saved to your device gallery after system confirmation; managed and deleted by you |
+| AI result images | Created when you press the shutter or start a challenge | Displayed in the app only; **not saved to the gallery and not exported** |
 | App settings | Remember slider and mode preferences | Stored locally in the app sandbox; cleared on uninstall |
 
 Important:
@@ -132,12 +132,12 @@ Important:
 
 ### 5. Storage, Sharing & Disclosure
 
-The app has no backend server and does not transmit or store your personal information to the developer or any third party. We never sell, rent or share your personal information except as required by law. Photos you capture remain in your own device gallery and are inaccessible to the developer.
+The app has no backend server and does not transmit or store your personal information to the developer or any third party. We never sell, rent or share your personal information except as required by law. The app does not save or export result images, so the developer cannot access any image content.
 
 ### 6. Your Rights
 
 - You can disable the camera permission at any time in system settings; preview, scoring and beautification will become unavailable, while other screens still open.
-- You can delete photos saved by the app in the system gallery at any time.
+- The app writes nothing to the system gallery, so there is nothing to clean up.
 - Uninstalling the app clears all local app data (settings, cache, etc.).
 
 ### 7. Minors

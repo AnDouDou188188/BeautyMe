@@ -156,7 +156,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 - [x] 商店截图：5 张真机截图已等比缩放 + 模糊背景填充为 1080×1920（9:16，`docs/store/screenshots/`，单张 <300KB）
 - [x] 介绍视频：`docs/store/video/beauty_intro_1080x1920.mp4`（1080×1920，9:16，MP4/H.264，27.6 秒，1.1MB）
 - [x] AI 生成合成内容标识：结果页图片左下角显示「AI生成」显式标识；应用不导出 AI 图片，无需隐式元数据与说明函
-- [ ] 应用内显式标识截图已截取，并上传至「开发者管理 → 分发 → 版本信息 → 版权信息」
+- [x] 应用内显式标识截图已生成 docs/store/aigc_explicit_label.jpg，上传至「开发者管理 → 分发 → 版本信息 → 版权信息」
 - [x] 发布包 `.app` 已构建（`build/outputs/default/BeautyMe-default-signed.app`，release 签名，`com.beauty.ayf` / 2.0.0）
 - [ ] 发布包 `.app` 已上传 AGC
 - [ ] 隐私政策已推送 GitHub 并开启 Pages，提审前核验 URL 可访问（HTTP 200）

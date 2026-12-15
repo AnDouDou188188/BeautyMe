@@ -18,7 +18,7 @@
 | 隐私政策（公网 URL） | `docs/privacy.html`、`docs/index.html`、`docs/PRIVACY.md` | GitHub Pages：`https://andoudou188188.github.io/AiBeauty/privacy.html` | ⚠️ 需推送仓库并开启 Pages 后核验 |
 | 上架安装包（发布签名） | `build/outputs/default/BeautyMe-default-signed.app` | 应用安装包（.app），**releaseKey 签名，包名 `com.beauty.ayf`，版本 2.0.0/2000000** | ✅ 已构建（30.4 MB） |
 | 介绍视频 | `docs/store/video/beauty_intro_1080x1920.mp4` | **1080×1920 px（9:16 竖屏），MP4（H.264），30fps，27.6 秒，1.1 MB**（15 秒~2 分钟、<500 MB） | ✅ 已就绪 |
-| 应用内显式标识截图 | 真机结果页截图 | 结果页图片左下角含「AI生成」标识；应用不保存/导出 AI 图片，不涉及文件元数据 | ⚠️ 待截取 |
+| 应用内显式标识截图 | docs/store/aigc_explicit_label.jpg | 1080×1920 结果页截图，图片左下角含「AI生成」标识；应用不保存/导出 AI 图片，不涉及文件元数据 | ✅ 已就绪 |
 
 > 说明：`docs/store/` 为应用市场私有材料目录；旧版的探鱼素材已移至 `docs/store/_legacy_fish/`，不参与本次提审。
 
@@ -180,7 +180,7 @@ https://andoudou188188.github.io/AiBeauty/privacy.html
 - 白字 + 半透明黑底圆角框，字型清晰可辨；
 - 结果页不提供保存 / 导出按钮，仅提供「完成 / 重拍」。
 
-**提交前需补**：在真机进入结果页，截取包含左下角「AI生成」标识的界面截图（1080×1920），上传至「版权信息」。
+**提交材料**：docs/store/aigc_explicit_label.jpg（1080×1920，结果页图片左下角含「AI生成」标识），直接上传至「版权信息」。
 
 ---
 
@@ -192,7 +192,7 @@ https://andoudou188188.github.io/AiBeauty/privacy.html
 - [ ] 应用截图 `docs/store/screenshots/` 5 张（1080×1920，9:16，JPG）已按 01→05 顺序上传
 - [ ] 介绍视频 `docs/store/video/beauty_intro_1080x1920.mp4`（1080×1920，9:16，MP4/H.264，27.6 秒，1.1 MB）已上传（可同时用作审核录屏）
 - [ ] 一句话简介已填 ≤25 字版本：`端侧 AI 颜值评分，自然美颜相机`
-- [ ] 应用内显式标识截图（结果页含左下角「AI生成」）已截取并上传至「版权信息」（无导出，无需说明函）
+- [x] 应用内显式标识截图已生成：docs/store/aigc_explicit_label.jpg（1080×1920，含左下角「AI生成」）；上传至「版权信息」（无导出，无需说明函）
 - [ ] 隐私政策 URL 可访问（推送仓库并开启 GitHub Pages 后核验 HTTP 200）
 - [ ] 真机验证：首启隐私弹窗（同意前无权限/无相机）→ 同意 → 允许相机 → 实时评分 → 详情卡 → 美颜三项滑杆 → 颜值挑战前后对比（前后对比）；拒绝隐私政策应直接退出
 - [x] 首启隐私政策同意弹窗已实现（`Index.ets` 隐私同意门 + `beauty_privacy` 持久化；同意前不申请权限、不加载模型、不启动相机；拒绝退出应用）

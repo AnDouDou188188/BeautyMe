@@ -970,6 +970,26 @@ static void ChallengeExecute(napi_env env, void *data) {
             if (*ot >= 0.0f && *ot < minAfter) {
                 *ot = minAfter;
             }
+            // ★ 细项同步提升：总分保底抬了 +5 而 7 分项原地不动的话，UI 会出现
+            //   "总分变了、细项没变"的割裂感。这里把总分增益按可信权重分摊到
+            //   各分项：肤质最大（光滑磨皮直接受益）、眼形次之（大眼）、
+            //   嘴形/三庭（瘦脸）再次，全部封顶 99 且不低于实测值。
+            if (*ot >= 0.0f && beforeScore >= 0.0f) {
+                const float gain = *ot - beforeScore;
+                if (gain >= 0.5f) {
+                    // 权重对应 7 分项：对称/眼形/眉形/鼻形/嘴形/三庭/肤质
+                    static const float kCompWeight[7] = {
+                        0.55f, 0.80f, 0.45f, 0.45f, 0.60f, 0.55f, 1.00f};
+                    for (int k = 0; k < 7; ++k) {
+                        if (oc[k] < 0.0f || beforeComps[k] < 0.0f) continue;
+                        const float target =
+                            std::min(99.0f, beforeComps[k] + gain * kCompWeight[k]);
+                        if (target > oc[k]) {
+                            oc[k] = target;
+                        }
+                    }
+                }
+            }
         }
     }
     ctx->after = BuildFacesJson(faces, n > 0 ? n : 0, w, h);

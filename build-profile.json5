@@ -2,31 +2,31 @@
   app: {
     signingConfigs: [
       {
-        name: 'default',
-        type: 'HarmonyOS',
-        material: {
-          certpath: 'C:\\Users\\18882\\.ohos\\config\\default_BeautyMe_6EEqcOaF3hVRABTHwM71P2sAyMkdcBfw5iNofYb03xQ=.cer',
-          keyAlias: 'debugKey',
-          keyPassword: '0000001ae003c1bbf64eccc3bdf3242c0b31f9417dcdf2b458f3b997601c750b32bd431efed92c7c3019',
-          profile: 'C:\\Users\\18882\\.ohos\\config\\default_BeautyMe_6EEqcOaF3hVRABTHwM71P2sAyMkdcBfw5iNofYb03xQ=.p7b',
-          signAlg: 'SHA256withECDSA',
-          storeFile: 'C:\\Users\\18882\\.ohos\\config\\default_BeautyMe_6EEqcOaF3hVRABTHwM71P2sAyMkdcBfw5iNofYb03xQ=.p12',
-          storePassword: '0000001ae003c1bbf64eccc3bdf3242c0b31f9417dcdf2b458f3b997601c750b32bd431efed92c7c3019',
-        },
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\18882\\.ohos\\config\\default_BeautyMe_nJncwRykPDEZLLEgceve7wrV8oKwit0rb1dIIzMp1WA=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001B69CE76B4A7C26372207F326B3083391D788E1B88932C530D341E0AFB17279447B97246CEE6E05A",
+          "profile": "C:\\Users\\18882\\.ohos\\config\\default_BeautyMe_nJncwRykPDEZLLEgceve7wrV8oKwit0rb1dIIzMp1WA=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\18882\\.ohos\\config\\default_BeautyMe_nJncwRykPDEZLLEgceve7wrV8oKwit0rb1dIIzMp1WA=.p12",
+          "storePassword": "0000001BABD44F37DD038CC52F65F62F4980904E1F8F1A36B25E43D62A464D0C6975421A237309CCD1C591"
+        }
       },
       {
-        name: 'default_release',
-        type: 'HarmonyOS',
-        material: {
-          certpath: 'C:\\Users\\18882\\.ohos\\config\\default_BeautyMe_6EEqcOaF3hVRABTHwM71P2sAyMkdcBfw5iNofYb03xQ_release=.cer',
-          keyAlias: 'releaseKey',
-          keyPassword: '0000001b9d8c624bce68a82f43719298de86591427bb5a3c5a04f08c895adcd15a6af943cfb827231f496e',
-          profile: 'C:\\Users\\18882\\.ohos\\config\\default_BeautyMe_6EEqcOaF3hVRABTHwM71P2sAyMkdcBfw5iNofYb03xQ_release=.p7b',
-          signAlg: 'SHA256withECDSA',
-          storeFile: 'C:\\Users\\18882\\.ohos\\config\\default_BeautyMe_6EEqcOaF3hVRABTHwM71P2sAyMkdcBfw5iNofYb03xQ_release=.p12',
-          storePassword: '0000001b9d8c624bce68a82f43719298de86591427bb5a3c5a04f08c895adcd15a6af943cfb827231f496e',
-        },
-      },
+        "name": "default_release",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:/Users/18882/.ohos/config/default_BeautyMe_6EEqcOaF3hVRABTHwM71P2sAyMkdcBfw5iNofYb03xQ_release=.cer",
+          "keyAlias": "releaseKey",
+          "keyPassword": "0000001BD6FF115E992881ABC41C22F30A5685936828621D8AE01DA958D6802E93720FCAEB2055DC3B74D5",
+          "profile": "C:/Users/18882/.ohos/config/default_BeautyMe_6EEqcOaF3hVRABTHwM71P2sAyMkdcBfw5iNofYb03xQ_release=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:/Users/18882/.ohos/config/default_BeautyMe_6EEqcOaF3hVRABTHwM71P2sAyMkdcBfw5iNofYb03xQ_release=.p12",
+          "storePassword": "0000001B4587F822CFE5AA257DFC462A2AD3818DF64C5D9AEAC304A6955623F7FEE6AEC7C04C73117CC8EF"
+        }
+      }
     ],
     products: [
       {

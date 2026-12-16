@@ -8,8 +8,8 @@
 |---|---|
 | 应用名称 | 颜值评分器（AiBeauty） |
 | 应用包名 | com.beauty.ayf |
-| 版本名称 versionName | 2.0.0 |
-| 版本号 versionCode | 2000000 |
+| 版本名称 versionName | 2.0.1 |
+| 版本号 versionCode | 2000100 |
 | 支持设备 | 手机 |
 | 兼容 / 目标 SDK | compatibleSdkVersion `26.0.0` / targetSdkVersion `26.0.0`（与 HmUsbFish 一致） |
 | CPU 架构 | arm64-v8a |
@@ -73,8 +73,9 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 - 实时颜值评分：前置 / 后置摄像头实时取景，约每 0.5 秒检测并评分画面中的人脸；单行信息胶囊显示「分数 · 性别年龄 · 距离 · 瞳距」，不遮挡取景；
 - 7 分项评分：对称、眼形、眉形、鼻形、嘴形、三庭、肤质，逐项几何打分，分数变化实时可见；
 - 性别 / 年龄估计：本地模型逐脸估计，仅随评分展示，用于娱乐性参考，不做身份识别；
-- 人脸详情卡：点击人脸展开实时特写（随跟踪刷新）、总分、距离 / 瞳距 / 瞳距脸宽，以及 7 个分项进度条；
+- 人脸详情卡：点击人脸展开实时特写（随跟踪刷新）、总分、距离 / 瞳距 / 瞳距脸宽；详情卡内「7 维评分 / AI 气质 / AI 心情」三个页签轻点即切，切换流畅不卡顿；
 - AI 气质评估：笑容、眼神、亲和、自信、温柔 5 维综合计算，区分优势 / 均衡 / 待提升，并给出对应培养建议（娱乐参考，非心理测评）；
+- AI 心情评估：愉悦度、放松度、专注度、精气神、从容感、亲和度 6 维综合计算，给出当前心情预判与调节建议（娱乐参考，非心理测评）；
 - AI 美颜引擎：光滑 / 大眼 / 瘦脸三项独立滑杆，采用自然级几何预算与边缘羽化蒙版，观感自然不夸张；
 - 颜值挑战：点击瞬间冻结画面，从同一原图多方案择优输出；挑战后展示主体脸前后分数对比，前后画面与分项提升并排对比；
 - 挑战预检：开始前检测人脸不完整、闭眼、多脸、距离异常、光线过暗或过曝、人脸过小或过大、识别质量差等问题，一次性列全并拦截，给出明确的拍摄建议；
@@ -85,14 +86,18 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 拍一张，看看你的颜值分，再挑战一下更高的自己。
 ```
 
-### 3.3 新版本特性（v2.0.0）
+### 3.3 新版本特性（v2.0.1）
 
 ```
 - 颜值挑战前后对比：冻结点击瞬间画面，从同一原图多方案择优；主体脸前后分数对比（展示至 99 分），并遵守分项自然级夹紧，前后对比清晰可见；
+- 颜值挑战细项同步提升：挑战后总分与 7 个分项同步上涨，逐项展示「挑战前 → 挑战后 + 增量」，提升一目了然；
 - 新增挑战预检：开始前自动检测人脸不完整、闭眼、多脸、距离异常、光线过暗/过曝、人脸过小/过大、识别质量差，一次性列全并给出拍摄建议；
 - 实时信息胶囊压缩为单行（分数 · 性别年龄 · 距离 · 瞳距），超长自动省略，不遮挡画面；
 - 美颜仅保留光滑 / 大眼 / 瘦脸三项滑杆，采用自然级几何预算（大眼 ≤24%、瘦脸 ≤14%），观感更自然；
-- 全新人脸详情卡：实时特写 + 距离 / 瞳距 / 瞳距脸宽 + 7 分项进度条 + AI 气质评估（5 维优势/短板与培养建议）；
+- 全新人脸详情卡：实时特写 + 距离 / 瞳距 / 瞳距脸宽，「7 维评分 / AI 气质 / AI 心情」三页签轻点即切；7 维评分为对称 / 眼形 / 眉形 / 鼻形 / 嘴形 / 三庭 / 肤质进度条；
+- 新增 AI 气质评估：笑容感染力 / 眼神专注 / 亲和力 / 自信度 / 温柔度 5 维，区分优势 / 均衡 / 待提升并给出培养建议（AI 生成 · 娱乐参考）；
+- 新增 AI 心情评估：愉悦度 / 放松度 / 专注度 / 精气神 / 从容感 / 亲和度 6 维 + 心情预判 + 调节建议（AI 生成 · 娱乐参考 · 非心理测评）；
+- 应用图标升级：桌面分层图标 1024 高清重绘，品牌字标更新为 FaceAiTest，与商店图标视觉统一；
 - 全屏类系统相机 UI，前后摄像头切换、双指缩放、保持亮屏；AI 结果仅在应用内展示，不提供保存 / 导出；
 - 新增首启《隐私政策》同意弹窗：点击「同意并继续」前不申请任何权限、不加载模型、不启动相机；点击「不同意并退出」立即退出应用；同意标志本地持久化，后续启动不再重复弹窗；
 - 全部 AI 模型（检测 / 106 关键点 / 性别年龄）与美颜算子在设备本地运行，无网络、无第三方 SDK。
@@ -100,9 +105,9 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 
 ### 3.4 应用图标（正式图标，单独文件供上传）
 
-- **AGC 商店上传图标（单独文件）**：`docs/store/icon_216.png`（216×216 PNG，品牌粉底 + AiBeauty 标识，与 `docs/icon_216.png` 相同）；
+- **AGC 商店上传图标（单独文件）**：`docs/store/icon_216.png`（216×216 PNG，品牌字标 FaceAiTest，与 `docs/icon_216.png` 相同）；
 - **高清备份**：`docs/store/icon_1024.png`（1024×1024 PNG，供官网 / 其他渠道）；
-- **应用内置图标**：`AppScope/resources/base/media/ic_logo.png`（1024×1024）+ `layered_image.json` 分层图标（foreground / background），桌面显示与商店图标视觉一致；
+- **应用内置图标**：`AppScope/resources/base/media/ic_logo.png`（1024×1024）+ `layered_image.json` 分层图标（foreground / background，前景层 1024 高清重绘、字标 FaceAiTest），桌面显示与商店图标视觉一致；
 - 图标为满幅方图、不预置圆角，由系统按各设备规则自动裁切，符合 AGC 图标规范。
 
 ### 3.5 其他商店字段
@@ -110,15 +115,15 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 | 字段 | 填写内容 |
 |---|---|
 | 应用名称 | 颜值评分器 |
-| 应用包名 / 版本 | `com.beauty.ayf` / 2.0.0（versionCode 2000000） |
+| 应用包名 / 版本 | `com.beauty.ayf` / 2.0.1（versionCode 2000100） |
 | 一句话简介 | `端侧 AI 颜值评分，自然美颜相机`（15 字符 ≤25 字） |
 | 分类 | 拍摄美化 |
 | 是否免费 | 免费 |
 | 年龄分级 | 12+（含人脸颜值评分，不含身份识别；无不良内容） |
 | 隐私政策 URL | `https://andoudou188188.github.io/AiBeauty/privacy.html` |
 | 应用图标 | `docs/store/icon_216.png`（216×216 PNG，单独文件供上传） |
-| 应用截图 | `docs/store/screenshots/` 下 5 张 **1080×1920（9:16 竖屏）** JPG（单张 <300KB，原图居中等比缩放 + 两侧模糊背景填充）：`01_score.jpg` 实时评分、`02_detail.jpg` 人脸详情卡、`03_beauty.jpg` 美颜模式、`04_challenge.jpg` 颜值挑战、`05_result.jpg` 前后对比结果 |
-| 介绍视频 | `docs/store/video/beauty_intro_1080x1920.mp4`（**1080×1920，9:16 竖屏，MP4/H.264，30fps，27.6 秒，1.1MB**，与截图方向一致；同一文件可作审核录屏） |
+| 应用截图 | `docs/store/screenshots/` 下 7 张 **1080×2440（真机原生分辨率）** JPG（单张 733KB~1.1MB，均 <5MB）：`01_live_score.jpg` 实时评分、`02_detail_7dim.jpg` 详情卡·7 维评分、`03_detail_temperament.jpg` 详情卡·AI 气质、`04_detail_mood.jpg` 详情卡·AI 心情、`05_beauty_panel.jpg` 美颜面板、`06_challenge_result.jpg` 挑战前后对比结果、`07_challenge_processing.jpg` 挑战处理中 |
+| 介绍视频 | `docs/store/video/app_demo_real.mp4`（**850×1920，真机原生比例（与截图同为 1080:2440 屏比例），MP4/H.264，约 38 秒，36.7MB**，真机录屏；同一文件可作审核录屏） |
 
 ## 四、AGC 上架操作清单
 
@@ -132,8 +137,8 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
    - 年龄分级问卷如实勾选「含人脸颜值评分、无身份识别」。
 6. 上传素材：
    - 应用图标 216×216 PNG：`docs/store/icon_216.png`；
-   - 应用截图 3~10 张（本应用 5 张，1080×1920，9:16）：按 01→05 上传 `docs/store/screenshots/`；
-   - 介绍视频：`docs/store/video/beauty_intro_1080x1920.mp4`（1080×1920，9:16，27.6 秒，1.1MB）。
+   - 应用截图 3~10 张（本应用 7 张，1080×2440 真机原生分辨率）：按 01→07 上传 `docs/store/screenshots/`；
+   - 介绍视频：`docs/store/video/app_demo_real.mp4`（850×1920 真机录屏，约 38 秒，36.7MB）。
 7. 提交审核。审核常见关注点：
    - 权限描述与实际用途一致（仅相机，见第五节）；
    - 隐私政策首屏可及，且应用内有人脸数据处理说明；
@@ -151,14 +156,14 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 ## 六、上架前待办（发布者自查）
 
 - [x] 发布签名 `default_release` 已配置（releaseKey / 发布 Profile / 证书均已就绪）
-- [x] 商店文案：一句话简介（≤25 字）/ 应用介绍 / 新版本特性已按 v2.0.0 现状整理（见第三节及 `docs/AGC提审材料.md`）
+- [x] 商店文案：一句话简介（≤25 字）/ 应用介绍 / 新版本特性已按 v2.0.1 现状整理（见第三节及 `docs/AGC提审材料.md`）
 - [x] 隐私政策文件 `docs/PRIVACY.md`（中英双语）+ `docs/privacy.html` + `docs/index.html` 已按本应用实际行为重写
-- [x] 应用图标：`docs/store/icon_216.png`（216×216）与 `docs/store/icon_1024.png`（1024×1024）单独出图，与应用内置 `ic_logo.png` 视觉一致
-- [x] 商店截图：5 张真机截图已等比缩放 + 模糊背景填充为 1080×1920（9:16，`docs/store/screenshots/`，单张 <300KB）
-- [x] 介绍视频：`docs/store/video/beauty_intro_1080x1920.mp4`（1080×1920，9:16，MP4/H.264，27.6 秒，1.1MB）
+- [x] 应用图标：`docs/store/icon_216.png`（216×216）与 `docs/store/icon_1024.png`（1024×1024）单独出图，品牌字标 FaceAiTest；桌面分层图标前景 1024 高清重绘，与商店图标视觉统一
+- [x] 商店截图：7 张真机原生截图（1080×2440，`docs/store/screenshots/`，单张 <1.2MB，覆盖实时评分 / 详情卡三页签 / 美颜 / 挑战全流程）
+- [x] 介绍视频：`docs/store/video/app_demo_real.mp4`（850×1920 真机录屏，MP4/H.264，约 38 秒，36.7MB）
 - [x] AI 生成合成内容标识：结果页图片左下角显示「AI生成」显式标识；应用不导出 AI 图片，无需隐式元数据与说明函
 - [x] 应用内显式标识截图已生成 docs/store/aigc_explicit_label.jpg，上传至「开发者管理 → 分发 → 版本信息 → 版权信息」
-- [x] 发布包 `.app` 已构建（`build/outputs/default/BeautyMe-default-signed.app`，release 签名，`com.beauty.ayf` / 2.0.0）
+- [x] 发布包 `.app` 已构建（`build/outputs/default/BeautyMe-default-signed.app`，release 签名，`com.beauty.ayf` / 2.0.1 / 2000100）
 - [ ] 发布包 `.app` 已上传 AGC
 - [ ] 隐私政策已推送 GitHub 并开启 Pages，提审前核验 URL 可访问（HTTP 200）
 - [ ] 真机验证：首启隐私弹窗（同意前无权限/无相机）→ 同意 → 允许相机 → 实时评分 → 详情卡 → 美颜滑杆 → 颜值挑战（前后对比）→ 结果页「完成」

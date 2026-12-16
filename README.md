@@ -2,7 +2,7 @@
 
 **中文** | [English](#english)
 
-![Version](https://img.shields.io/badge/version-2.0.0-blue) ![Platform](https://img.shields.io/badge/platform-mobile-green) ![Offline](https://img.shields.io/badge/inference-on--device-orange)
+![Version](https://img.shields.io/badge/version-2.0.1-blue) ![Platform](https://img.shields.io/badge/platform-mobile-green) ![Offline](https://img.shields.io/badge/inference-on--device-orange)
 
 <img src="docs/store/icon_216.png" width="96" alt="AiBeauty icon" />
 

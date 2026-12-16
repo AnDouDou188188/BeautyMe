@@ -40,11 +40,17 @@ interface CapturedFrame {
 }
 
 // ★ 滑条面板行参数（@Builder 按引用传递）
+//   color：每个滑条各自的主题色（标签/进度/滑块同色，便于快速区分三项功能）
 interface SliderParam {
   label: string;
   val: number;
+  color: string;
   onchg: (v: number) => void;
 }
+
+// ★ 美颜三项滑条主题色：光滑=青蓝 / 大眼=琥珀 / 瘦脸=玫粉
+//   （取自华为美学配色，深色毛玻璃面板上对比度均 ≥ 4.5:1）
+const SLIDER_COLORS: string[] = ['#4CE7FF', '#FFC53D', '#FF8FB1'];
 
 // ★ 详情页人脸特写裁切结果（native cropFaceFrame 返回）
 interface FaceCropResult {
@@ -113,6 +119,14 @@ struct Index {
   private lastCropW: number = -1;
   private lastCropH: number = -1;
   private detailTick: number = 0;
+  // ★ 详情特写双缓冲：两块 PixelMap 交替写入，避免每帧新建/释放导致闪烁与卡顿
+  private detailPmB: image.PixelMap | null = null;
+  private detailBufW: number = 0;
+  private detailBufH: number = 0;
+  private detailFlip: boolean = false;
+  private detailBusy: boolean = false;
+  @State detailTab: number = 0;                // 0=7 维评分 1=AI 气质 2=AI 心情
+  private detailTabLock: boolean = false;      // 切换动画进行中（期间暂停人脸特写刷新，避免抢帧卡顿）
   @State beautyPanelOpen: boolean = true;  // 美颜滑条面板展开开关（点画面收起）
   private faceTimer: number = -1;
   private screenW: number = 0;         // 屏幕尺寸（vp，坐标映射用）
@@ -870,6 +884,12 @@ struct Index {
     }
   }
 
+  // ★ 脸宽估算（mm）：瞳距实测值 ÷ 瞳距占脸宽比；任一未知返回 -1
+  private faceWidthMm(f: LiveFace): number {
+    if (f.pdMm <= 0 || f.pdRatio <= 0) return -1;
+    return Math.round(f.pdMm / f.pdRatio);
+  }
+
   // ★ AI 气质评估：用已有关键点分项 + 睁眼度做加权启发式计算。
   //   仅作娱乐性气质参考，不构成心理测评或身份判断。
   private traitsOf(f: LiveFace): TraitScore[] {
@@ -930,6 +950,61 @@ struct Index {
     return '#FF8A8A';
   }
 
+  // ★ AI 心情评估：与气质同源、但走"情绪状态"口径的 6 项启发式预判。
+  //   输入仍是 7 分项 + 睁眼度 + 人脸亮度（无新增采集，纯端侧计算），
+  //   仅作娱乐性预判，不构成心理测评或医疗诊断。
+  private moodsOf(f: LiveFace): TraitScore[] {
+    const c = f.comps;
+    const mouth = c[4] >= 0 ? c[4] : 50;
+    const eye = c[1] >= 0 ? c[1] : 50;
+    const brow = c[2] >= 0 ? c[2] : 50;
+    const sym = c[0] >= 0 ? c[0] : 50;
+    const thirds = c[5] >= 0 ? c[5] : 50;
+    const skin = c[6] >= 0 ? c[6] : 50;
+    const eo = f.eyeOpen >= 0 ? f.eyeOpen : 50;
+    // 人脸平均亮度（0~255）归一化到 0~100，用于判断精神/气色
+    const light = f.bright >= 0 ? Math.max(0, Math.min(100, f.bright * 100 / 235)) : 55;
+    const joy = 0.50 * mouth + 0.30 * eo + 0.20 * brow;
+    const relax = 0.40 * brow + 0.30 * sym + 0.30 * mouth;
+    const focus = 0.60 * eo + 0.25 * eye + 0.15 * thirds;
+    const vitality = 0.40 * skin + 0.30 * light + 0.30 * eo;
+    const calm = 0.40 * thirds + 0.35 * sym + 0.25 * brow;
+    const warm = 0.45 * mouth + 0.30 * sym + 0.25 * skin;
+    return [
+      { label: '愉悦度', value: Math.round(Math.max(0, Math.min(100, joy))) },
+      { label: '放松度', value: Math.round(Math.max(0, Math.min(100, relax))) },
+      { label: '专注度', value: Math.round(Math.max(0, Math.min(100, focus))) },
+      { label: '精气神', value: Math.round(Math.max(0, Math.min(100, vitality))) },
+      { label: '从容感', value: Math.round(Math.max(0, Math.min(100, calm))) },
+      { label: '亲和度', value: Math.round(Math.max(0, Math.min(100, warm))) }
+    ];
+  }
+
+  // ★ 心情总体预判：先看精气神（疲惫与否），再看愉悦/放松组合出情绪名
+  private moodHeadline(ms: TraitScore[]): string {
+    const joy = ms[0].value;
+    const relax = ms[1].value;
+    const vitality = ms[3].value;
+    if (vitality < 42) return '预判心情：略显疲惫';
+    if (relax < 42) return '预判心情：有点紧绷';
+    if (joy >= 68) return '预判心情：轻松愉悦';
+    if (joy >= 50) return '预判心情：平和偏愉快';
+    return '预判心情：平静安稳';
+  }
+
+  private moodAdvice(ms: TraitScore[]): string {
+    let weak: TraitScore = ms[0];
+    for (let i = 1; i < ms.length; i++) {
+      if (ms[i].value < weak.value) weak = ms[i];
+    }
+    if (weak.label === '愉悦度') return '建议：让嘴角轻抬做一次微笑，配合深呼吸，情绪会更快回到愉悦区间。';
+    if (weak.label === '放松度') return '建议：松开眉心和下颌，缓慢呼一口气，肩颈放下来会更放松。';
+    if (weak.label === '专注度') return '建议：眼睛平视镜头、连续注视 3 秒，别频繁眨眼或低头看屏幕。';
+    if (weak.label === '精气神') return '建议：补足睡眠与饮水，面向自然光拍摄，气色和眼神都会更亮。';
+    if (weak.label === '从容感') return '建议：拍摄前做两次深呼吸，头位回正、下巴微收，状态更从容。';
+    return '建议：放松面部肌肉并保持轻微微笑，亲近感会明显提升。';
+  }
+
   // ★ selectFace：人脸选中统一入口（标签/人脸框/画面点击共用）。
   //   重复点击同一人 = 取消选中并解除跟随锁定（预览平移/放大立即还原）
   private selectFace(tid: number): void {
@@ -939,12 +1014,27 @@ struct Index {
       this.stopDetailLoop();
     } else {
       this.selectedTid = tid;
+      this.detailTab = 0;
       this.clearDetailPm();
       this.startDetailLoop();
     }
   }
 
-  // ★ startDetailLoop：选中人脸后每 380ms 从干净帧裁一张人脸特写，
+  // ★ switchDetailTab：详情页分段切换统一入口。
+  //   不用 Swiper（会整页重排 + 抢帧导致卡顿），改用两个轻量页叠放做
+  //   透明度/位移过渡；动画期间暂停人脸特写刷新，切完再恢复。
+  private switchDetailTab(idx: number): void {
+    if (this.detailTab === idx || this.detailTabLock) return;
+    this.detailTabLock = true;
+    this.getUIContext().animateTo({ duration: 180, curve: Curve.EaseOut }, () => {
+      this.detailTab = idx;
+    });
+    setTimeout(() => {
+      this.detailTabLock = false;
+    }, 240);
+  }
+
+  // ★ startDetailLoop：选中人脸后循环从干净帧裁一张人脸特写，
   //   裁切框随跟踪结果更新 → 详情页里"固定捕捉"这张脸，画面移动也不丢。
   private startDetailLoop(): void {
     this.stopDetailLoop();
@@ -956,7 +1046,7 @@ struct Index {
     this.updateDetail();
     this.detailTimer = setInterval(() => {
       this.updateDetail();
-    }, 500);
+    }, 130);
   }
 
   private stopDetailLoop(): void {
@@ -964,26 +1054,51 @@ struct Index {
       clearInterval(this.detailTimer);
       this.detailTimer = -1;
     }
+    this.releaseDetailBuffers();
   }
 
-  private clearDetailPm(): void {
-    const old = this.detailPm;
+  private releaseDetailBuffers(): void {
+    const a = this.detailPm;
+    const b = this.detailPmB;
     this.detailPm = null;
-    if (old) {
+    this.detailPmB = null;
+    this.detailBufW = 0;
+    this.detailBufH = 0;
+    this.detailFlip = false;
+    if (a) {
       setTimeout(() => {
-        try { old.release(); } catch (_) {}
+        try { a.release(); } catch (_) {}
+      }, 150);
+    }
+    if (b) {
+      setTimeout(() => {
+        try { b.release(); } catch (_) {}
       }, 150);
     }
   }
 
-  private updateDetail(): void {
-    if (this.selectedTid < 0 || this.cropW <= 0 || this.cropH <= 0) return;
+  private clearDetailPm(): void {
+    this.releaseDetailBuffers();
+  }
+
+  private makeEditablePixelMap(buf: ArrayBuffer, w: number, h: number): image.PixelMap | null {
+    try {
+      const opts: image.InitializationOptions = {
+        size: { width: w, height: h },
+        srcPixelFormat: image.PixelMapFormat.RGBA_8888,
+        editable: true
+      };
+      return image.createPixelMapSync(buf, opts);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  private async updateDetail(): Promise<void> {
+    if (this.selectedTid < 0 || this.cropW <= 0 || this.cropH <= 0 || this.detailBusy) return;
+    if (this.detailTabLock) return;  // 切换动画期间不刷新特写，保证过渡顺滑
     this.detailTick++;
-    const moved = this.lastCropX < 0 ||
-      Math.abs(this.cropX - this.lastCropX) > 3 || Math.abs(this.cropY - this.lastCropY) > 3 ||
-      Math.abs(this.cropW - this.lastCropW) > 3 || Math.abs(this.cropH - this.lastCropH) > 3;
-    // 人脸基本静止时降低刷新到约 1.5s 一次，避免每 500ms 重建 PixelMap 造成闪烁/卡顿
-    if (!moved && this.detailPm && this.detailTick % 3 !== 0) return;
+    this.detailBusy = true;
     try {
       const buf = entry.captureLatestFrame() as ArrayBuffer;
       const size = entry.getFrameSize() as number[];
@@ -993,21 +1108,35 @@ struct Index {
       const r = entry.cropFaceFrame(buf, fw, fh, Math.round(this.cropX),
         Math.round(this.cropY), Math.round(this.cropW), Math.round(this.cropH)) as FaceCropResult;
       if (!r || !r.buf || r.w <= 0 || r.h <= 0) return;
-      const pm = this.makePixelMap(r.buf, r.w, r.h);
-      if (pm) {
-        const old = this.detailPm;
-        this.detailPm = pm;
-        this.lastCropX = this.cropX;
-        this.lastCropY = this.cropY;
-        this.lastCropW = this.cropW;
-        this.lastCropH = this.cropH;
-        if (old) {
-          setTimeout(() => {
-            try { old.release(); } catch (_) {}
-          }, 250);
+      const sizeChanged = this.detailPm === null || this.detailPmB === null ||
+        Math.abs(r.w - this.detailBufW) > Math.max(8, Math.round(this.detailBufW * 0.08)) ||
+        Math.abs(r.h - this.detailBufH) > Math.max(8, Math.round(this.detailBufH * 0.08));
+      if (sizeChanged) {
+        this.releaseDetailBuffers();
+        const a = this.makeEditablePixelMap(r.buf, r.w, r.h);
+        const b = this.makeEditablePixelMap(r.buf, r.w, r.h);
+        if (a && b) {
+          this.detailPm = a;
+          this.detailPmB = b;
+          this.detailBufW = r.w;
+          this.detailBufH = r.h;
+          this.detailFlip = false;
+        }
+      } else {
+        const target = this.detailFlip ? this.detailPmB : this.detailPm;
+        if (target) {
+          await target.writeAllPixelsFromBuffer(r.buf);
+          this.detailPm = target;
+          this.detailFlip = !this.detailFlip;
         }
       }
+      this.lastCropX = this.cropX;
+      this.lastCropY = this.cropY;
+      this.lastCropW = this.cropW;
+      this.lastCropH = this.cropH;
     } catch (_) {
+    } finally {
+      this.detailBusy = false;
     }
   }
 
@@ -1394,13 +1523,14 @@ struct Index {
     Row({ space: 10 }) {
       Text(p.label)
         .fontSize(13)
-        .fontColor('#FFFFFF')
+        .fontWeight(FontWeight.Medium)
+        .fontColor(p.color)
         .width(34)
         .textAlign(TextAlign.Center)
       Slider({ value: p.val, min: 0, max: 100, step: 1, style: SliderStyle.OutSet })
         .layoutWeight(1)
-        .selectedColor('#FFFFFF')
-        .trackColor('rgba(255,255,255,0.35)')
+        .selectedColor(p.color)
+        .trackColor('rgba(255,255,255,0.22)')
         .blockColor('#FFFFFF')
         .onChange((value: number, mode: SliderChangeMode) => {
           if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) {
@@ -1411,7 +1541,8 @@ struct Index {
         })
       Text(`${Math.round(p.val)}`)
         .fontSize(13)
-        .fontColor('rgba(255,255,255,0.85)')
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#FFFFFF')
         .width(28)
         .textAlign(TextAlign.End)
     }
@@ -1734,162 +1865,286 @@ struct Index {
             })
           } else {
             // 选中：右侧固定详情页——顶部展示 native 裁切的实时人脸特写
-            //（随跟踪每 380ms 刷新，人脸移动也固定捕捉），下方总分/数据/分项
-            Column({ space: 7 }) {
-              if (this.detailPm) {
-                Image(this.detailPm)
-                  .width('100%')
-                  .height(170)
-                  .objectFit(ImageFit.Cover)
-                  .syncLoad(true)
-                  .draggable(false)
-                  .borderRadius(12)
-                  .margin({ bottom: 2 })
-              }
-              Row({ space: 8 }) {
-                Text(f.beauty >= 0 ? `${f.beauty}` : '-')
-                  .fontSize(26)
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor(FACE_PALETTE[f.colorIdx])
-                Column({ space: 1 }) {
+            //（循环刷新，人脸移动也固定捕捉），下方总分/数据/分项
+            Column({ space: 5 }) {
+              // 顶部一行：左人脸特写 + 右总分/性别年龄。
+              // 特写用 ImageFit.Contain（Cover 会按容器比例裁掉额头/下巴），
+              // 容器取 3:4 竖版比例贴合人脸裁切框，尽量少留黑边。
+              Row({ space: 10 }) {
+                Stack({ alignContent: Alignment.Center }) {
+                  Column()
+                    .width('100%')
+                    .height('100%')
+                    .borderRadius(10)
+                    .backgroundColor('rgba(255,255,255,0.06)')
+                  if (this.detailPm) {
+                    Image(this.detailPm)
+                      .width('100%')
+                      .height('100%')
+                      .objectFit(ImageFit.Contain)
+                      .syncLoad(true)
+                      .draggable(false)
+                  }
+                }
+                .width(84)
+                .height(112)
+                .borderRadius(10)
+                .clip(true)
+                Column({ space: 3 }) {
+                  Row() {
+                    Text(f.beauty >= 0 ? `${f.beauty}` : '-')
+                      .fontSize(30)
+                      .fontWeight(FontWeight.Bold)
+                      .fontColor(FACE_PALETTE[f.colorIdx])
+                    Text('分')
+                      .fontSize(10.5)
+                      .fontColor('rgba(255,255,255,0.70)')
+                      .margin({ left: 2, bottom: 5 })
+                  }
+                  .alignItems(VerticalAlign.Bottom)
                   Text(f.gender === 0 ? '女' : (f.gender === 1 ? '男' : '人脸'))
-                    .fontSize(12)
+                    .fontSize(11.5)
                     .fontColor('#FFFFFF')
                   if (f.age >= 0) {
                     Text(`${f.age}岁`)
-                      .fontSize(12)
-                      .fontColor('#FFFFFF')
+                      .fontSize(11.5)
+                      .fontColor('rgba(255,255,255,0.82)')
                   }
+                  Text('实时评分')
+                    .fontSize(9.5)
+                    .fontColor('rgba(255,255,255,0.45)')
+                    .margin({ top: 2 })
                 }
                 .alignItems(HorizontalAlign.Start)
-                Blank()
-                Text('跟随锁定')
-                  .fontSize(11)
-                  .fontColor(FACE_PALETTE[f.colorIdx])
-                  .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-                  .borderRadius(8)
-                  .backgroundColor('rgba(255,255,255,0.10)')
+                .layoutWeight(1)
               }
               .width('100%')
               .alignItems(VerticalAlign.Center)
 
-              // 瞳距 / 距离：两行紧凑排布，12fp 保证可读性且不超出卡片宽度
-              Row({ space: 8 }) {
-                Text(`瞳距 ${f.pdMm >= 0 ? Math.round(f.pdMm).toString() + 'mm' : '-'}`)
-                  .fontSize(12)
-                  .fontColor('rgba(255,255,255,0.90)')
-                Text(`距镜头 ${f.distCm >= 0 ? f.distCm.toString() + 'cm' : '-'}`)
-                  .fontSize(12)
-                  .fontColor('rgba(255,255,255,0.90)')
-              }
-              .width('100%')
+              // 摘要两行：瞳距 / 距镜（第一行）、脸宽 / 瞳距占脸宽比（第二行）。
+              // 「比 0.53」这类单字缩写看不懂，这里写全称并补上脸宽。
+              Text(`瞳距 ${f.pdMm >= 0 ? Math.round(f.pdMm).toString() + 'mm' : '-'} · 距镜 ${f.distCm >= 0 ? f.distCm.toString() + 'cm' : '-'}`)
+                .fontSize(10.5)
+                .fontColor('rgba(255,255,255,0.82)')
+                .width('100%')
+                .maxLines(1)
+              Text(`脸宽 ${this.faceWidthMm(f) >= 0 ? this.faceWidthMm(f).toString() + 'mm' : '-'} · 瞳距占脸宽 ${f.pdRatio >= 0 ? f.pdRatio.toFixed(2) : '-'}`)
+                .fontSize(10.5)
+                .fontColor('rgba(255,255,255,0.82)')
+                .width('100%')
+                .maxLines(1)
 
-              Row({ space: 8 }) {
-                Text(`瞳距/脸宽 ${f.pdRatio >= 0 ? f.pdRatio.toFixed(2) : '-'}`)
-                  .fontSize(11)
-                  .fontColor('rgba(255,255,255,0.72)')
-              }
-              .width('100%')
-
-              ForEach(COMP_LABELS, (label: string, idx: number) => {
-                Row({ space: 7 }) {
-                  Text(label)
-                    .fontSize(11)
-                    .fontColor('rgba(255,255,255,0.82)')
-                    .width(26)
-                  Stack({ alignContent: Alignment.Start }) {
-                    Column()
-                      .width('100%')
-                      .height(4)
-                      .borderRadius(2)
-                      .backgroundColor('rgba(255,255,255,0.14)')
-                    Column()
-                      .width(f.comps[idx] >= 0 ? `${f.comps[idx]}%` : '0%')
-                      .height(4)
-                      .borderRadius(2)
-                      .backgroundColor(COMP_BAR_COLORS[idx % COMP_BAR_COLORS.length])
-                  }
+              // 分段切换：7 维评分 / AI 气质 / AI 心情（点击切换，轻量过渡）
+              // ★ 分段控件：外层浅色胶囊 + 三格等宽，选中格填充白色（深色字）。
+              //   等宽保证三项平分整行，视觉比三个散落的按钮更整齐、更耐看。
+              Row() {
+                Text('7 维评分')
                   .layoutWeight(1)
-                  Text(f.comps[idx] >= 0 ? `${f.comps[idx]}` : '-')
-                    .fontSize(11)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor('#FFFFFF')
-                    .width(22)
-                    .textAlign(TextAlign.End)
+                  .height(28)
+                  .textAlign(TextAlign.Center)
+                  .fontSize(11)
+                  .fontWeight(this.detailTab === 0 ? FontWeight.Bold : FontWeight.Regular)
+                  .fontColor(this.detailTab === 0 ? '#101010' : 'rgba(255,255,255,0.78)')
+                  .borderRadius(14)
+                  .backgroundColor(this.detailTab === 0 ? '#FFFFFF' : 'rgba(255,255,255,0)')
+                  .onClick(() => { this.switchDetailTab(0); })
+                Text('AI 气质')
+                  .layoutWeight(1)
+                  .height(28)
+                  .textAlign(TextAlign.Center)
+                  .fontSize(11)
+                  .fontWeight(this.detailTab === 1 ? FontWeight.Bold : FontWeight.Regular)
+                  .fontColor(this.detailTab === 1 ? '#101010' : 'rgba(255,255,255,0.78)')
+                  .borderRadius(14)
+                  .backgroundColor(this.detailTab === 1 ? '#FFFFFF' : 'rgba(255,255,255,0)')
+                  .onClick(() => { this.switchDetailTab(1); })
+                Text('AI 心情')
+                  .layoutWeight(1)
+                  .height(28)
+                  .textAlign(TextAlign.Center)
+                  .fontSize(11)
+                  .fontWeight(this.detailTab === 2 ? FontWeight.Bold : FontWeight.Regular)
+                  .fontColor(this.detailTab === 2 ? '#101010' : 'rgba(255,255,255,0.78)')
+                  .borderRadius(14)
+                  .backgroundColor(this.detailTab === 2 ? '#FFFFFF' : 'rgba(255,255,255,0)')
+                  .onClick(() => { this.switchDetailTab(2); })
+              }
+              .width('100%')
+              .padding(3)
+              .borderRadius(17)
+              .backgroundColor('rgba(255,255,255,0.12)')
+              .border({ width: 1, color: 'rgba(255,255,255,0.10)' })
+              .margin({ top: 1 })
+
+              // ★ 三个页面叠放（不用 Swiper：Swiper 切换会整页重排 + 抢帧，
+              //    在小卡片里明显卡顿）。通过透明度/位移过渡，切换只重绘两块轻量区域。
+              //    三页共用同一高度，切换时卡片不跳动、内容也不裁切。
+              Stack({ alignContent: Alignment.TopStart }) {
+                // 页 1：7 维评分（7 行在固定高度内均分，避免底部空一大块）
+                Column() {
+                  ForEach(COMP_LABELS, (label: string, idx: number) => {
+                    Row({ space: 7 }) {
+                      Text(label)
+                        .fontSize(11)
+                        .fontColor('rgba(255,255,255,0.82)')
+                        .width(26)
+                      Stack({ alignContent: Alignment.Start }) {
+                        Column()
+                          .width('100%')
+                          .height(4)
+                          .borderRadius(2)
+                          .backgroundColor('rgba(255,255,255,0.14)')
+                        Column()
+                          .width(f.comps[idx] >= 0 ? `${f.comps[idx]}%` : '0%')
+                          .height(4)
+                          .borderRadius(2)
+                          .backgroundColor(COMP_BAR_COLORS[idx % COMP_BAR_COLORS.length])
+                      }
+                      .layoutWeight(1)
+                      Text(f.comps[idx] >= 0 ? `${f.comps[idx]}` : '-')
+                        .fontSize(11)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor('#FFFFFF')
+                        .width(22)
+                        .textAlign(TextAlign.End)
+                    }
+                    .width('100%')
+                    .alignItems(VerticalAlign.Center)
+                  }, (label: string, idx: number) => `${f.tid}_${label}_${idx}_${f.comps[idx]}`)
                 }
                 .width('100%')
-                .alignItems(VerticalAlign.Center)
-              }, (label: string, idx: number) => `${f.tid}_${label}_${idx}_${f.comps[idx]}`)
+                .height('100%')
+                .justifyContent(FlexAlign.SpaceBetween)
+                .opacity(this.detailTab === 0 ? 1 : 0)
+                .translate({ x: this.detailTab === 0 ? 0 : -8 })
+                .hitTestBehavior(this.detailTab === 0 ? HitTestMode.Default : HitTestMode.None)
 
-              // AI 气质评估：5 维启发式评分（优势 / 均衡 / 待提升）+ 培养建议
-              Divider()
-                .color('rgba(255,255,255,0.14)')
-                .margin({ top: 3, bottom: 1 })
-              Row({ space: 6 }) {
-                Text('AI 气质评估')
-                  .fontSize(11)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor('#FFFFFF')
-                Blank()
-                Text('娱乐参考')
-                  .fontSize(9)
-                  .fontColor('rgba(255,255,255,0.45)')
-              }
-              .width('100%')
-              ForEach(this.traitsOf(f), (t: TraitScore, idx: number) => {
-                Row({ space: 6 }) {
-                  Text(t.label)
+                // 页 2：AI 气质评估
+                Column({ space: 4 }) {
+                  ForEach(this.traitsOf(f), (t: TraitScore, idx: number) => {
+                    Row({ space: 6 }) {
+                      Text(t.label)
+                        .fontSize(10)
+                        .fontColor('rgba(255,255,255,0.80)')
+                        .width(62)
+                      Stack({ alignContent: Alignment.Start }) {
+                        Column()
+                          .width('100%')
+                          .height(3)
+                          .borderRadius(2)
+                          .backgroundColor('rgba(255,255,255,0.14)')
+                        Column()
+                          .width(`${t.value}%`)
+                          .height(3)
+                          .borderRadius(2)
+                          .backgroundColor(this.traitColor(t.value))
+                      }
+                      .layoutWeight(1)
+                      Text(this.traitLevel(t.value))
+                        .fontSize(9.5)
+                        .fontColor(this.traitColor(t.value))
+                        .width(34)
+                      Text(`${t.value}`)
+                        .fontSize(10)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor('#FFFFFF')
+                        .width(20)
+                        .textAlign(TextAlign.End)
+                    }
+                    .width('100%')
+                    .alignItems(VerticalAlign.Center)
+                  }, (t: TraitScore, idx: number) => `${f.tid}_${t.label}_${idx}_${t.value}`)
+                  Text(this.traitSummary(this.traitsOf(f)))
                     .fontSize(10)
-                    .fontColor('rgba(255,255,255,0.80)')
-                    .width(62)
-                  Stack({ alignContent: Alignment.Start }) {
-                    Column()
-                      .width('100%')
-                      .height(3)
-                      .borderRadius(2)
-                      .backgroundColor('rgba(255,255,255,0.14)')
-                    Column()
-                      .width(`${t.value}%`)
-                      .height(3)
-                      .borderRadius(2)
-                      .backgroundColor(this.traitColor(t.value))
-                  }
-                  .layoutWeight(1)
-                  Text(this.traitLevel(t.value))
+                    .fontColor('rgba(255,255,255,0.90)')
+                    .width('100%')
+                    .maxLines(1)
+                  Text(this.traitAdvice(this.traitsOf(f)))
+                    .fontSize(9.5)
+                    .fontColor('rgba(255,255,255,0.64)')
+                    .lineHeight(13)
+                    .maxLines(2)
+                    .width('100%')
+                  Text('AI 生成 · 娱乐参考 · 非心理测评')
                     .fontSize(9)
-                    .fontColor(this.traitColor(t.value))
-                    .width(34)
-                  Text(`${t.value}`)
-                    .fontSize(10)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor('#FFFFFF')
-                    .width(20)
-                    .textAlign(TextAlign.End)
+                    .fontColor('rgba(255,255,255,0.42)')
+                    .width('100%')
                 }
                 .width('100%')
-                .alignItems(VerticalAlign.Center)
-              }, (t: TraitScore, idx: number) => `${f.tid}_${t.label}_${idx}_${t.value}`)
-              Text(this.traitSummary(this.traitsOf(f)))
-                .fontSize(10)
-                .fontColor('rgba(255,255,255,0.90)')
+                .opacity(this.detailTab === 1 ? 1 : 0)
+                .translate({ x: this.detailTab === 1 ? 0 : -8 })
+                .hitTestBehavior(this.detailTab === 1 ? HitTestMode.Default : HitTestMode.None)
+
+                // 页 3：AI 心情预判
+                Column({ space: 4 }) {
+                  ForEach(this.moodsOf(f), (m: TraitScore, idx: number) => {
+                    Row({ space: 6 }) {
+                      Text(m.label)
+                        .fontSize(10)
+                        .fontColor('rgba(255,255,255,0.80)')
+                        .width(46)
+                      Stack({ alignContent: Alignment.Start }) {
+                        Column()
+                          .width('100%')
+                          .height(3)
+                          .borderRadius(2)
+                          .backgroundColor('rgba(255,255,255,0.14)')
+                        Column()
+                          .width(`${m.value}%`)
+                          .height(3)
+                          .borderRadius(2)
+                          .backgroundColor(this.traitColor(m.value))
+                      }
+                      .layoutWeight(1)
+                      Text(this.traitLevel(m.value))
+                        .fontSize(9.5)
+                        .fontColor(this.traitColor(m.value))
+                        .width(34)
+                      Text(`${m.value}`)
+                        .fontSize(10)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor('#FFFFFF')
+                        .width(20)
+                        .textAlign(TextAlign.End)
+                    }
+                    .width('100%')
+                    .alignItems(VerticalAlign.Center)
+                  }, (m: TraitScore, idx: number) => `${f.tid}_${m.label}_${idx}_${m.value}`)
+                  Text(this.moodHeadline(this.moodsOf(f)))
+                    .fontSize(10)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('rgba(255,255,255,0.92)')
+                    .width('100%')
+                    .maxLines(1)
+                  Text(this.moodAdvice(this.moodsOf(f)))
+                    .fontSize(9.5)
+                    .fontColor('rgba(255,255,255,0.64)')
+                    .lineHeight(13)
+                    .maxLines(2)
+                    .width('100%')
+                  Text('AI 生成 · 娱乐参考 · 非心理测评')
+                    .fontSize(9)
+                    .fontColor('rgba(255,255,255,0.42)')
+                    .width('100%')
+                }
                 .width('100%')
-                .margin({ top: 2 })
-              Text(this.traitAdvice(this.traitsOf(f)))
-                .fontSize(9)
-                .fontColor('rgba(255,255,255,0.62)')
-                .lineHeight(14)
-                .maxLines(3)
-                .width('100%')
+                .opacity(this.detailTab === 2 ? 1 : 0)
+                .translate({ x: this.detailTab === 2 ? 0 : -8 })
+                .hitTestBehavior(this.detailTab === 2 ? HitTestMode.Default : HitTestMode.None)
+              }
+              .width('100%')
+              .height(166)
             }
             .width(236)
-            .padding({ left: 12, right: 12, top: 10, bottom: 12 })
+            .padding({ left: 12, right: 12, top: 8, bottom: 10 })
             .borderRadius(16)
             .backgroundColor('rgba(10,10,10,0.72)')
             .backdropBlur(16)
             .border({ width: 1, color: FACE_PALETTE[f.colorIdx] })
-            .onClick(() => {
-              this.selectFace(f.tid);
-            })
+            // 卡片自身拦截触摸：避免点击卡片（切页签/滑条）继续下传到预览层
+            // 触发"点画面收起详情"，造成误关闭。
+            // ★ 只能用 Default：Block 会连子节点一起吞掉，页签的 onClick 永远不触发。
+            .hitTestBehavior(HitTestMode.Default)
           }
         }
         .alignItems(HorizontalAlign.Start)
@@ -1901,7 +2156,10 @@ struct Index {
     }
     .width('100%')
     .height('100%')
-    .hitTestBehavior(HitTestMode.Transparent)
+    // ★ 用 None 而不是 Transparent：None 只让"自身"不拦截，子节点（标签/详情卡）
+    //   依旧正常响应；而 Transparent 会把事件继续下传给预览层，导致点详情卡里的
+    //   页签时预览层的"点画面收起详情"同时触发 → 一按就关掉详情。
+    .hitTestBehavior(HitTestMode.None)
   }
 
   // ═══════════════ build()：全屏 Stack 层级结构 ═══════════════
@@ -2038,9 +2296,9 @@ struct Index {
         // 点击画面收起（beautyPanelOpen），下方胶囊随时展开
         if (this.mode === 1 && this.beautyPanelOpen && !this.resultVisible && !this.processing) {
           Column({ space: 12 }) {
-            this.SliderRow({ label: '光滑', val: this.skinSld, onchg: (v: number): void => { this.skinSld = v; this.pushLiveBeauty(); } })
-            this.SliderRow({ label: '大眼', val: this.eyeSld, onchg: (v: number): void => { this.eyeSld = v; this.pushLiveBeauty(); } })
-            this.SliderRow({ label: '瘦脸', val: this.slimSld, onchg: (v: number): void => { this.slimSld = v; this.pushLiveBeauty(); } })
+            this.SliderRow({ label: '光滑', val: this.skinSld, color: SLIDER_COLORS[0], onchg: (v: number): void => { this.skinSld = v; this.pushLiveBeauty(); } })
+            this.SliderRow({ label: '大眼', val: this.eyeSld, color: SLIDER_COLORS[1], onchg: (v: number): void => { this.eyeSld = v; this.pushLiveBeauty(); } })
+            this.SliderRow({ label: '瘦脸', val: this.slimSld, color: SLIDER_COLORS[2], onchg: (v: number): void => { this.slimSld = v; this.pushLiveBeauty(); } })
             // 开关 + 确认同一行：关闭后实时预览立即还原原图
             Row({ space: 10 }) {
               Text('美颜效果')
@@ -2126,30 +2384,32 @@ struct Index {
 
         // 模式条（颜值 / 美颜 / 颜值挑战）——统一走 switchMode：
         //   进出美颜模式同步开启/关闭实时美颜
+        //   选中态：白底胶囊 + 玫瑰粉粗体字（比纯深色字更贴合颜值应用气质）；
+        //   未选中：白色 82% 文字 + 10% 白底（对比清晰又不抢画面）
         Row({ space: 8 }) {
           Text('颜值')
-            .fontSize(14)
-            .fontWeight(this.mode === 0 ? FontWeight.Bold : FontWeight.Normal)
-            .fontColor(this.mode === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.60)')
-            .padding({ left: 18, right: 18, top: 7, bottom: 7 })
-            .borderRadius(18)
-            .backgroundColor(this.mode === 0 ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0)')
+            .fontSize(15)
+            .fontWeight(this.mode === 0 ? FontWeight.Bold : FontWeight.Medium)
+            .fontColor(this.mode === 0 ? '#F0417B' : 'rgba(255,255,255,0.82)')
+            .padding({ left: 20, right: 20, top: 8, bottom: 8 })
+            .borderRadius(20)
+            .backgroundColor(this.mode === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.10)')
             .onClick(() => { this.switchMode(0); })
           Text('美颜')
-            .fontSize(14)
-            .fontWeight(this.mode === 1 ? FontWeight.Bold : FontWeight.Normal)
-            .fontColor(this.mode === 1 ? '#FFFFFF' : 'rgba(255,255,255,0.60)')
-            .padding({ left: 18, right: 18, top: 7, bottom: 7 })
-            .borderRadius(18)
-            .backgroundColor(this.mode === 1 ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0)')
+            .fontSize(15)
+            .fontWeight(this.mode === 1 ? FontWeight.Bold : FontWeight.Medium)
+            .fontColor(this.mode === 1 ? '#F0417B' : 'rgba(255,255,255,0.82)')
+            .padding({ left: 20, right: 20, top: 8, bottom: 8 })
+            .borderRadius(20)
+            .backgroundColor(this.mode === 1 ? '#FFFFFF' : 'rgba(255,255,255,0.10)')
             .onClick(() => { this.switchMode(1); })
           Text('颜值挑战')
-            .fontSize(14)
-            .fontWeight(this.mode === 2 ? FontWeight.Bold : FontWeight.Normal)
-            .fontColor(this.mode === 2 ? '#FFFFFF' : 'rgba(255,255,255,0.60)')
-            .padding({ left: 18, right: 18, top: 7, bottom: 7 })
-            .borderRadius(18)
-            .backgroundColor(this.mode === 2 ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0)')
+            .fontSize(15)
+            .fontWeight(this.mode === 2 ? FontWeight.Bold : FontWeight.Medium)
+            .fontColor(this.mode === 2 ? '#F0417B' : 'rgba(255,255,255,0.82)')
+            .padding({ left: 20, right: 20, top: 8, bottom: 8 })
+            .borderRadius(20)
+            .backgroundColor(this.mode === 2 ? '#FFFFFF' : 'rgba(255,255,255,0.10)')
             .onClick(() => { this.switchMode(2); })
         }
 

@@ -974,100 +974,58 @@ void YuvPipeline::FaceWorkerLoop() {
 //   轮廓/眉/鼻梁绿、眼/鼻环/嘴青、每人脸彩色外框；多人脸按 trackId 独立配色。
 //   评分信息（性别/年龄/颜值/分项）由 ArkTS 侧玻璃卡片展示，不往画面上画文字
 
-// ★ EyeGlassesCode：眼镜/墨镜启发式判定（v3：双向平衡）
-//   0=无异常 1=疑似眼镜（双眼镜片反光） 2=疑似墨镜（眉眼带整体变暗，含鼻梁）
-//   墨镜判定用“双眼 + 鼻梁”整条横向带的亮度相对脸颊皮肤的比例：
-//   正常脸该带包含明亮的鼻梁/眼睑，戴墨镜时整条带被镜片覆盖 → 明显变暗，
-//   这样既能稳定识别墨镜，又不会把暗光/深肤色的正常眼睛误判。
-static int EyeGlassesCode(const uint8_t *rgba, int W, int H, const float *pts) {
+// ★ EyeGlassesCode：眼镜/墨镜启发式判定（v4：纯几何分区，不依赖 106 点）
+//   0=无异常 1=疑似眼镜 2=疑似墨镜
+//   ★ 用「人脸框比例分区」而不是关键点：戴墨镜/眼镜时 106 点经常预测失败或漂移，
+//     按框比例取「眼部横带」与「脸颊参考带」永远可用。
+//   墨镜：眼部横带（含鼻梁）整体明显暗于脸颊，且暗像素占比高。
+static int EyeGlassesCode(const uint8_t *rgba, int W, int H,
+                          float x1, float y1, float x2, float y2) {
     if (!rgba || W < 16 || H < 16) return 0;
-    static const int kR[8] = {35, 41, 40, 42, 39, 37, 33, 36};
-    static const int kL[8] = {93, 96, 94, 95, 89, 90, 87, 91};
-    struct RegionStat {
-        double mean; double sd; double dark; double bright; bool ok;
-    };
-    auto statOf = [&](float x0, float y0, float x1, float y1) -> RegionStat {
-        RegionStat st = {0.0, 0.0, 0.0, 0.0, false};
-        if (x1 - x0 < 6.0f || y1 - y0 < 3.0f) return st;
-        double sum = 0.0, sum2 = 0.0, n = 0.0;
+    const float fw = x2 - x1, fh = y2 - y1;
+    if (fw < 40.0f || fh < 40.0f) return 0;   // 人脸太小，统计不可靠
+    struct RegionStat { double mean; double dark; double bright; bool ok; };
+    auto statOf = [&](float rx0, float ry0, float rx1, float ry1) -> RegionStat {
+        RegionStat st = {0.0, 0.0, 0.0, false};
+        const float px0 = x1 + fw * rx0, px1 = x1 + fw * rx1;
+        const float py0 = y1 + fh * ry0, py1 = y1 + fh * ry1;
+        if (px1 - px0 < 6.0f || py1 - py0 < 3.0f) return st;
+        double sum = 0.0, n = 0.0;
         int dark = 0, bright = 0;
-        for (float y = y0; y <= y1; y += 1.0f) {
-            for (float x = x0; x <= x1; x += 1.0f) {
+        const float step = std::max(1.0f, std::min(px1 - px0, py1 - py0) / 60.0f);
+        for (float y = py0; y <= py1; y += step) {
+            for (float x = px0; x <= px1; x += step) {
                 const int xi = (int) x, yi = (int) y;
                 if (xi < 0 || yi < 0 || xi >= W || yi >= H) continue;
                 const uint8_t *p = rgba + ((size_t) yi * W + xi) * 4;
                 const double l = 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2];
-                sum += l; sum2 += l * l; n += 1.0;
-                if (l < 55.0) dark++;
-                if (l > 235.0) bright++;
+                sum += l; n += 1.0;
+                if (l < 60.0) dark++;
+                if (l > 230.0) bright++;
             }
         }
-        if (n < 40.0) return st;
+        if (n < 60.0) return st;
         st.mean = sum / n;
-        st.sd = std::sqrt(std::max(0.0, sum2 / n - st.mean * st.mean));
         st.dark = (double) dark / n;
         st.bright = (double) bright / n;
         st.ok = true;
         return st;
     };
-    auto eyeBox = [&](const int *ring, float *out) -> bool {
-        float minx = 1e9f, maxx = -1e9f, miny = 1e9f, maxy = -1e9f;
-        for (int i = 0; i < 8; ++i) {
-            const float x = pts[ring[i] * 2];
-            const float y = pts[ring[i] * 2 + 1];
-            if (!std::isfinite(x) || !std::isfinite(y)) return false;
-            minx = std::min(minx, x); maxx = std::max(maxx, x);
-            miny = std::min(miny, y); maxy = std::max(maxy, y);
-        }
-        out[0] = minx; out[1] = miny; out[2] = maxx; out[3] = maxy;
-        return true;
-    };
-    float er[4], el[4];
-    if (!eyeBox(kR, er) || !eyeBox(kL, el)) return 0;
-    const float eyeW = std::min(er[2] - er[0], el[2] - el[0]);
-    const float eyeH = std::max(er[3] - er[1], el[3] - el[1]);
-    if (eyeW < 16.0f || eyeH < 3.0f) return 0;
-    // 脸颊皮肤参考（两眼下方的脸颊区域，取较大者避免被头发/背景污染）
-    auto cheek = [&](const float *e) -> RegionStat {
-        const float h = e[3] - e[1];
-        const float w = e[2] - e[0];
-        return statOf(e[0] + w * 0.15f, e[3] + h * 1.4f,
-                      e[2] - w * 0.15f, e[3] + h * 3.2f);
-    };
-    const RegionStat cr = cheek(er);
-    const RegionStat cl = cheek(el);
-    double skin = 0.0;
-    int skinN = 0;
-    if (cr.ok) { skin += cr.mean; skinN++; }
-    if (cl.ok) { skin += cl.mean; skinN++; }
-    if (skinN == 0) return 0;
-    skin /= skinN;
-    if (skin < 42.0) return 0;
-
-    // ① 眉眼横向带：双眼外缘 + 上下外扩，包含鼻梁与镜框区域
-    const float bx0 = std::min(er[0], el[0]) - eyeW * 0.10f;
-    const float bx1 = std::max(er[2], el[2]) + eyeW * 0.10f;
-    const float by0 = std::min(er[1], el[1]) - eyeH * 0.45f;
-    const float by1 = std::max(er[3], el[3]) + eyeH * 0.45f;
-    const RegionStat band = statOf(bx0, by0, bx1, by1);
-
-    // ② 单眼统计（镜片反光判断）
-    const RegionStat sr = statOf(er[0] + (er[2] - er[0]) * 0.10f, er[1] + (er[3] - er[1]) * 0.10f,
-                                 er[2] - (er[2] - er[0]) * 0.10f, er[3] - (er[3] - er[1]) * 0.10f);
-    const RegionStat sl = statOf(el[0] + (el[2] - el[0]) * 0.10f, el[1] + (el[3] - el[1]) * 0.10f,
-                                 el[2] - (el[2] - el[0]) * 0.10f, el[3] - (el[3] - el[1]) * 0.10f);
-
-    if (band.ok) {
-        const double ratio = band.mean / skin;
-        const double eyeRatio = (sr.ok && sl.ok) ? ((sr.mean + sl.mean) * 0.5 / skin) : 1.0;
-        // 墨镜：整条眉眼带（含鼻梁）相对脸颊明显变暗
-        if (ratio < 0.62 && band.dark > 0.38 && band.bright < 0.24 && eyeRatio < 0.80) return 2;
-    }
-    // 眼镜（透明镜片）：双眼同时出现镜面高光，且不像墨镜那样整体变暗
-    if (sr.ok && sl.ok && band.ok) {
-        const bool spec = sr.bright > 0.20 && sl.bright > 0.20;
-        if (spec && band.mean > skin * 0.68) return 1;
-    }
+    // 眼部横带：人脸框 12%~88% 宽、26%~48% 高（含双眼与鼻梁）
+    const RegionStat eyes = statOf(0.12f, 0.26f, 0.88f, 0.48f);
+    // 脸颊参考带：56%~80% 高（避开嘴与下巴阴影）
+    const RegionStat cheek = statOf(0.26f, 0.56f, 0.74f, 0.80f);
+    // 额头参考带：6%~22% 高（墨镜不遮额头；若被头发覆盖由亮度一致性兜底）
+    const RegionStat fore = statOf(0.28f, 0.06f, 0.72f, 0.22f);
+    if (!eyes.ok || !cheek.ok) return 0;
+    double skin = cheek.mean;
+    if (fore.ok && fore.mean > skin) skin = (cheek.mean + fore.mean) * 0.5;
+    if (skin < 40.0) return 0;
+    const double ratio = eyes.mean / skin;
+    // 墨镜：眼部横带明显变暗（镜片挡光），且暗像素占比高
+    if (ratio < 0.72 && eyes.dark > 0.28 && eyes.bright < 0.35) return 2;
+    // 透明眼镜：眼部带高光明显、整体不暗
+    if (eyes.bright > 0.22 && ratio > 0.70) return 1;
     return 0;
 }
 
@@ -1126,7 +1084,7 @@ void YuvPipeline::DrawFaceOverlay() {
         // ★ 眼镜/墨镜启发式判定（此处同时拿到像素与 106 点），
         //   下发 ETS 做“建议摘下眼镜后重试”提示
         {
-            const int gcode = EyeGlassesCode(buf, W, H, f.pts);
+            const int gcode = EyeGlassesCode(buf, W, H, f.box[0], f.box[1], f.box[2], f.box[3]);
             std::lock_guard<std::mutex> glock(glassesMutex_);
             glassesByTrack_[snap[fi].trackId] = gcode;
         }
@@ -1252,8 +1210,10 @@ std::string YuvPipeline::GetFaceInfoJson() {
             //   不再用会随置信度排序跳变的数组下标
             json += "{\"i\":" + std::to_string(fi) +
                     ",\"tid\":" + std::to_string(f.trackId) +
-                    ",\"gender\":" + std::to_string(f.gender) +
-                    ",\"age\":" + std::to_string(f.age >= 0 ? (int)(f.age + 0.5f) : -1) +
+                    // ★ 墨镜遮挡眼睛时性别/年龄模型不可靠：置 -1（未知），
+                    //   由 UI 提示「建议摘下眼镜后重试」，避免显示错误性别
+                    ",\"gender\":" + std::to_string(gcode == 2 ? -1 : f.gender) +
+                    ",\"age\":" + std::to_string(gcode == 2 ? -1 : (f.age >= 0 ? (int)(f.age + 0.5f) : -1)) +
                     ",\"beauty\":" + std::to_string(f.beauty >= 0 ? (int)(f.beauty + 0.5f) : -1) +
                     ",\"pd\":" + std::to_string(pd) +
                     ",\"bright\":" + std::to_string(f.bright >= 0 ? (int)(f.bright + 0.5f) : -1) +

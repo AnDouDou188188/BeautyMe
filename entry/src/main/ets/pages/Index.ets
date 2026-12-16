@@ -755,7 +755,8 @@ struct Index {
         Math.round(this.lerp(prev.bright, next.bright, valA)) : next.bright,
       eyeOpen: prev.eyeOpen >= 0 && next.eyeOpen >= 0 ?
         Math.round(this.lerp(prev.eyeOpen, next.eyeOpen, valA)) : next.eyeOpen,
-      glasses: next.glasses,
+      // 时序去抖：需两次轮询（约 1s）结果一致才采用，避免单帧噪声误报
+      glasses: prev.glasses === next.glasses ? next.glasses : 0,
       comps: comps,
       boxX: this.lerp(prev.boxX, next.boxX, posA),
       boxY: this.lerp(prev.boxY, next.boxY, posA),

@@ -974,49 +974,86 @@ void YuvPipeline::FaceWorkerLoop() {
 //   轮廓/眉/鼻梁绿、眼/鼻环/嘴青、每人脸彩色外框；多人脸按 trackId 独立配色。
 //   评分信息（性别/年龄/颜值/分项）由 ArkTS 侧玻璃卡片展示，不往画面上画文字
 
-// ★ EyeGlassesCode：眼周区域遮挡/反光启发式判定
-//   0=无异常 1=疑似眼镜（局部强反光/偏暗） 2=疑似墨镜（双眼区域整体变暗且均匀）
-//   仅用于提示用户摘下眼镜后重试，不做任何人物判定
+// ★ EyeGlassesCode：眼周遮挡启发式判定（保守版：优先避免误报）
+//   0=无异常 1=疑似眼镜（双眼镜片强反光） 2=疑似墨镜（双眼区相对脸颊显著变暗且均匀）
+//   用“相对脸颊皮肤亮度”的比值判断，而不是绝对亮度，避免暗光 / 深肤色被误判；
+//   眼睛尺寸过小（远景）不判，宁可漏报也不误报。
 static int EyeGlassesCode(const uint8_t *rgba, int W, int H, const float *pts) {
-    if (!rgba || W < 8 || H < 8) return 0;
+    if (!rgba || W < 16 || H < 16) return 0;
     static const int kR[8] = {35, 41, 40, 42, 39, 37, 33, 36};
     static const int kL[8] = {93, 96, 94, 95, 89, 90, 87, 91};
-    double sum = 0.0, sum2 = 0.0, n = 0.0;
-    int dark = 0, spec = 0;
-    auto scan = [&](const int *ring) {
-        float minx = 1e9f, maxx = -1e9f, miny = 1e9f, maxy = -1e9f;
-        for (int i = 0; i < 8; ++i) {
-            const float x = pts[ring[i] * 2];
-            const float y = pts[ring[i] * 2 + 1];
-            if (!std::isfinite(x) || !std::isfinite(y)) return;
-            minx = std::min(minx, x); maxx = std::max(maxx, x);
-            miny = std::min(miny, y); maxy = std::max(maxy, y);
-        }
-        const float bw = maxx - minx, bh = maxy - miny;
-        if (bw < 5.0f || bh < 2.0f) return;
-        const float cx = (minx + maxx) * 0.5f, cy = (miny + maxy) * 0.5f;
-        const float hw = bw * 0.32f, hh = bh * 0.34f;
-        for (float y = cy - hh; y <= cy + hh; y += 1.0f) {
-            for (float x = cx - hw; x <= cx + hw; x += 1.0f) {
+    struct RegionStat {
+        double mean; double sd; double dark; double bright; bool ok;
+    };
+    auto statOf = [&](float x0, float y0, float x1, float y1) -> RegionStat {
+        RegionStat st = {0.0, 0.0, 0.0, 0.0, false};
+        if (x1 - x0 < 6.0f || y1 - y0 < 3.0f) return st;
+        double sum = 0.0, sum2 = 0.0, n = 0.0;
+        int dark = 0, bright = 0;
+        for (float y = y0; y <= y1; y += 1.0f) {
+            for (float x = x0; x <= x1; x += 1.0f) {
                 const int xi = (int) x, yi = (int) y;
                 if (xi < 0 || yi < 0 || xi >= W || yi >= H) continue;
                 const uint8_t *p = rgba + ((size_t) yi * W + xi) * 4;
                 const double l = 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2];
                 sum += l; sum2 += l * l; n += 1.0;
-                if (l < 42.0) dark++;
-                if (l > 238.0) spec++;
+                if (l < 50.0) dark++;
+                if (l > 215.0) bright++;
             }
         }
+        if (n < 40.0) return st;
+        st.mean = sum / n;
+        st.sd = std::sqrt(std::max(0.0, sum2 / n - st.mean * st.mean));
+        st.dark = (double) dark / n;
+        st.bright = (double) bright / n;
+        st.ok = true;
+        return st;
     };
-    scan(kR);
-    scan(kL);
-    if (n < 40.0) return 0;
-    const double mean = sum / n;
-    const double sd = std::sqrt(std::max(0.0, sum2 / n - mean * mean));
-    const double darkFrac = (double) dark / n;
-    const double specFrac = (double) spec / n;
-    if (mean < 60.0 && darkFrac > 0.55 && sd < 45.0) return 2;
-    if (specFrac > 0.10 || (mean < 88.0 && darkFrac > 0.38)) return 1;
+    auto eyeBox = [&](const int *ring, float *out) -> bool {
+        float minx = 1e9f, maxx = -1e9f, miny = 1e9f, maxy = -1e9f;
+        for (int i = 0; i < 8; ++i) {
+            const float x = pts[ring[i] * 2];
+            const float y = pts[ring[i] * 2 + 1];
+            if (!std::isfinite(x) || !std::isfinite(y)) return false;
+            minx = std::min(minx, x); maxx = std::max(maxx, x);
+            miny = std::min(miny, y); maxy = std::max(maxy, y);
+        }
+        out[0] = minx; out[1] = miny; out[2] = maxx; out[3] = maxy;
+        return true;
+    };
+    float er[4], el[4];
+    if (!eyeBox(kR, er) || !eyeBox(kL, el)) return 0;
+    const float eyeW = std::min(er[2] - er[0], el[2] - el[0]);
+    const float eyeH = std::min(er[3] - er[1], el[3] - el[1]);
+    if (eyeW < 18.0f || eyeH < 4.0f) return 0;
+    const RegionStat sr = statOf(er[0] + (er[2] - er[0]) * 0.08f, er[1] + (er[3] - er[1]) * 0.10f,
+                                 er[2] - (er[2] - er[0]) * 0.08f, er[3] - (er[3] - er[1]) * 0.10f);
+    const RegionStat sl = statOf(el[0] + (el[2] - el[0]) * 0.08f, el[1] + (el[3] - el[1]) * 0.10f,
+                                 el[2] - (el[2] - el[0]) * 0.08f, el[3] - (el[3] - el[1]) * 0.10f);
+    if (!sr.ok || !sl.ok) return 0;
+    auto cheek = [&](const float *e) -> RegionStat {
+        const float h = e[3] - e[1];
+        const float w = e[2] - e[0];
+        return statOf(e[0] + w * 0.10f, e[3] + h * 1.2f,
+                      e[2] - w * 0.10f, e[3] + h * 3.0f);
+    };
+    const RegionStat cr = cheek(er);
+    const RegionStat cl = cheek(el);
+    double skin = 0.0;
+    int skinN = 0;
+    if (cr.ok) { skin += cr.mean; skinN++; }
+    if (cl.ok) { skin += cl.mean; skinN++; }
+    if (skinN == 0) return 0;
+    skin /= skinN;
+    if (skin < 45.0) return 0;
+    const double eyeMean = (sr.mean + sl.mean) * 0.5;
+    const double eyeDark = (sr.dark + sl.dark) * 0.5;
+    const double eyeBright = (sr.bright + sl.bright) * 0.5;
+    const bool bothDark = (sr.mean / skin) < 0.58 && (sl.mean / skin) < 0.58;
+    const bool uniform = sr.sd < 30.0 && sl.sd < 30.0;
+    if (bothDark && uniform && eyeDark > 0.45 && eyeBright < 0.10 && eyeMean / skin < 0.55) return 2;
+    const bool bothSpec = sr.bright > 0.28 && sl.bright > 0.28 && sr.mean > skin * 0.65;
+    if (bothSpec && !bothDark) return 1;
     return 0;
 }
 

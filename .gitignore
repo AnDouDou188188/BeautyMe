@@ -35,3 +35,6 @@ docs/screenshots/SVID_*.mp4
 
 # DFX 鏁呴殰鍒嗘瀽鎶ュ憡锛堝伐鍏风敓鎴愶紝涓嶅叆搴擄級
 dfx-reports/
+
+# UI 验证临时产物
+_uiverify/

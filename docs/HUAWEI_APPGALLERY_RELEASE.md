@@ -14,7 +14,7 @@
 | 兼容 / 目标 SDK | compatibleSdkVersion `26.0.0` / targetSdkVersion `26.0.0`（与 HmUsbFish 一致） |
 | CPU 架构 | arm64-v8a |
 | 应用分类建议 | 拍摄美化 |
-| GitHub 仓库 | https://github.com/AnDouDou188188/AiBeauty |
+| GitHub 仓库 | https://github.com/AnDouDou188188/BeautyMe |
 
 > 工程内对应位置：`AppScope/app.json5`（bundleName / versionCode / versionName）；`AppScope/resources/base/element/string.json`（app_name）；`entry/src/main/module.json5`（ability / 权限）。
 
@@ -120,7 +120,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 | 分类 | 拍摄美化 |
 | 是否免费 | 免费 |
 | 年龄分级 | 12+（含人脸颜值评分，不含身份识别；无不良内容） |
-| 隐私政策 URL | `https://andoudou188188.github.io/AiBeauty/privacy.html` |
+| 隐私政策 URL | `https://andoudou188188.github.io/BeautyMe/privacy.html` |
 | 应用图标 | `docs/store/icon_216.png`（216×216 PNG，单独文件供上传） |
 | 应用截图 | `docs/store/screenshots/` 下 7 张 **1080×1920（9:16，满足 AGC 最低尺寸 1080×1920 与宽高比要求）** JPG（顶部系统状态栏已裁除、主体等比居中 + 两侧高斯模糊填充，单张 174~292KB，均 <5MB）：`01_live_score.jpg` 实时评分、`02_detail_7dim.jpg` 详情卡·7 维评分、`03_detail_temperament.jpg` 详情卡·AI 气质、`04_detail_mood.jpg` 详情卡·AI 心情、`05_beauty_panel.jpg` 美颜面板、`06_challenge_result.jpg` 挑战前后对比结果、`07_challenge_processing.jpg` 挑战处理中 |
 | 介绍视频 | `docs/store/video/app_demo_real.mp4`（**1080×1920（9:16），真机录屏处理版（顶部状态栏已裁除、主体等比居中 + 两侧高斯模糊填充），MP4/H.264，约 38 秒，20.7MB**；同一文件可作审核录屏） |

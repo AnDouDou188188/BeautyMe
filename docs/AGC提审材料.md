@@ -15,7 +15,7 @@
 | 应用图标（单独文件用于上传） | `docs/store/icon_216.png` | **216×216 PNG**，满幅无圆角（系统自动裁切），品牌字标 FaceAiTest | ✅ 已就绪 |
 | 应用图标（高清备份） | `docs/store/icon_1024.png` | 1024×1024 PNG，供官网 / 其他渠道使用 | ✅ 已就绪 |
 | 应用截图（7 张，要求 3~10 张） | `docs/store/screenshots/01_live_score.jpg`<br>`02_detail_7dim.jpg`<br>`03_detail_temperament.jpg`<br>`04_detail_mood.jpg`<br>`05_beauty_panel.jpg`<br>`06_challenge_result.jpg`<br>`07_challenge_processing.jpg` | **1080×1920 px（9:16，满足 AGC 最低尺寸与宽高比要求）**，JPG，顶部系统状态栏已裁除、主体等比居中 + 两侧高斯模糊填充，单张 174~292KB（均 <5 MB） | ✅ 已就绪（真机实拍处理版） |
-| 隐私政策（公网 URL） | `docs/privacy.html`、`docs/index.html`、`docs/PRIVACY.md` | GitHub Pages：`https://andoudou188188.github.io/AiBeauty/privacy.html` | ⚠️ 需推送仓库并开启 Pages 后核验 |
+| 隐私政策（公网 URL） | `docs/privacy.html`、`docs/index.html`、`docs/PRIVACY.md` | GitHub Pages：`https://andoudou188188.github.io/BeautyMe/privacy.html` | ✅ 已上线并验证可访问（2026-12-16） |
 | 上架安装包（发布签名） | `build/outputs/default/BeautyMe-default-signed.app` | 应用安装包（.app），**releaseKey 签名，包名 `com.beauty.ayf`，版本 2.0.1/2000100**，约 28.9 MB | ✅ 已构建（2026-12-16） |
 | 介绍视频 | `docs/store/video/app_demo_real.mp4` | **1080×1920 px（9:16，与截图比例一致）**，MP4（H.264），约 38 秒，20.7 MB（15 秒~2 分钟、<500 MB） | ✅ 已就绪（真机录屏处理版） |
 | 应用内显式标识截图 | docs/store/aigc_explicit_label.jpg | 1080×1920 结果页截图，图片左下角含「AI生成」标识；应用不保存/导出 AI 图片，不涉及文件元数据 | ✅ 已就绪 |
@@ -68,10 +68,10 @@
 仓库 Settings → Pages → Source 选 **Deploy from a branch** → 分支 `main` / 目录 **/docs** → Save。提审时填写：
 
 ```
-https://andoudou188188.github.io/AiBeauty/privacy.html
+https://andoudou188188.github.io/BeautyMe/privacy.html
 ```
 
-- 备用入口 `https://andoudou188188.github.io/AiBeauty/` 自动跳转 `privacy.html`（`docs/index.html` 已配置）。
+- 备用入口 `https://andoudou188188.github.io/BeautyMe/` 自动跳转 `privacy.html`（`docs/index.html` 已配置）。
 - 隐私政策已按本应用实际行为重写（`docs/PRIVACY.md` + `docs/privacy.html`）：仅相机权限；全部人脸分析与美颜在设备本地完成；不联网、无第三方 SDK、不建人脸库、不做身份识别。
 - 上传前请先 `git add docs && git commit && git push`，确认 Pages 生效（浏览器打开 URL 返回 200）。
 
@@ -92,7 +92,7 @@ https://andoudou188188.github.io/AiBeauty/privacy.html
 | 分类 | 拍摄美化 |
 | 是否免费 | 免费 |
 | 年龄分级 | 12+（含人脸颜值评分，不含身份识别；无不良内容） |
-| 隐私政策 URL | `https://andoudou188188.github.io/AiBeauty/privacy.html` |
+| 隐私政策 URL | `https://andoudou188188.github.io/BeautyMe/privacy.html` |
 | 应用图标 | `docs/store/icon_216.png`（216×216 PNG） |
 | 应用截图 | `docs/store/screenshots/` 7 张，1080×1920（9:16），JPG，顶部状态栏已裁除、两侧模糊填充，单张 174~292KB |
 | 介绍视频 | `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，MP4/H.264，约 38 秒，20.7MB） |

@@ -14,15 +14,15 @@
 |---|---|---|---|
 | 应用图标（单独文件用于上传） | `docs/store/icon_216.png` | **216×216 PNG**，满幅无圆角（系统自动裁切），品牌字标 FaceAiTest | ✅ 已就绪 |
 | 应用图标（高清备份） | `docs/store/icon_1024.png` | 1024×1024 PNG，供官网 / 其他渠道使用 | ✅ 已就绪 |
-| 应用截图（7 张，要求 3~10 张） | `docs/store/screenshots/01_live_score.jpg`<br>`02_detail_7dim.jpg`<br>`03_detail_temperament.jpg`<br>`04_detail_mood.jpg`<br>`05_beauty_panel.jpg`<br>`06_challenge_result.jpg`<br>`07_challenge_processing.jpg` | **1080×1920 px（9:16，满足 AGC 最低尺寸与宽高比要求）**，JPG，顶部系统状态栏已裁除、主体等比居中 + 两侧高斯模糊填充，单张 174~292KB（均 <5 MB） | ✅ 已就绪（真机实拍处理版） |
+| 应用截图（8 张，要求 3~10 张） | `docs/store/screenshots/01_live_score.jpg`<br>`02_detail_7dim.jpg`<br>`03_detail_temperament.jpg`<br>`04_detail_mood.jpg`<br>`05_beauty_panel.jpg`<br>`06_photo_import.jpg`<br>`07_challenge_result.jpg`<br>`08_challenge_processing.jpg` | **1080×1920 px（9:16，满足 AGC 最低尺寸与宽高比要求）**，JPG，顶部系统状态栏已裁除、主体等比居中 + 两侧高斯模糊填充，单张 174~292KB（均 <5 MB） | ✅ 已就绪（真机实拍处理版） |
 | 隐私政策（公网 URL） | `docs/privacy.html`、`docs/index.html`、`docs/PRIVACY.md` | GitHub Pages：`https://andoudou188188.github.io/BeautyMe/privacy.html` | ✅ 已上线并验证可访问（2026-12-16） |
 | 上架安装包（发布签名） | `build/outputs/default/BeautyMe-default-signed.app` | 应用安装包（.app），**releaseKey 签名，包名 `com.beauty.ayf`，版本 2.0.2/2000200**，约 28.9 MB | ✅ 已构建（2026-12-16） |
 | 介绍视频 | `docs/store/video/app_demo_real.mp4` | **1080×1920 px（9:16，与截图比例一致）**，MP4（H.264），约 38 秒，20.7 MB（15 秒~2 分钟、<500 MB） | ✅ 已就绪（真机录屏处理版） |
 | 应用内显式标识截图 | docs/store/aigc_explicit_label.jpg | 1080×1920 结果页截图，图片左下角含「AI生成」标识；应用不保存/导出 AI 图片，不涉及文件元数据 | ✅ 已就绪 |
 
-> 说明：`docs/store/` 为应用市场私有材料目录；旧版素材已随本次 2.0.2 定稿清理，以真机实拍 7 图 + 真机录屏为准。
+> 说明：`docs/store/` 为应用市场私有材料目录；旧版素材已随本次 2.0.2 定稿清理，以真机实拍 8 图 + 真机录屏为准。
 
-### 截图内容说明（7 张，1080×1920（9:16），真机截图处理版：顶部系统状态栏已裁除，主体等比居中 + 两侧高斯模糊填充，覆盖实时评分 → 详情卡三页签 → 美颜 → 挑战全流程）
+### 截图内容说明（8 张，1080×1920（9:16），真机截图处理版：顶部系统状态栏已裁除，主体等比居中 + 两侧高斯模糊填充，覆盖实时评分 → 详情卡三页签 → 美颜 → 相册导入 → 挑战全流程）
 
 | 序号 | 文件 | 画面内容 |
 |---|---|---|
@@ -31,8 +31,9 @@
 | 3 | `03_detail_temperament.jpg` | 人脸详情卡·「AI气质」页签：笑容感染力 / 眼神专注等 5 维评估，含等级标签与培养建议 |
 | 4 | `04_detail_mood.jpg` | 人脸详情卡·「AI心情」页签：愉悦度 / 放松度等 6 维心情评估，含「AI 生成 · 娱乐参考 · 非心理测评」标识 |
 | 5 | `05_beauty_panel.jpg` | 美颜面板：光滑 / 大眼 / 瘦脸三滑杆（青蓝 / 琥珀 / 玫粉三色）与美颜效果开关，背景实时美颜预览（77 分胶囊） |
-| 6 | `06_challenge_result.jpg` | 颜值挑战结果：当前得分 84，美颜前 79 / 美颜后 84 左右对比，主体脸细项提升明细（对称 74→81 +7、肤质 44→49 +5 等），图片左下角「AI生成」标识，完成 / 重拍按钮 |
-| 7 | `07_challenge_processing.jpg` | 颜值挑战处理中：冻结画面 +「颜值挑战中…」进度弹窗（40%），处理过程清晰可见 |
+| 6 | `06_photo_import.jpg` | 相册照片评分：从系统图库选入的合影（两人），端侧识别全部人脸并叠加淡虚线 106 点连线框与分数胶囊（68 分 / 73 分），默认选中主脸展开三页签详情卡（7 维评分 / AI 气质 / AI 心情），底部「返回相机」「重新选择」 |
+| 7 | `07_challenge_result.jpg` | 颜值挑战结果：当前得分 84，美颜前 79 / 美颜后 84 左右对比，主体脸细项提升明细（对称 74→81 +7、肤质 44→49 +5 等），图片左下角「AI生成」标识，完成 / 重拍按钮 |
+| 8 | `08_challenge_processing.jpg` | 颜值挑战处理中：冻结画面 +「颜值挑战中…」进度弹窗（40%），处理过程清晰可见 |
 
 > 截图中的人像为**演示用样例**（拍摄自屏幕画面 / 演示场景），非真实用户数据，仅用于展示评分与美颜效果。
 
@@ -58,7 +59,7 @@
    ```
    产物：`build/outputs/default/BeautyMe-default-signed.app`（release 签名，AGC 上传的就是它）。
 4. **上传安装包**：AGC「我的项目 → 应用 → 版本管理」创建版本（**2.0.2 / 2000200**）→ 上传 `.app`，等待系统校验包名 / 版本号 / 签名。
- 5. **上传素材**：应用图标 `docs/store/icon_216.png` → 应用截图 `docs/store/screenshots/` 7 张（1080×1920，9:16，状态栏已裁除）→ 介绍视频 `docs/store/video/app_demo_real.mp4` → 填写隐私政策 URL 与下方文案。
+ 5. **上传素材**：应用图标 `docs/store/icon_216.png` → 应用截图 `docs/store/screenshots/` 8 张（1080×1920，9:16，状态栏已裁除）→ 介绍视频 `docs/store/video/app_demo_real.mp4` → 填写隐私政策 URL 与下方文案。
 6. 提交审核。
 
 ---
@@ -94,7 +95,7 @@ https://andoudou188188.github.io/BeautyMe/privacy.html
 | 年龄分级 | 12+（含人脸颜值评分，不含身份识别；无不良内容） |
 | 隐私政策 URL | `https://andoudou188188.github.io/BeautyMe/privacy.html` |
 | 应用图标 | `docs/store/icon_216.png`（216×216 PNG） |
-| 应用截图 | `docs/store/screenshots/` 7 张，1080×1920（9:16），JPG，顶部状态栏已裁除、两侧模糊填充，单张 174~292KB |
+| 应用截图 | `docs/store/screenshots/` 8 张，1080×1920（9:16），JPG，顶部状态栏已裁除、两侧模糊填充，单张 174~292KB |
 | 介绍视频 | `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，MP4/H.264，约 38 秒，20.7MB） |
 | 支持设备 | 手机 |
 | CPU 架构 | arm64-v8a |
@@ -166,7 +167,7 @@ https://andoudou188188.github.io/BeautyMe/privacy.html
 
 ### 3.6 审核注意事项
 
-- **截图人像为演示样例**：7 张商店截图中的人像为演示用样例（拍摄自屏幕画面 / 演示场景），非真实用户数据，仅用于展示评分与美颜效果。
+- **截图人像为演示样例**：8 张商店截图中的人像为演示用样例（拍摄自屏幕画面 / 演示场景），非真实用户数据，仅用于展示评分与美颜效果。
 - **审核体验路径**：打开应用 → 阅读并点「同意并继续」→ 允许相机 → 默认前置取景（可点右下角按钮切后置）→ 将镜头对准人脸 → 画面出现黄色人脸框与分数胶囊 → 点「颜值」标签查看详情卡 → 点「美颜」拖动三项滑杆 → 点「颜值挑战」查看前后对比与分项提升。
 - **颜值挑战验证**：对准清晰正面人脸，点快门进入颜值挑战，结果页应显示「美颜前 X / 美颜后 Y」且 Y ≥ X + 5（封顶 99）；人脸不完整 / 闭眼 / 多脸 / 距离或光线异常时会先弹出预检提示并拦截。
 - **无账号体系**：应用无需登录、无注册入口、无用户内容上传。
@@ -211,7 +212,7 @@ https://andoudou188188.github.io/BeautyMe/privacy.html
 - [ ] `BeautyMe-default-signed.app`（release 签名，`build/outputs/default/`）已构建并上传 AGC（v2.0.2 / 2000200）
 - [x] **release 发布 Profile `.p7b` 已安装**（`D:\beautyRelease.p7b` → `..._release=.p7b`，`bundle-name` 为 `com.beauty.ayf`，构建验证通过）
 - [ ] 应用图标 `docs/store/icon_216.png`（216×216 PNG）已上传
-- [ ] 应用截图 `docs/store/screenshots/` 7 张（1080×1920，9:16，JPG，状态栏已裁除）已按 01→07 顺序上传
+- [ ] 应用截图 `docs/store/screenshots/` 8 张（1080×1920，9:16，JPG，状态栏已裁除）已按 01→08 顺序上传
 - [ ] 介绍视频 `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，状态栏已裁除，MP4/H.264，约 38 秒，20.7 MB）已上传（可同时用作审核录屏）
 - [ ] 一句话简介已填 ≤25 字版本：`端侧 AI 颜值评分，自然美颜相机`
 - [x] 应用内显式标识截图已生成：docs/store/aigc_explicit_label.jpg（1080×1920，含左下角「AI生成」）；上传至「版权信息」（无导出，无需说明函）
@@ -229,14 +230,15 @@ docs/store/
 ├── icon_216.png                # AGC 应用图标上传（FaceAiTest 品牌字标）
 ├── icon_1024.png               # 高清备份（1024×1024）
 ├── aigc_explicit_label.jpg     # 版权信息：应用内「AI生成」显式标识截图
-├── screenshots/                # 7 张商店截图（1080×1920，9:16，状态栏已裁除）
+├── screenshots/                # 8 张商店截图（1080×1920，9:16，状态栏已裁除）
 │   ├── 01_live_score.jpg           # 实时评分（信息胶囊 + 人脸框）
 │   ├── 02_detail_7dim.jpg          # 详情卡·7 维评分页签
 │   ├── 03_detail_temperament.jpg   # 详情卡·AI 气质页签
 │   ├── 04_detail_mood.jpg          # 详情卡·AI 心情页签
 │   ├── 05_beauty_panel.jpg         # 美颜面板（光滑/大眼/瘦脸）
-│   ├── 06_challenge_result.jpg     # 挑战结果（前后对比 + 细项同步提升）
-│   └── 07_challenge_processing.jpg # 挑战处理中（进度弹窗）
+│   ├── 06_photo_import.jpg         # 相册照片评分（虚线 106 框 + 三页签详情）
+│   ├── 07_challenge_result.jpg     # 挑战结果（前后对比 + 细项同步提升）
+│   └── 08_challenge_processing.jpg # 挑战处理中（进度弹窗）
 └── video/
     └── app_demo_real.mp4       # 介绍视频（1080×1920，9:16，约 38s，20.7MB）
 ```

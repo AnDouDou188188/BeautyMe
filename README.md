@@ -20,13 +20,13 @@
 |---|---|---|
 | ![评分](docs/store/screenshots/01_live_score.jpg) | ![7维](docs/store/screenshots/02_detail_7dim.jpg) | ![气质](docs/store/screenshots/03_detail_temperament.jpg) |
 
-| 详情卡 · AI 心情 | 美颜面板 | 挑战结果（前后对比） |
+| 详情卡 · AI 心情 | 美颜面板 | 相册照片评分 |
 |---|---|---|
-| ![心情](docs/store/screenshots/04_detail_mood.jpg) | ![美颜](docs/store/screenshots/05_beauty_panel.jpg) | ![结果](docs/store/screenshots/06_challenge_result.jpg) |
+| ![心情](docs/store/screenshots/04_detail_mood.jpg) | ![美颜](docs/store/screenshots/05_beauty_panel.jpg) | ![相册](docs/store/screenshots/06_photo_import.jpg) |
 
-| 挑战处理中 |
-|---|
-| ![处理中](docs/store/screenshots/07_challenge_processing.jpg) |
+| 挑战结果（前后对比） | 挑战处理中 |
+|---|---|
+| ![结果](docs/store/screenshots/07_challenge_result.jpg) | ![处理中](docs/store/screenshots/08_challenge_processing.jpg) |
 
 > 截图为真机 1080 × 2440 截图，已裁除顶部状态栏并等比居中 + 两侧模糊背景填充为 **1080 × 1920（9:16，满足 AGC 最低尺寸与宽高比要求）**，输出到 `docs/store/screenshots/`，可直接用于应用市场上架。
 
@@ -121,7 +121,7 @@ entry/src/main/
 ### 应用市场材料
 
 - 提审清单与文案：`docs/AGC提审材料.md`
-- 商店素材：`docs/store/`（图标 216 / 1024、7 张 1080×1920 截图、1080×1920 介绍视频）
+- 商店素材：`docs/store/`（图标 216 / 1024、8 张 1080×1920 截图、1080×1920 介绍视频）
 - 发布说明：`docs/HUAWEI_APPGALLERY_RELEASE.md`
 
 ---
@@ -138,13 +138,13 @@ All inference runs **on-device**: no network, no cloud, and no face data ever le
 |---|---|---|
 | ![Score](docs/store/screenshots/01_live_score.jpg) | ![7dim](docs/store/screenshots/02_detail_7dim.jpg) | ![Vibe](docs/store/screenshots/03_detail_temperament.jpg) |
 
-| Detail card · AI mood | Beauty panel | Challenge result |
+| Detail card · AI mood | Beauty panel | Photo import |
 |---|---|---|
-| ![Mood](docs/store/screenshots/04_detail_mood.jpg) | ![Beauty](docs/store/screenshots/05_beauty_panel.jpg) | ![Result](docs/store/screenshots/06_challenge_result.jpg) |
+| ![Mood](docs/store/screenshots/04_detail_mood.jpg) | ![Beauty](docs/store/screenshots/05_beauty_panel.jpg) | ![Photo](docs/store/screenshots/06_photo_import.jpg) |
 
-| Challenge processing |
-|---|
-| ![Processing](docs/store/screenshots/07_challenge_processing.jpg) |
+| Challenge result | Challenge processing |
+|---|---|
+| ![Result](docs/store/screenshots/07_challenge_result.jpg) | ![Processing](docs/store/screenshots/08_challenge_processing.jpg) |
 
 > Captured on a real device at 1080 × 2440, status bar cropped, then centered and side-padded with a blurred background to **1080 × 1920 (9:16)** in `docs/store/screenshots/`, ready for app-store submission.
 

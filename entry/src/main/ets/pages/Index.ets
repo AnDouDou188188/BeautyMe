@@ -1224,35 +1224,33 @@ struct Index {
     if (f === null) {
       return '请正对镜头 · 建议距离 20–35cm · 光线均匀';
     }
+    // ★ 距离 / 光线 / 眼镜都只是"建议"：只做提示，绝不拦截拍摄与挑战
+    const parts: string[] = [];
     const clipped = f.boxX < 1 || f.boxX + f.boxW > this.screenW - 1 ||
       f.boxY < 1 || f.boxY + f.boxH > this.screenH - 1;
     if (clipped) {
-      return '人脸超出画面 · 请稍后退，让额头和下巴完整入镜';
+      parts.push('人脸超出画面 · 请稍后退，让额头和下巴完整入镜');
     }
     if (f.bright >= 0 && f.bright < 80) {
-      return `光线偏暗（亮度${f.bright}）· 请面向光源或移到明亮处`;
-    }
-    if (f.bright > 200) {
-      return `光线过亮（亮度${f.bright}）· 避开强光/逆光，避免过曝`;
-    }
-    // ★ 眼镜/墨镜提示（端侧眼周反光/亮度启发式判定）：
-    //   墨镜会明显遮挡眼睛与五官，识别与评分会不准，优先提示摘下后重试
-    if (f.glasses === 2) {
-      return '检测到疑似墨镜 · 会影响识别与评分，建议摘下眼镜后重试';
-    }
-    if (f.glasses === 1) {
-      return '检测到疑似眼镜 · 若识别不准，建议摘下眼镜后重试';
+      parts.push(`光线偏暗（亮度${f.bright}）· 建议面向光源`);
+    } else if (f.bright > 200) {
+      parts.push(`光线过亮（亮度${f.bright}）· 建议避开强光`);
     }
     if (f.distCm > 0 && f.distCm > 45) {
-      return `距离偏远（${f.distCm}cm）· 请靠近至 20–35cm`;
+      parts.push(`距离偏远（${f.distCm}cm）· 建议靠近至 20–35cm`);
+    } else if (f.distCm > 0 && f.distCm < 18) {
+      parts.push(`距离过近（${f.distCm}cm）· 建议后退至 20–35cm`);
     }
-    if (f.distCm > 0 && f.distCm < 18) {
-      return `距离过近（${f.distCm}cm）· 请后退至 20–35cm`;
+    if (f.glasses === 2) {
+      parts.push('疑似墨镜 · 建议摘下眼镜后重试');
+    } else if (f.glasses === 1) {
+      parts.push('疑似眼镜 · 识别不准时建议摘下');
     }
-    if (f.distCm > 0) {
-      return `距离合适 ${f.distCm}cm · 光线良好 · 保持稳定`;
+    if (parts.length === 0) {
+      if (f.distCm > 0) return `距离合适 ${f.distCm}cm · 光线良好 · 保持稳定`;
+      return '请正对镜头 · 建议距离 20–35cm · 光线均匀';
     }
-    return '请正对镜头 · 建议距离 20–35cm · 光线均匀';
+    return parts.join(' · ');
   }
 
   // ★ shootGuideGood：当前是否满足"距离 + 完整性 + 光线"全部条件
@@ -1283,36 +1281,14 @@ struct Index {
     if (f === null) {
       return '未检测到清晰人脸 · 请正对镜头后重试';
     }
-    // ★ 眼镜/墨镜：眼睛被遮挡时评分不可靠，先提示摘下眼镜后重试
-    if (f.glasses === 2) {
-      probs.push('疑似佩戴墨镜 · 无法准确识别五官，请摘下眼镜后重试');
-    } else if (f.glasses === 1) {
-      probs.push('疑似佩戴眼镜 · 反光会影响评分准确性，建议摘下眼镜后重试');
-    }
+    // ★ 眼镜/墨镜只给建议，不拦截挑战（拦截项见下方硬性问题）
     // 人脸完整性：框是否真的出了屏幕边界
     if (f.boxX < 1 || f.boxX + f.boxW > this.screenW - 1 ||
       f.boxY < 1 || f.boxY + f.boxH > this.screenH - 1) {
       probs.push('人脸不完整 · 请后退让额头和下巴完整入镜');
     }
-    // 人脸尺寸：太小难评分，太大易裁切
-    if (f.boxW > 0 && f.boxW < this.screenW * 0.18) {
-      probs.push('人脸过小 · 请靠近镜头，让脸占画面更满');
-    }
-    if (f.boxW > this.screenW * 0.92) {
-      probs.push('人脸过大 · 请后退一点，避免五官被裁切');
-    }
-    // 距离
-    if (f.distCm > 0 && f.distCm > 45) {
-      probs.push(`距离偏远（${f.distCm}cm）· 请靠近至 20–35cm`);
-    } else if (f.distCm > 0 && f.distCm < 18) {
-      probs.push(`距离过近（${f.distCm}cm）· 请后退至 20–35cm`);
-    }
-    // 光线
-    if (f.bright >= 0 && f.bright < 80) {
-      probs.push(`光线偏暗（亮度${f.bright}）· 请面向光源或移到明亮处`);
-    } else if (f.bright > 200) {
-      probs.push(`光线过亮（亮度${f.bright}）· 避开强光/逆光，避免过曝`);
-    }
+    // ★ 人脸大小同样只是建议，不拦截
+    // ★ 距离 / 光线：仅顶部提示建议，不拦截拍摄与挑战
     // 闭眼：睁眼度显著偏小（<15）视为未睁眼
     if (f.eyeOpen >= 0 && f.eyeOpen < 15) {
       probs.push('检测到闭眼 · 请睁眼看向镜头后再挑战');

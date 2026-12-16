@@ -153,7 +153,7 @@ static napi_value CaptureLatestFrame(napi_env env, napi_callback_info) {
         if (gPipeline) {
             gPipeline->RequestCleanSnapshot();
             int sw = 0, sh = 0;
-            if (!gPipeline->WaitCleanSnapshot(150, data, sw, sh)) {
+            if (!gPipeline->WaitCleanSnapshot(400, data, sw, sh)) {
                 data = gPipeline->GetLatestRgba();
             }
         }

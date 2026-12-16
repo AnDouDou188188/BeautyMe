@@ -1655,6 +1655,7 @@ struct Index {
   private closePhoto(): void {
     this.photoVisible = false;
     this.photoPm = null;
+    this.photoCleanPm = null;
     this.photoFaces = [];
     this.photoSelIdx = -1;
     this.photoSelPm = null;
@@ -1756,7 +1757,9 @@ struct Index {
 
   // ★ cropFacePreview：从展示图裁切人脸区域（外扩 25%）作为详情特写
   private async cropFacePreview(f: PhotoFaceInfo): Promise<void> {
-    if (!this.photoPm || this.anaW <= 0) return;
+    // ★ 一律从“干净原图”裁切：详情特写不出现任何识别框/连线
+    const src = this.photoCleanPm ? this.photoCleanPm : this.photoPm;
+    if (!src || this.anaW <= 0) return;
     const k = this.photoW / this.anaW;
     let cx = f.x * k;
     let cy = f.y * k;
@@ -1776,7 +1779,7 @@ struct Index {
         size: { width: Math.round(cw), height: Math.round(ch) }
       };
       // crop 为原地裁剪：先 clone 一份再裁，避免破坏展示用原图
-      const dup = await this.photoPm.clone();
+      const dup = await src.clone();
       await dup.crop(region);
       if (this.photoSelPm) { try { this.photoSelPm.release(); } catch (_) {} }
       this.photoSelPm = dup;

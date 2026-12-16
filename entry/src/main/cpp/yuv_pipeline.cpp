@@ -974,10 +974,11 @@ void YuvPipeline::FaceWorkerLoop() {
 //   轮廓/眉/鼻梁绿、眼/鼻环/嘴青、每人脸彩色外框；多人脸按 trackId 独立配色。
 //   评分信息（性别/年龄/颜值/分项）由 ArkTS 侧玻璃卡片展示，不往画面上画文字
 
-// ★ EyeGlassesCode：眼周遮挡启发式判定（保守版：优先避免误报）
-//   0=无异常 1=疑似眼镜（双眼镜片强反光） 2=疑似墨镜（双眼区相对脸颊显著变暗且均匀）
-//   用“相对脸颊皮肤亮度”的比值判断，而不是绝对亮度，避免暗光 / 深肤色被误判；
-//   眼睛尺寸过小（远景）不判，宁可漏报也不误报。
+// ★ EyeGlassesCode：眼镜/墨镜启发式判定（v3：双向平衡）
+//   0=无异常 1=疑似眼镜（双眼镜片反光） 2=疑似墨镜（眉眼带整体变暗，含鼻梁）
+//   墨镜判定用“双眼 + 鼻梁”整条横向带的亮度相对脸颊皮肤的比例：
+//   正常脸该带包含明亮的鼻梁/眼睑，戴墨镜时整条带被镜片覆盖 → 明显变暗，
+//   这样既能稳定识别墨镜，又不会把暗光/深肤色的正常眼睛误判。
 static int EyeGlassesCode(const uint8_t *rgba, int W, int H, const float *pts) {
     if (!rgba || W < 16 || H < 16) return 0;
     static const int kR[8] = {35, 41, 40, 42, 39, 37, 33, 36};
@@ -997,8 +998,8 @@ static int EyeGlassesCode(const uint8_t *rgba, int W, int H, const float *pts) {
                 const uint8_t *p = rgba + ((size_t) yi * W + xi) * 4;
                 const double l = 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2];
                 sum += l; sum2 += l * l; n += 1.0;
-                if (l < 50.0) dark++;
-                if (l > 215.0) bright++;
+                if (l < 55.0) dark++;
+                if (l > 235.0) bright++;
             }
         }
         if (n < 40.0) return st;
@@ -1024,18 +1025,14 @@ static int EyeGlassesCode(const uint8_t *rgba, int W, int H, const float *pts) {
     float er[4], el[4];
     if (!eyeBox(kR, er) || !eyeBox(kL, el)) return 0;
     const float eyeW = std::min(er[2] - er[0], el[2] - el[0]);
-    const float eyeH = std::min(er[3] - er[1], el[3] - el[1]);
-    if (eyeW < 18.0f || eyeH < 4.0f) return 0;
-    const RegionStat sr = statOf(er[0] + (er[2] - er[0]) * 0.08f, er[1] + (er[3] - er[1]) * 0.10f,
-                                 er[2] - (er[2] - er[0]) * 0.08f, er[3] - (er[3] - er[1]) * 0.10f);
-    const RegionStat sl = statOf(el[0] + (el[2] - el[0]) * 0.08f, el[1] + (el[3] - el[1]) * 0.10f,
-                                 el[2] - (el[2] - el[0]) * 0.08f, el[3] - (el[3] - el[1]) * 0.10f);
-    if (!sr.ok || !sl.ok) return 0;
+    const float eyeH = std::max(er[3] - er[1], el[3] - el[1]);
+    if (eyeW < 16.0f || eyeH < 3.0f) return 0;
+    // 脸颊皮肤参考（两眼下方的脸颊区域，取较大者避免被头发/背景污染）
     auto cheek = [&](const float *e) -> RegionStat {
         const float h = e[3] - e[1];
         const float w = e[2] - e[0];
-        return statOf(e[0] + w * 0.10f, e[3] + h * 1.2f,
-                      e[2] - w * 0.10f, e[3] + h * 3.0f);
+        return statOf(e[0] + w * 0.15f, e[3] + h * 1.4f,
+                      e[2] - w * 0.15f, e[3] + h * 3.2f);
     };
     const RegionStat cr = cheek(er);
     const RegionStat cl = cheek(el);
@@ -1045,15 +1042,32 @@ static int EyeGlassesCode(const uint8_t *rgba, int W, int H, const float *pts) {
     if (cl.ok) { skin += cl.mean; skinN++; }
     if (skinN == 0) return 0;
     skin /= skinN;
-    if (skin < 45.0) return 0;
-    const double eyeMean = (sr.mean + sl.mean) * 0.5;
-    const double eyeDark = (sr.dark + sl.dark) * 0.5;
-    const double eyeBright = (sr.bright + sl.bright) * 0.5;
-    const bool bothDark = (sr.mean / skin) < 0.58 && (sl.mean / skin) < 0.58;
-    const bool uniform = sr.sd < 30.0 && sl.sd < 30.0;
-    if (bothDark && uniform && eyeDark > 0.45 && eyeBright < 0.10 && eyeMean / skin < 0.55) return 2;
-    const bool bothSpec = sr.bright > 0.28 && sl.bright > 0.28 && sr.mean > skin * 0.65;
-    if (bothSpec && !bothDark) return 1;
+    if (skin < 42.0) return 0;
+
+    // ① 眉眼横向带：双眼外缘 + 上下外扩，包含鼻梁与镜框区域
+    const float bx0 = std::min(er[0], el[0]) - eyeW * 0.10f;
+    const float bx1 = std::max(er[2], el[2]) + eyeW * 0.10f;
+    const float by0 = std::min(er[1], el[1]) - eyeH * 0.45f;
+    const float by1 = std::max(er[3], el[3]) + eyeH * 0.45f;
+    const RegionStat band = statOf(bx0, by0, bx1, by1);
+
+    // ② 单眼统计（镜片反光判断）
+    const RegionStat sr = statOf(er[0] + (er[2] - er[0]) * 0.10f, er[1] + (er[3] - er[1]) * 0.10f,
+                                 er[2] - (er[2] - er[0]) * 0.10f, er[3] - (er[3] - er[1]) * 0.10f);
+    const RegionStat sl = statOf(el[0] + (el[2] - el[0]) * 0.10f, el[1] + (el[3] - el[1]) * 0.10f,
+                                 el[2] - (el[2] - el[0]) * 0.10f, el[3] - (el[3] - el[1]) * 0.10f);
+
+    if (band.ok) {
+        const double ratio = band.mean / skin;
+        const double eyeRatio = (sr.ok && sl.ok) ? ((sr.mean + sl.mean) * 0.5 / skin) : 1.0;
+        // 墨镜：整条眉眼带（含鼻梁）相对脸颊明显变暗
+        if (ratio < 0.62 && band.dark > 0.38 && band.bright < 0.24 && eyeRatio < 0.80) return 2;
+    }
+    // 眼镜（透明镜片）：双眼同时出现镜面高光，且不像墨镜那样整体变暗
+    if (sr.ok && sl.ok && band.ok) {
+        const bool spec = sr.bright > 0.20 && sl.bright > 0.20;
+        if (spec && band.mean > skin * 0.68) return 1;
+    }
     return 0;
 }
 

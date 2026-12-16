@@ -122,8 +122,8 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 | 年龄分级 | 12+（含人脸颜值评分，不含身份识别；无不良内容） |
 | 隐私政策 URL | `https://andoudou188188.github.io/AiBeauty/privacy.html` |
 | 应用图标 | `docs/store/icon_216.png`（216×216 PNG，单独文件供上传） |
-| 应用截图 | `docs/store/screenshots/` 下 7 张 **1080×2440（真机原生分辨率）** JPG（单张 733KB~1.1MB，均 <5MB）：`01_live_score.jpg` 实时评分、`02_detail_7dim.jpg` 详情卡·7 维评分、`03_detail_temperament.jpg` 详情卡·AI 气质、`04_detail_mood.jpg` 详情卡·AI 心情、`05_beauty_panel.jpg` 美颜面板、`06_challenge_result.jpg` 挑战前后对比结果、`07_challenge_processing.jpg` 挑战处理中 |
-| 介绍视频 | `docs/store/video/app_demo_real.mp4`（**850×1920，真机原生比例（与截图同为 1080:2440 屏比例），MP4/H.264，约 38 秒，36.7MB**，真机录屏；同一文件可作审核录屏） |
+| 应用截图 | `docs/store/screenshots/` 下 7 张 **1080×1920（9:16，满足 AGC 最低尺寸 1080×1920 与宽高比要求）** JPG（顶部系统状态栏已裁除、主体等比居中 + 两侧高斯模糊填充，单张 174~292KB，均 <5MB）：`01_live_score.jpg` 实时评分、`02_detail_7dim.jpg` 详情卡·7 维评分、`03_detail_temperament.jpg` 详情卡·AI 气质、`04_detail_mood.jpg` 详情卡·AI 心情、`05_beauty_panel.jpg` 美颜面板、`06_challenge_result.jpg` 挑战前后对比结果、`07_challenge_processing.jpg` 挑战处理中 |
+| 介绍视频 | `docs/store/video/app_demo_real.mp4`（**850×1920，真机录屏（原生 1080×2440 等比缩小），MP4/H.264，约 38 秒，36.7MB**；同一文件可作审核录屏） |
 
 ## 四、AGC 上架操作清单
 
@@ -137,7 +137,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
    - 年龄分级问卷如实勾选「含人脸颜值评分、无身份识别」。
 6. 上传素材：
    - 应用图标 216×216 PNG：`docs/store/icon_216.png`；
-   - 应用截图 3~10 张（本应用 7 张，1080×2440 真机原生分辨率）：按 01→07 上传 `docs/store/screenshots/`；
+   - 应用截图 3~10 张（本应用 7 张，1080×1920，9:16，状态栏已裁除）：按 01→07 上传 `docs/store/screenshots/`；
    - 介绍视频：`docs/store/video/app_demo_real.mp4`（850×1920 真机录屏，约 38 秒，36.7MB）。
 7. 提交审核。审核常见关注点：
    - 权限描述与实际用途一致（仅相机，见第五节）；
@@ -159,7 +159,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 - [x] 商店文案：一句话简介（≤25 字）/ 应用介绍 / 新版本特性已按 v2.0.1 现状整理（见第三节及 `docs/AGC提审材料.md`）
 - [x] 隐私政策文件 `docs/PRIVACY.md`（中英双语）+ `docs/privacy.html` + `docs/index.html` 已按本应用实际行为重写
 - [x] 应用图标：`docs/store/icon_216.png`（216×216）与 `docs/store/icon_1024.png`（1024×1024）单独出图，品牌字标 FaceAiTest；桌面分层图标前景 1024 高清重绘，与商店图标视觉统一
-- [x] 商店截图：7 张真机原生截图（1080×2440，`docs/store/screenshots/`，单张 <1.2MB，覆盖实时评分 / 详情卡三页签 / 美颜 / 挑战全流程）
+- [x] 商店截图：7 张（1080×1920，9:16，`docs/store/screenshots/`，顶部状态栏已裁除 + 两侧模糊填充，单张 <300KB，覆盖实时评分 / 详情卡三页签 / 美颜 / 挑战全流程）
 - [x] 介绍视频：`docs/store/video/app_demo_real.mp4`（850×1920 真机录屏，MP4/H.264，约 38 秒，36.7MB）
 - [x] AI 生成合成内容标识：结果页图片左下角显示「AI生成」显式标识；应用不导出 AI 图片，无需隐式元数据与说明函
 - [x] 应用内显式标识截图已生成 docs/store/aigc_explicit_label.jpg，上传至「开发者管理 → 分发 → 版本信息 → 版权信息」

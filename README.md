@@ -1,30 +1,34 @@
-# AiBeauty · 颜值评分 · AI 美颜相机
+# 颜值评分器 · FaceAiTest · AI 颜值评分相机
 
 **中文** | [English](#english)
 
 ![Version](https://img.shields.io/badge/version-2.0.1-blue) ![Platform](https://img.shields.io/badge/platform-mobile-green) ![Offline](https://img.shields.io/badge/inference-on--device-orange)
 
-<img src="docs/store/icon_216.png" width="96" alt="AiBeauty icon" />
+<img src="docs/store/icon_216.png" width="96" alt="FaceAiTest icon" />
 
 ---
 
 ## 中文
 
-**AiBeauty（颜值评分）** 是一款全屏、类系统相机风格的移动端相机应用，把手机变成一台**颜值评分相机**。它内置端侧人脸 AI（人脸检测 + 106 关键点 + 性别/年龄/颜值评估）与自研 AI 美颜引擎，并提供三种模式：实时**颜值评分**、**美颜**、**颜值挑战**（前后对比）。
+**颜值评分器（FaceAiTest）** 是一款全屏、类系统相机风格的移动端相机应用，把手机变成一台**颜值评分相机**。它内置端侧人脸 AI（人脸检测 + 106 关键点 + 性别/年龄/颜值评估）与自研 AI 美颜引擎，并提供三种模式：实时**颜值评分**、**美颜**、**颜值挑战**（前后对比）。
 
 所有推理均在**设备本地**完成，无网络、无云端，人脸数据不出手机。
 
 ### 截图
 
-| 颜值评分（实时） | 人脸详情 | 美颜 |
+| 实时评分 | 详情卡 · 7 维评分 | 详情卡 · AI 气质 |
 |---|---|---|
-| ![颜值](screenshots/01_score.png) | ![详情](screenshots/02_detail.png) | ![美颜](screenshots/03_beauty.png) |
+| ![评分](docs/store/screenshots/01_live_score.jpg) | ![7维](docs/store/screenshots/02_detail_7dim.jpg) | ![气质](docs/store/screenshots/03_detail_temperament.jpg) |
 
-| 颜值挑战 | 挑战结果（前后对比） |
-|---|---|
-| ![挑战](screenshots/04_challenge.png) | ![结果](screenshots/05_result.png) |
+| 详情卡 · AI 心情 | 美颜面板 | 挑战结果（前后对比） |
+|---|---|---|
+| ![心情](docs/store/screenshots/04_detail_mood.jpg) | ![美颜](docs/store/screenshots/05_beauty_panel.jpg) | ![结果](docs/store/screenshots/06_challenge_result.jpg) |
 
-> 截图为真机 1080 × 2440 截图，已等比缩放 + 两侧模糊背景填充为 **1080 × 1920（9:16）** 并输出到 `docs/store/screenshots/`，可直接用于应用市场上架。
+| 挑战处理中 |
+|---|
+| ![处理中](docs/store/screenshots/07_challenge_processing.jpg) |
+
+> 截图为真机 1080 × 2440 截图，已裁除顶部状态栏并等比居中 + 两侧模糊背景填充为 **1080 × 1920（9:16，满足 AGC 最低尺寸与宽高比要求）**，输出到 `docs/store/screenshots/`，可直接用于应用市场上架。
 
 ### 核心功能
 
@@ -34,10 +38,11 @@
 | 实时颜值评分 | 端侧每约 500ms 检测并评分画面中的人脸；单行信息胶囊显示「分数 · 性别年龄 · 距离 · 瞳距」 |
 | 7 分项评分 | 对称、眼形、眉形、鼻形、嘴形、三庭、肤质，逐项几何打分 |
 | 性别 / 年龄 | 本地模型逐脸估计，随分数展示 |
-| 人脸详情卡 | 点击人脸弹出实时特写（随跟踪刷新）+ 总分 + 距离/瞳距/瞳距脸宽 + 7 分项进度条 |
+| 人脸详情卡 | 点击人脸弹出实时特写（随跟踪刷新）+ 总分 + 距离/瞳距/瞳距脸宽；「7 维评分 / AI 气质 / AI 心情」三个页签轻点即切 |
 | AI 气质评估 | 基于笑容、眼神、亲和、自信、温柔 5 个维度综合计算，标注优势 / 均衡 / 待提升，并给出对应培养建议（娱乐参考，非心理测评） |
+| AI 心情评估 | 基于愉悦度、放松度、专注度、精气神、从容感、亲和度 6 个维度综合计算，给出心情预判与调节建议（AI 生成 · 娱乐参考 · 非心理测评） |
 | AI 美颜引擎 | 光滑 / 大眼 / 瘦脸三项独立滑杆，自然级几何预算，边缘羽化蒙版，观感不下重手 |
-| 颜值挑战 | 点击瞬间冻结画面，从同一原图多方案择优；挑战后展示主体脸前后分数对比与分项明细 |
+| 颜值挑战 | 点击瞬间冻结画面，从同一原图多方案择优；挑战后展示主体脸前后分数对比与分项明细，**总分与 7 个分项同步提升** |
 | 挑战预检 | 开始前检测人脸不完整 / 闭眼 / 多脸 / 距离异常 / 光线过暗过曝 / 人脸过小过大 / 识别质量差，问题一次性列全并拦截 |
 | 保持亮屏 | 相机预览期间关闭自动锁屏，评分/挑战过程中屏幕不会熄灭 |
 | AI 生成标识 | 结果页图片左下角显示「AI生成」；应用不提供保存 / 导出，仅可在应用内查看 |
@@ -107,28 +112,39 @@ entry/src/main/
 ### 隐私
 
 - 首次启动全屏弹出《隐私政策与权限说明》：点「同意并继续」前不申请任何权限、不加载模型、不启动相机；点「不同意并退出」立即退出应用；同意标志本地持久化。
+- 隐私政策在线版（GitHub Pages）：**https://andoudou188188.github.io/BeautyMe/privacy.html**
 - 所有人脸分析与美颜处理均在**设备本地**完成，不上传、不远程存储、不共享任何人脸数据、照片或评分。
 - 结果页图片左下角显示「AI生成」显式标识；应用不提供保存 / 导出，不写入文件元数据。
+
+### 应用市场材料
+
+- 提审清单与文案：`docs/AGC提审材料.md`
+- 商店素材：`docs/store/`（图标 216 / 1024、7 张 1080×1920 截图、1080×1920 介绍视频）
+- 发布说明：`docs/HUAWEI_APPGALLERY_RELEASE.md`
 
 ---
 
 ## English
 
-**AiBeauty** is a full-screen, system-camera-style mobile camera app that turns your phone into an **AI face-score camera**. It ships with on-device face AI (face detection + 106 landmarks + gender/age/beauty estimation) and a self-developed beautification engine, offering three modes: live **Face Score**, **Beauty**, and **Beauty Challenge** (before/after comparison).
+**FaceAiTest (颜值评分器)** is a full-screen, system-camera-style mobile camera app that turns your phone into an **AI face-score camera**. It ships with on-device face AI (face detection + 106 landmarks + gender/age/beauty estimation) and a self-developed beautification engine, offering three modes: live **Face Score**, **Beauty**, and **Beauty Challenge** (before/after comparison).
 
 All inference runs **on-device**: no network, no cloud, and no face data ever leaves the phone.
 
 ### Screenshots
 
-| Live face score | Face details | Beauty |
+| Live score | Detail card · 7 sub-scores | Detail card · AI vibe |
 |---|---|---|
-| ![Score](screenshots/01_score.png) | ![Details](screenshots/02_detail.png) | ![Beauty](screenshots/03_beauty.png) |
+| ![Score](docs/store/screenshots/01_live_score.jpg) | ![7dim](docs/store/screenshots/02_detail_7dim.jpg) | ![Vibe](docs/store/screenshots/03_detail_temperament.jpg) |
 
-| Beauty challenge | Result (before / after) |
-|---|---|
-| ![Challenge](screenshots/04_challenge.png) | ![Result](screenshots/05_result.png) |
+| Detail card · AI mood | Beauty panel | Challenge result |
+|---|---|---|
+| ![Mood](docs/store/screenshots/04_detail_mood.jpg) | ![Beauty](docs/store/screenshots/05_beauty_panel.jpg) | ![Result](docs/store/screenshots/06_challenge_result.jpg) |
 
-> Captured on a real device at 1080 × 2440, then scaled and side-padded with a blurred background to **1080 × 1920 (9:16)** in `docs/store/screenshots/`, ready for app-store submission.
+| Challenge processing |
+|---|
+| ![Processing](docs/store/screenshots/07_challenge_processing.jpg) |
+
+> Captured on a real device at 1080 × 2440, status bar cropped, then centered and side-padded with a blurred background to **1080 × 1920 (9:16)** in `docs/store/screenshots/`, ready for app-store submission.
 
 ### Features
 
@@ -138,13 +154,14 @@ All inference runs **on-device**: no network, no cloud, and no face data ever le
 | Live face score | Detects and scores faces about every 500 ms on-device; a single-line capsule shows score, gender/age, distance and interpupillary distance |
 | 7 sub-scores | Symmetry, eyes, brows, nose, mouth, facial thirds, skin quality — each scored geometrically |
 | Gender / age | Per-face estimation by local models, shown alongside the score |
-| Face detail card | Tap a face for a live close-up (tracking), total score, distance / IPD / IPD-to-face-width and 7 sub-score bars |
+| Face detail card | Tap a face for a live close-up (tracking), total score and distance / IPD / IPD-to-face-width; switch between the "7 sub-scores / AI vibe / AI mood" tabs with a tap |
 | AI vibe assessment | Five heuristic dimensions — smile, eye focus, approachability, confidence, gentleness — marked as strength / balanced / to improve, with practical cultivation tips (entertainment only, not a psychological test) |
+| AI mood assessment | Six dimensions — pleasantness, relaxation, focus, vitality, composure, approachability — with a mood prediction and practical tips (AI-generated, entertainment only, not a psychological test) |
 | Beauty engine | Independent smoothing / eye-enlarge / face-slim sliders with natural-level geometry budgets and feathered masks |
-| Beauty challenge | Freezes the tapped frame and picks the best result from multiple on-device candidates; shows before/after scores and sub-score changes |
+| Beauty challenge | Freezes the tapped frame and picks the best result from multiple on-device candidates; shows before/after scores and sub-score changes, with **all 7 sub-scores rising together with the total** |
 | Challenge pre-check | Detects incomplete face, closed eyes, multiple faces, bad distance, under/over-exposure, face too small/large or poor detection quality, lists all issues and blocks the start |
 | Keep screen on | Prevents auto-lock during preview, scoring and challenges |
-| Save to gallery | Encodes results as JPEG (quality 95) saved as `Beauty_*.jpg` |
+| AI-generated label | Results show an "AI生成" (AI-generated) label at the lower-left corner; results are view-only in-app — no saving or exporting |
 
 ### Modes
 
@@ -207,13 +224,14 @@ entry/src/main/
 ### Permissions
 
 - `ohos.permission.CAMERA` — camera preview and capture (requested after the user accepts the privacy policy, on first preview).
-- Photos are saved through the user-confirmed system gallery flow; no persistent media permission is required.
+- The app offers no saving or exporting of AI-generated images — results are shown in-app only — so no storage or media permission is required.
 
 ### Privacy
 
 - A full-screen Privacy Policy & Permissions dialog appears on first launch: no permission is requested, no model is loaded and no camera is started until "Agree & Continue" is tapped. "Decline & Exit" closes the app immediately. Consent is stored locally.
+- Online privacy policy (GitHub Pages): **https://andoudou188188.github.io/BeautyMe/privacy.html**
 - All face analysis and beautification run **on-device**; no face data, photos or scores are uploaded, stored remotely or shared.
-- Saved images carry an "AI生成" (AI-generated) visible label at the lower-left corner, and the JPEG metadata contains an AIGC implicit label.
+- Result images carry an "AI生成" (AI-generated) visible label at the lower-left corner; results are view-only in-app, never written to the gallery or file metadata.
 
 ---
 

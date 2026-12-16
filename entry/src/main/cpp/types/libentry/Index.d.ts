@@ -43,6 +43,9 @@ export const getFaceInfo: () => string;
 //   "faces":[{"i","tid","gender","age","beauty","comps"[7],"x","y","w","h"}]}
 export const analyzeFaces: (buf: ArrayBuffer, w: number, h: number, bgra: boolean) => Promise<string>;
 
+// ───────── 相册静图 106 点连线框（画进像素，返回同尺寸 RGBA；无人脸返回 null）─────────
+export const drawStillFaces: (buf: ArrayBuffer, w: number, h: number) => Promise<ArrayBuffer | null>;
+
 // ───────── AI 美颜（自研：美肤双边滤波 / 大眼局部放大 / 瘦脸局部平移 / 美白） ─────────
 export interface BeautyApplyResult {
   buf: ArrayBuffer;

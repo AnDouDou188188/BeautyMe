@@ -13,12 +13,14 @@ import { common, Want, bundleManager, abilityAccessCtrl, PermissionRequestResult
 import { window, display } from '@kit.ArkUI';
 import { image } from '@kit.ImageKit';
 import { preferences } from '@kit.ArkData';
+import { photoAccessHelper } from '@kit.MediaLibraryKit';
+import { fileIo as fs } from '@kit.CoreFileKit';
 import entry from 'libentry.so';
 import { CameraService } from '../camera/CameraService';
 import { BeautyEngine } from '../beauty/BeautyEngine';
 import { LoadingOverlay } from '../components/LoadingOverlay';
 import { BeautyProgressEffect } from '../components/BeautyProgressEffect';
-import { BeautyScore, COMP_LABELS, FACE_PALETTE, FaceHudRaw, LiveFace, emptyBeautyScore } from '../common/Types';
+import { BeautyScore, COMP_LABELS, FACE_PALETTE, FaceHudRaw, LiveFace, PhotoFaceInfo, emptyBeautyScore } from '../common/Types';
 
 // ★ 相机传感器默认旋转角（相机档位 init 后按 CameraDevice.cameraOrientation 校正）
 const SENSOR_ROTATION = 90;
@@ -157,6 +159,29 @@ struct Index {
   @State resultPm: image.PixelMap | null = null;
   @State beforePm: image.PixelMap | null = null;
   @State thumbPm: image.PixelMap | null = null;
+  // ───────── 相册选图评分（AGC 审核要求：图库图标需能选中照片评分）─────────
+  //   与实时相机同能力：照片上叠加人脸框/分数胶囊，点击人脸展开三页签详情
+  @State photoVisible: boolean = false;
+  @State photoBusy: boolean = false;
+  @State photoPm: image.PixelMap | null = null;      // 展示图（原图，长边上限 2400 防 OOM）
+  @State photoW: number = 0;                          // 展示图像素宽
+  @State photoH: number = 0;
+  @State anaW: number = 0;                            // 分析图像素宽（人脸框坐标系）
+  @State anaH: number = 0;
+  @State photoFaces: PhotoFaceInfo[] = [];            // 照片人脸（框坐标在分析图坐标系）
+  @State photoAreaW: number = 0;                      // 照片展示区域（vp，onAreaChange 采样）
+  @State photoAreaH: number = 0;
+  @State photoSelIdx: number = -1;                    // 当前选中人脸序号（-1=未选中；默认 0=序号1）
+  @State photoTab: number = 0;                        // 照片详情页签：0/1/2
+  @State photoSelPm: image.PixelMap | null = null;    // 选中人脸特写（照片裁切）
+  // ★ 详情数据用基础类型状态承载：@Builder 的普通对象参数不会随状态刷新，
+  //   改为卡片直接读 @State，切脸时详情必随之切换
+  @State photoSelScore: number = -1;
+  @State photoSelGender: number = -1;
+  @State photoSelAge: number = -1;
+  @State photoComps: number[] = [-1, -1, -1, -1, -1, -1, -1];
+  private lastPhotoUri: string = '';                  // 上次选择的原图 uri（下次打开图库默认选中）
+  private photoCleanPm: image.PixelMap | null = null; // 干净原图（不含 106 连线）：详情特写裁切用
   private resultBuf: ArrayBuffer | null = null;
   private resultW: number = 0;
   private resultH: number = 0;
@@ -730,6 +755,7 @@ struct Index {
         Math.round(this.lerp(prev.bright, next.bright, valA)) : next.bright,
       eyeOpen: prev.eyeOpen >= 0 && next.eyeOpen >= 0 ?
         Math.round(this.lerp(prev.eyeOpen, next.eyeOpen, valA)) : next.eyeOpen,
+      glasses: next.glasses,
       comps: comps,
       boxX: this.lerp(prev.boxX, next.boxX, posA),
       boxY: this.lerp(prev.boxY, next.boxY, posA),
@@ -823,6 +849,7 @@ struct Index {
           distCm: distCm,
           bright: typeof fr.bright === 'number' ? fr.bright : -1,
           eyeOpen: typeof fr.eyeOpen === 'number' ? fr.eyeOpen : -1,
+      glasses: typeof fr.glasses === 'number' ? fr.glasses : 0,
           comps: comps,
           boxX: boxX,
           boxY: boxY,
@@ -893,14 +920,18 @@ struct Index {
   // ★ AI 气质评估：用已有关键点分项 + 睁眼度做加权启发式计算。
   //   仅作娱乐性气质参考，不构成心理测评或身份判断。
   private traitsOf(f: LiveFace): TraitScore[] {
-    const c = f.comps;
+    return this.traitsOfComps(f.comps, f.eyeOpen);
+  }
+
+  // ★ traitsOfComps：气质计算核心（comps + 睁眼度输入，实时/照片共用）
+  private traitsOfComps(c: number[], eoRaw: number): TraitScore[] {
     const mouth = c[4] >= 0 ? c[4] : 50;
     const eye = c[1] >= 0 ? c[1] : 50;
     const brow = c[2] >= 0 ? c[2] : 50;
     const sym = c[0] >= 0 ? c[0] : 50;
     const thirds = c[5] >= 0 ? c[5] : 50;
     const skin = c[6] >= 0 ? c[6] : 50;
-    const eo = f.eyeOpen >= 0 ? f.eyeOpen : 50;
+    const eo = eoRaw >= 0 ? eoRaw : 50;
     const smile = 0.45 * mouth + 0.35 * eo + 0.20 * eye;
     const gaze = 0.70 * eo + 0.30 * eye;
     const affinity = 0.40 * smile + 0.30 * eo + 0.30 * sym;
@@ -954,16 +985,20 @@ struct Index {
   //   输入仍是 7 分项 + 睁眼度 + 人脸亮度（无新增采集，纯端侧计算），
   //   仅作娱乐性预判，不构成心理测评或医疗诊断。
   private moodsOf(f: LiveFace): TraitScore[] {
-    const c = f.comps;
+    return this.moodsOfComps(f.comps, f.eyeOpen, f.bright);
+  }
+
+  // ★ moodsOfComps：心情计算核心（实时/照片共用；照片无亮度/睁眼度时取中性值）
+  private moodsOfComps(c: number[], eoRaw: number, brightRaw: number): TraitScore[] {
     const mouth = c[4] >= 0 ? c[4] : 50;
     const eye = c[1] >= 0 ? c[1] : 50;
     const brow = c[2] >= 0 ? c[2] : 50;
     const sym = c[0] >= 0 ? c[0] : 50;
     const thirds = c[5] >= 0 ? c[5] : 50;
     const skin = c[6] >= 0 ? c[6] : 50;
-    const eo = f.eyeOpen >= 0 ? f.eyeOpen : 50;
+    const eo = eoRaw >= 0 ? eoRaw : 50;
     // 人脸平均亮度（0~255）归一化到 0~100，用于判断精神/气色
-    const light = f.bright >= 0 ? Math.max(0, Math.min(100, f.bright * 100 / 235)) : 55;
+    const light = brightRaw >= 0 ? Math.max(0, Math.min(100, brightRaw * 100 / 235)) : 55;
     const joy = 0.50 * mouth + 0.30 * eo + 0.20 * brow;
     const relax = 0.40 * brow + 0.30 * sym + 0.30 * mouth;
     const focus = 0.60 * eo + 0.25 * eye + 0.15 * thirds;
@@ -1199,6 +1234,14 @@ struct Index {
     if (f.bright > 200) {
       return `光线过亮（亮度${f.bright}）· 避开强光/逆光，避免过曝`;
     }
+    // ★ 眼镜/墨镜提示（端侧眼周反光/亮度启发式判定）：
+    //   墨镜会明显遮挡眼睛与五官，识别与评分会不准，优先提示摘下后重试
+    if (f.glasses === 2) {
+      return '检测到疑似墨镜 · 会影响识别与评分，建议摘下眼镜后重试';
+    }
+    if (f.glasses === 1) {
+      return '检测到疑似眼镜 · 若识别不准，建议摘下眼镜后重试';
+    }
     if (f.distCm > 0 && f.distCm > 45) {
       return `距离偏远（${f.distCm}cm）· 请靠近至 20–35cm`;
     }
@@ -1238,6 +1281,12 @@ struct Index {
     const f = this.mainLiveFace();
     if (f === null) {
       return '未检测到清晰人脸 · 请正对镜头后重试';
+    }
+    // ★ 眼镜/墨镜：眼睛被遮挡时评分不可靠，先提示摘下眼镜后重试
+    if (f.glasses === 2) {
+      probs.push('疑似佩戴墨镜 · 无法准确识别五官，请摘下眼镜后重试');
+    } else if (f.glasses === 1) {
+      probs.push('疑似佩戴眼镜 · 反光会影响评分准确性，建议摘下眼镜后重试');
     }
     // 人脸完整性：框是否真的出了屏幕边界
     if (f.boxX < 1 || f.boxX + f.boxW > this.screenW - 1 ||
@@ -1471,26 +1520,268 @@ struct Index {
     }
   }
 
-  // ★ openGallery：拉起系统图库并定位到本应用相册（com.huawei.hmos.photos）
-  //   application_info_entry + pushParams(包名) 是系统相机同款跳转方式；
-  //   失败时（无图库/非华为设备）退回轻提示。
-  private async openGallery(): Promise<void> {
+  // ★ pickPhotoFromGallery：拉起系统图库选择器（PhotoViewPicker）选择 1 张照片
+  //   → 解码为 RGBA → 端侧人脸分析评分 → 相册评分浮层展示（可返回相机/重新选择）。
+  //   AGC 审核问题修复：原实现仅跳转图库应用、无法选图，现改为可选中并评分。
+  private async pickPhotoFromGallery(): Promise<void> {
+    if (this.photoBusy) return;
+    let uri = '';
     try {
-      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      const info: bundleManager.BundleInfo = await bundleManager.getBundleInfoForSelf(
-        bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION);
-      const params: Record<string, Object> = { 'pushParams': info.name };
-      const want: Want = {
-        bundleName: 'com.huawei.hmos.photos',
-        abilityName: 'com.huawei.hmos.photos.MainAbility',
-        uri: 'application_info_entry',
-        parameters: params
+      const picker = new photoAccessHelper.PhotoViewPicker();
+      const opts: photoAccessHelper.PhotoSelectOptions = {
+        MIMEType: photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE,
+        maxSelectNumber: 1,
+        isPhotoTakingSupported: false,
+        isEditSupported: false
       };
-      await ctx.startAbility(want);
+      // 默认选中上次选择过的原图（preselectedUris）：再次打开图库时直接标记选中
+      if (this.lastPhotoUri !== '') {
+        opts.preselectedUris = [this.lastPhotoUri];
+      }
+      const res = await picker.select(opts);
+      if (!res.photoUris || res.photoUris.length === 0) return;
+      uri = res.photoUris[0];
     } catch (e) {
       const err = e as Error;
-      console.warn(`[Index] openGallery failed: ${err.message}`);
-      this.showToast('请在图库查看 Beauty_ 开头的照片');
+      console.warn(`[Index] pickPhoto canceled/failed: ${err.message}`);
+      this.showToast('未能打开相册，请重试');
+      return;
+    }
+    this.photoBusy = true;
+    try {
+      // ① 展示图：解码到长边 1280（与检测同分辨率：106 点连线直接画进像素，
+      //   屏幕上看到的照片就是带识别框的成品，零映射误差）
+      const disp = await this.loadPickedPixelMap(uri, 1280);
+      if (!disp) {
+        this.showToast('图片读取失败，请换一张');
+        return;
+      }
+      const dinfo = await disp.getImageInfo();
+      const dw = this.decodeLen(dinfo.size.width);
+      const dh = this.decodeLen(dinfo.size.height);
+      if (dw <= 0 || dh <= 0) {
+        this.showToast('图片读取失败，请换一张');
+        return;
+      }
+      const buf = new ArrayBuffer(dw * dh * 4);
+      await disp.readPixelsToBuffer(buf);
+      const res = await this.beauty.analyzePhotoFaces(buf, dw, dh);
+      const faces = res.faces;
+      if (faces.length === 0) {
+        this.showToast('未检测到人脸，请换一张正面清晰的照片');
+        return;
+      }
+      // ② native 在照片上绘制 106 点连线框（与摄像头同款连线），得到成品图
+      let shown = disp;
+      const annotated = await this.beauty.annotatePhoto(buf, dw, dh);
+      if (annotated) {
+        const pm = this.makePixelMap(annotated, dw, dh);
+        if (pm) shown = pm;
+      }
+      this.lastPhotoUri = uri;
+      this.photoPm = shown;
+      this.photoCleanPm = disp;
+      this.photoW = dw;
+      this.photoH = dh;
+      // 框坐标以 native 实际检测尺寸（dw/dh）为坐标系
+      this.anaW = res.dw;
+      this.anaH = res.dh;
+      this.photoFaces = faces;
+      this.photoSelIdx = -1;
+      this.photoTab = 0;
+      this.photoSelPm = null;
+      this.thumbPm = shown;
+      this.photoVisible = true;
+      // 默认选中序号 1（面积最大的主脸）：直接展开详情，与实时相机体验一致
+      this.photoSelectFace(0);
+    } catch (e) {
+      const err = e as Error;
+      console.warn(`[Index] photo score failed: ${err.message}`);
+      this.showToast('照片评分失败，请重试');
+    } finally {
+      this.photoBusy = false;
+    }
+  }
+
+  // ★ decodeLen：尺寸/区域长度统一取整（防 NaN/浮点，坐标系换算更稳）
+  private decodeLen(v: number): number {
+    if (typeof v !== 'number' || !isFinite(v) || v <= 0) return 0;
+    return Math.round(v);
+  }
+
+  // ★ areaLen：onAreaChange 的 Length（number | string）→ 数值 vp（解析失败返回 0）
+  private areaLen(v: Length): number {
+    if (typeof v === 'number') {
+      return isFinite(v) ? v : 0;
+    }
+    if (typeof v === 'string') {
+      const f = parseFloat(v);
+      return isNaN(f) ? 0 : f;
+    }
+    return 0;
+  }
+
+  // ★ loadPickedPixelMap：图库 uri → RGBA_8888 PixelMap（maxSide 限制长边）
+  private async loadPickedPixelMap(uri: string, maxSide: number): Promise<image.PixelMap | null> {
+    let file: fs.File | null = null;
+    let src: image.ImageSource | null = null;
+    try {
+      file = fs.openSync(uri, fs.OpenMode.READ_ONLY);
+      src = image.createImageSource(file.fd);
+      const info = await src.getImageInfo();
+      const ow = info.size.width;
+      const oh = info.size.height;
+      if (ow <= 0 || oh <= 0) return null;
+      const scale = Math.min(1, maxSide / Math.max(ow, oh));
+      const dw = Math.max(1, Math.round(ow * scale));
+      const dh = Math.max(1, Math.round(oh * scale));
+      const dopts: image.DecodingOptions = {
+        desiredSize: { width: dw, height: dh },
+        desiredPixelFormat: image.PixelMapFormat.RGBA_8888
+      };
+      return await src.createPixelMap(dopts);
+    } catch (e) {
+      const err = e as Error;
+      console.warn(`[Index] loadPickedPixelMap failed: ${err.message}`);
+      return null;
+    } finally {
+      if (src) { try { src.release(); } catch (_) {} }
+      if (file) { try { fs.closeSync(file); } catch (_) {} }
+    }
+  }
+
+  // ★ closePhoto：关闭相册评分浮层 → 返回实时相机取景
+  private closePhoto(): void {
+    this.photoVisible = false;
+    this.photoPm = null;
+    this.photoFaces = [];
+    this.photoSelIdx = -1;
+    this.photoSelPm = null;
+    this.photoSelScore = -1;
+    this.photoSelGender = -1;
+    this.photoSelAge = -1;
+    this.photoComps = [-1, -1, -1, -1, -1, -1, -1];
+  }
+
+  // ★ photoScale：照片像素 → 展示区域 vp 的等比缩放系数（Contain 布局）
+  private photoScale(): number {
+    if (this.photoW <= 0 || this.photoH <= 0 || this.photoAreaW <= 0 || this.photoAreaH <= 0) return 0;
+    return Math.min(this.photoAreaW / this.photoW, this.photoAreaH / this.photoH);
+  }
+
+  private photoOffX(): number {
+    const s = this.photoScale();
+    return (this.photoAreaW - this.photoW * s) / 2;
+  }
+
+  private photoOffY(): number {
+    const s = this.photoScale();
+    return (this.photoAreaH - this.photoH * s) / 2;
+  }
+
+  // ★ photoFaceToScreen：分析图人脸框 → 展示区域 vp 坐标
+  private photoFaceX(f: PhotoFaceInfo): number {
+    if (this.anaW <= 0) return 0;
+    return this.photoOffX() + f.x * this.photoScale() * (this.photoW / this.anaW);
+  }
+
+  private photoFaceY(f: PhotoFaceInfo): number {
+    if (this.anaH <= 0) return 0;
+    return this.photoOffY() + f.y * this.photoScale() * (this.photoH / this.anaH);
+  }
+
+  private photoFaceW(f: PhotoFaceInfo): number {
+    if (this.anaW <= 0) return 0;
+    return f.w * this.photoScale() * (this.photoW / this.anaW);
+  }
+
+  private photoFaceH(f: PhotoFaceInfo): number {
+    if (this.anaH <= 0) return 0;
+    return f.h * this.photoScale() * (this.photoH / this.anaH);
+  }
+
+  private photoColorIdx(tid: number): number {
+    for (let i = 0; i < this.photoFaces.length; i++) {
+      if (this.photoFaces[i].tid === tid) return i;
+    }
+    return 0;
+  }
+
+  // ★ photoFaceIndex：当前选中人脸序号（0 基；未选中返回 -1）——详情卡关联展示用
+  private photoFaceIndex(tid: number): number {
+    for (let i = 0; i < this.photoFaces.length; i++) {
+      if (this.photoFaces[i].tid === tid) return i;
+    }
+    return -1;
+  }
+
+  // ★ photoGlassesHint：照片整体眼镜提示（任一人脸疑似眼镜/墨镜时给出建议）
+  private photoGlassesHint(): string {
+    let code = 0;
+    for (let i = 0; i < this.photoFaces.length; i++) {
+      code = Math.max(code, this.photoFaces[i].glasses);
+    }
+    if (code === 2) return '检测到疑似墨镜 · 无法准确识别五官，建议摘下眼镜后重试';
+    if (code === 1) return '检测到疑似眼镜 · 反光可能影响评分，识别不准建议摘下眼镜重试';
+    return '';
+  }
+
+  // ★ photoSelGlasses：当前选中人脸的眼镜判定码（0/1/2）
+  private photoSelGlasses(): number {
+    if (this.photoSelIdx < 0 || this.photoSelIdx >= this.photoFaces.length) return 0;
+    return this.photoFaces[this.photoSelIdx].glasses;
+  }
+
+  // ★ photoSelectFace：照片人脸选中（按序号；展开三页签详情 + 裁切特写）；
+  //   重复点击同一张脸 = 收起详情
+  private photoSelectFace(idx: number): void {
+    if (this.photoSelIdx === idx) {
+      this.photoSelIdx = -1;
+      this.photoSelPm = null;
+      return;
+    }
+    if (idx < 0 || idx >= this.photoFaces.length) return;
+    const pf = this.photoFaces[idx];
+    this.photoSelIdx = idx;
+    this.photoTab = 0;
+    this.photoSelPm = null;
+    // 同步该脸的详情数据（基础类型状态：卡片随切脸实时刷新）
+    this.photoSelScore = pf.beauty;
+    this.photoSelGender = pf.gender;
+    this.photoSelAge = pf.age;
+    this.photoComps = pf.comps.slice();
+    this.cropFacePreview(pf);
+  }
+
+  // ★ cropFacePreview：从展示图裁切人脸区域（外扩 25%）作为详情特写
+  private async cropFacePreview(f: PhotoFaceInfo): Promise<void> {
+    if (!this.photoPm || this.anaW <= 0) return;
+    const k = this.photoW / this.anaW;
+    let cx = f.x * k;
+    let cy = f.y * k;
+    let cw = f.w * k;
+    let ch = f.h * k;
+    const ex = cw * 0.25;
+    const ey = ch * 0.25;
+    cx = Math.max(0, cx - ex);
+    cy = Math.max(0, cy - ey);
+    cw = Math.min(this.photoW - cx, cw + ex * 2);
+    ch = Math.min(this.photoH - cy, ch + ey * 2);
+    if (cw < 2 || ch < 2) return;
+    try {
+      const region: image.Region = {
+        x: Math.round(cx),
+        y: Math.round(cy),
+        size: { width: Math.round(cw), height: Math.round(ch) }
+      };
+      // crop 为原地裁剪：先 clone 一份再裁，避免破坏展示用原图
+      const dup = await this.photoPm.clone();
+      await dup.crop(region);
+      if (this.photoSelPm) { try { this.photoSelPm.release(); } catch (_) {} }
+      this.photoSelPm = dup;
+    } catch (e) {
+      const err = e as Error;
+      console.warn(`[Index] cropFacePreview failed: ${err.message}`);
     }
   }
 
@@ -1764,6 +2055,427 @@ struct Index {
     .padding({ top: this.topInset + 16, bottom: this.bottomInset + 16, left: 18, right: 18 })
     .justifyContent(FlexAlign.Center)
     .hitTestBehavior(HitTestMode.Default)
+  }
+
+  // ★ 相册照片详情卡（与实时详情卡同款三页签：7 维评分 / AI 气质 / AI 心情）
+  @Builder
+  PhotoDetailCard() {
+    Column({ space: 5 }) {
+      // 顶部：人脸特写（照片裁切）+ 总分/性别年龄
+      Row({ space: 10 }) {
+        Stack({ alignContent: Alignment.Center }) {
+          Column()
+            .width('100%')
+            .height('100%')
+            .borderRadius(10)
+            .backgroundColor('rgba(255,255,255,0.06)')
+          if (this.photoSelPm) {
+            Image(this.photoSelPm)
+              .width('100%')
+              .height('100%')
+              .objectFit(ImageFit.Contain)
+              .syncLoad(true)
+              .draggable(false)
+          }
+        }
+        .width(72)
+        .height(96)
+        .borderRadius(10)
+        .clip(true)
+        Column({ space: 3 }) {
+          Row() {
+            Text(this.photoSelScore >= 0 ? `${this.photoSelScore}` : '-')
+              .fontSize(26)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(FACE_PALETTE[this.photoSelIdx >= 0 ? this.photoSelIdx % FACE_PALETTE.length : 0])
+            Text('分')
+              .fontSize(10)
+              .fontColor('rgba(255,255,255,0.70)')
+              .margin({ left: 2, bottom: 4 })
+          }
+          .alignItems(VerticalAlign.Bottom)
+          Text(this.photoSelGender === 0 ? '女' : (this.photoSelGender === 1 ? '男' : '人脸'))
+            .fontSize(11)
+            .fontColor('#FFFFFF')
+          if (this.photoSelAge >= 0) {
+            Text(`${this.photoSelAge}岁`)
+              .fontSize(11)
+              .fontColor('rgba(255,255,255,0.82)')
+          }
+          Text(this.photoSelIdx >= 0 ?
+            `人脸 ${this.photoSelIdx + 1}/${this.photoFaces.length} · 照片评分` : '照片评分')
+            .fontSize(9.5)
+            .fontColor('rgba(255,255,255,0.45)')
+            .maxLines(1)
+            .margin({ top: 2 })
+          if (this.photoSelGlasses() > 0) {
+            Text(this.photoSelGlasses() === 2 ? '疑似墨镜 · 建议摘下后重试' : '疑似眼镜 · 识别可能不准')
+              .fontSize(9.5)
+              .fontColor('#FFD750')
+              .maxLines(1)
+          }
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      // 分段切换：7 维评分 / AI 气质 / AI 心情
+      Row() {
+        Text('7 维评分')
+          .layoutWeight(1)
+          .height(26)
+          .textAlign(TextAlign.Center)
+          .fontSize(11)
+          .fontWeight(this.photoTab === 0 ? FontWeight.Bold : FontWeight.Regular)
+          .fontColor(this.photoTab === 0 ? '#101010' : 'rgba(255,255,255,0.78)')
+          .borderRadius(13)
+          .backgroundColor(this.photoTab === 0 ? '#FFFFFF' : 'rgba(255,255,255,0)')
+          .onClick(() => { this.photoTab = 0; })
+        Text('AI 气质')
+          .layoutWeight(1)
+          .height(26)
+          .textAlign(TextAlign.Center)
+          .fontSize(11)
+          .fontWeight(this.photoTab === 1 ? FontWeight.Bold : FontWeight.Regular)
+          .fontColor(this.photoTab === 1 ? '#101010' : 'rgba(255,255,255,0.78)')
+          .borderRadius(13)
+          .backgroundColor(this.photoTab === 1 ? '#FFFFFF' : 'rgba(255,255,255,0)')
+          .onClick(() => { this.photoTab = 1; })
+        Text('AI 心情')
+          .layoutWeight(1)
+          .height(26)
+          .textAlign(TextAlign.Center)
+          .fontSize(11)
+          .fontWeight(this.photoTab === 2 ? FontWeight.Bold : FontWeight.Regular)
+          .fontColor(this.photoTab === 2 ? '#101010' : 'rgba(255,255,255,0.78)')
+          .borderRadius(13)
+          .backgroundColor(this.photoTab === 2 ? '#FFFFFF' : 'rgba(255,255,255,0)')
+          .onClick(() => { this.photoTab = 2; })
+      }
+      .width('100%')
+      .padding(3)
+      .borderRadius(16)
+      .backgroundColor('rgba(255,255,255,0.12)')
+      .border({ width: 1, color: 'rgba(255,255,255,0.10)' })
+
+      // 三页叠放：切换只改透明度/位移，卡片高度不跳动
+      Stack({ alignContent: Alignment.TopStart }) {
+        // 页 1：7 维评分
+        Column() {
+          ForEach(COMP_LABELS, (label: string, idx: number) => {
+            Row({ space: 7 }) {
+              Text(label)
+                .fontSize(11)
+                .fontColor('rgba(255,255,255,0.82)')
+                .width(26)
+              Stack({ alignContent: Alignment.Start }) {
+                Column()
+                  .width('100%')
+                  .height(4)
+                  .borderRadius(2)
+                  .backgroundColor('rgba(255,255,255,0.14)')
+                Column()
+                  .width(this.photoComps[idx] >= 0 ? `${this.photoComps[idx]}%` : '0%')
+                  .height(4)
+                  .borderRadius(2)
+                  .backgroundColor(COMP_BAR_COLORS[idx % COMP_BAR_COLORS.length])
+              }
+              .layoutWeight(1)
+              Text(this.photoComps[idx] >= 0 ? `${this.photoComps[idx]}` : '-')
+                .fontSize(11)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#FFFFFF')
+                .width(22)
+                .textAlign(TextAlign.End)
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+          }, (label: string, idx: number) => `p_${label}_${idx}_${this.photoComps[idx]}`)
+        }
+        .width('100%')
+        .height('100%')
+        .justifyContent(FlexAlign.SpaceBetween)
+        .opacity(this.photoTab === 0 ? 1 : 0)
+        .translate({ x: this.photoTab === 0 ? 0 : -8 })
+        .hitTestBehavior(this.photoTab === 0 ? HitTestMode.Default : HitTestMode.None)
+
+        // 页 2：AI 气质
+        Column({ space: 4 }) {
+          ForEach(this.traitsOfComps(this.photoComps, -1), (t: TraitScore, idx: number) => {
+            Row({ space: 6 }) {
+              Text(t.label)
+                .fontSize(10)
+                .fontColor('rgba(255,255,255,0.80)')
+                .width(62)
+              Stack({ alignContent: Alignment.Start }) {
+                Column()
+                  .width('100%')
+                  .height(3)
+                  .borderRadius(2)
+                  .backgroundColor('rgba(255,255,255,0.14)')
+                Column()
+                  .width(`${t.value}%`)
+                  .height(3)
+                  .borderRadius(2)
+                  .backgroundColor(this.traitColor(t.value))
+              }
+              .layoutWeight(1)
+              Text(this.traitLevel(t.value))
+                .fontSize(9.5)
+                .fontColor(this.traitColor(t.value))
+                .width(34)
+              Text(`${t.value}`)
+                .fontSize(10)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#FFFFFF')
+                .width(20)
+                .textAlign(TextAlign.End)
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+          }, (t: TraitScore, idx: number) => `p_${t.label}_${idx}_${t.value}`)
+          Text(this.traitSummary(this.traitsOfComps(this.photoComps, -1)))
+            .fontSize(10)
+            .fontColor('rgba(255,255,255,0.90)')
+            .width('100%')
+            .maxLines(1)
+          Text(this.traitAdvice(this.traitsOfComps(this.photoComps, -1)))
+            .fontSize(9.5)
+            .fontColor('rgba(255,255,255,0.64)')
+            .lineHeight(13)
+            .maxLines(2)
+            .width('100%')
+          Text('AI 生成 · 娱乐参考 · 非心理测评')
+            .fontSize(9)
+            .fontColor('rgba(255,255,255,0.42)')
+            .width('100%')
+        }
+        .width('100%')
+        .opacity(this.photoTab === 1 ? 1 : 0)
+        .translate({ x: this.photoTab === 1 ? 0 : -8 })
+        .hitTestBehavior(this.photoTab === 1 ? HitTestMode.Default : HitTestMode.None)
+
+        // 页 3：AI 心情
+        Column({ space: 4 }) {
+          ForEach(this.moodsOfComps(this.photoComps, -1, -1), (m: TraitScore, idx: number) => {
+            Row({ space: 6 }) {
+              Text(m.label)
+                .fontSize(10)
+                .fontColor('rgba(255,255,255,0.80)')
+                .width(46)
+              Stack({ alignContent: Alignment.Start }) {
+                Column()
+                  .width('100%')
+                  .height(3)
+                  .borderRadius(2)
+                  .backgroundColor('rgba(255,255,255,0.14)')
+                Column()
+                  .width(`${m.value}%`)
+                  .height(3)
+                  .borderRadius(2)
+                  .backgroundColor(this.traitColor(m.value))
+              }
+              .layoutWeight(1)
+              Text(this.traitLevel(m.value))
+                .fontSize(9.5)
+                .fontColor(this.traitColor(m.value))
+                .width(34)
+              Text(`${m.value}`)
+                .fontSize(10)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#FFFFFF')
+                .width(20)
+                .textAlign(TextAlign.End)
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+          }, (m: TraitScore, idx: number) => `p_${m.label}_${idx}_${m.value}`)
+          Text(this.moodHeadline(this.moodsOfComps(this.photoComps, -1, -1)))
+            .fontSize(10)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('rgba(255,255,255,0.92)')
+            .width('100%')
+            .maxLines(1)
+          Text(this.moodAdvice(this.moodsOfComps(this.photoComps, -1, -1)))
+            .fontSize(9.5)
+            .fontColor('rgba(255,255,255,0.64)')
+            .lineHeight(13)
+            .maxLines(2)
+            .width('100%')
+          Text('AI 生成 · 娱乐参考 · 非心理测评')
+            .fontSize(9)
+            .fontColor('rgba(255,255,255,0.42)')
+            .width('100%')
+        }
+        .width('100%')
+        .opacity(this.photoTab === 2 ? 1 : 0)
+        .translate({ x: this.photoTab === 2 ? 0 : -8 })
+        .hitTestBehavior(this.photoTab === 2 ? HitTestMode.Default : HitTestMode.None)
+      }
+      .width('100%')
+      .height(150)
+    }
+    .width('100%')
+    .padding({ left: 12, right: 12, top: 8, bottom: 10 })
+    .borderRadius(16)
+    .backgroundColor('rgba(16,16,18,0.94)')
+    .border({ width: 1, color: FACE_PALETTE[this.photoSelIdx >= 0 ? this.photoSelIdx % FACE_PALETTE.length : 0] })
+    .hitTestBehavior(HitTestMode.Default)
+  }
+
+  // ★ 相册评分浮层：照片 + 人脸框/分数胶囊（可点击展开详情）+ 返回相机/重新选择
+  @Builder
+  PhotoScoreOverlay() {
+    Column()
+      .width('100%')
+      .height('100%')
+      .backgroundColor('rgba(0,0,0,0.94)')
+      .hitTestBehavior(HitTestMode.Block)
+
+    Column() {
+      // 顶栏：标题 + 返回相机
+      Row() {
+        Text('相册照片评分')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('rgba(255,255,255,0.88)')
+        Blank()
+        Text('返回相机 ›')
+          .fontSize(13)
+          .fontColor('rgba(255,255,255,0.72)')
+          .padding({ left: 10, right: 2, top: 6, bottom: 6 })
+          .onClick(() => { this.closePhoto(); })
+      }
+      .width('100%')
+
+      // ★ 眼镜/墨镜提示条：眼睛被遮挡会影响识别与评分
+      if (this.photoGlassesHint() !== '') {
+        Text(this.photoGlassesHint())
+          .fontSize(11)
+          .fontColor('#FFD750')
+          .width('100%')
+          .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+          .margin({ top: 6 })
+          .borderRadius(10)
+          .backgroundColor('rgba(255,215,80,0.12)')
+          .border({ width: 1, color: 'rgba(255,215,80,0.35)' })
+      }
+
+      // 照片区：原图 + 人脸框 + 分数胶囊（点框/胶囊切换详情）
+      Stack() {
+        if (this.photoPm) {
+          Image(this.photoPm)
+            .width('100%')
+            .height('100%')
+            .objectFit(ImageFit.Contain)
+            .draggable(false)
+        }
+        // ① 人脸框（选中实线 / 未选中虚线；点击切换详情）
+        ForEach(this.photoFaces, (f: PhotoFaceInfo, idx: number) => {
+          Column()
+            .position({ x: this.photoFaceX(f), y: this.photoFaceY(f) })
+            .width(this.photoFaceW(f) > 0 ? this.photoFaceW(f) : 0)
+            .height(this.photoFaceH(f) > 0 ? this.photoFaceH(f) : 0)
+            .backgroundColor('rgba(0,0,0,0.01)')
+            .borderRadius(12)
+            .border({
+              width: this.photoSelIdx === idx ? 2 : 1.2,
+              color: this.photoSelIdx === idx ? FACE_PALETTE[idx % FACE_PALETTE.length] : 'rgba(255,255,255,0.55)',
+              style: this.photoSelIdx === idx ? BorderStyle.Solid : BorderStyle.Dashed
+            })
+            .onClick(() => { this.photoSelectFace(idx); })
+        }, (f: PhotoFaceInfo, idx: number) => `pbox_${idx}_${Math.round(this.photoFaceX(f))}_${Math.round(this.photoFaceY(f))}_${this.photoSelIdx === idx}`)
+        // ② 分数胶囊（锚定人脸框上方）
+        ForEach(this.photoFaces, (f: PhotoFaceInfo, idx: number) => {
+          Row({ space: 4 }) {
+            Column()
+              .width(6).height(6)
+              .borderRadius(3)
+              .backgroundColor(this.photoSelIdx === idx ? '#101010' : FACE_PALETTE[idx % FACE_PALETTE.length])
+            Text() {
+              Span(f.beauty >= 0 ? `${f.beauty}` : '-')
+                .fontSize(15)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(this.photoSelIdx === idx ? '#101010' : '#FFFFFF')
+              Span(`分·${f.gender === 0 ? '女' : (f.gender === 1 ? '男' : '')}${f.age >= 0 ? `${f.age}岁` : ''}${f.glasses === 2 ? '·墨镜?' : (f.glasses === 1 ? '·眼镜?' : '')}`)
+                .fontSize(10)
+                .fontColor(this.photoSelIdx === idx ? 'rgba(16,16,16,0.85)' : 'rgba(255,255,255,0.88)')
+            }
+            .maxLines(1)
+          }
+          .alignItems(VerticalAlign.Center)
+          .padding({ left: 8, right: 10, top: 4, bottom: 4 })
+          .borderRadius(12)
+          .backgroundColor(this.photoSelIdx === idx ? FACE_PALETTE[idx % FACE_PALETTE.length] : 'rgba(10,10,10,0.68)')
+          .backdropBlur(8)
+          .border({ width: 1, color: FACE_PALETTE[idx % FACE_PALETTE.length] })
+          .position({
+            x: Math.max(2, this.photoFaceX(f)),
+            y: Math.max(2, this.photoFaceY(f) - 32)
+          })
+          .onClick(() => { this.photoSelectFace(idx); })
+        }, (f: PhotoFaceInfo, idx: number) => `plab_${idx}_${Math.round(this.photoFaceY(f))}_${f.beauty}_${this.photoSelIdx === idx}`)
+      }
+      .width('100%')
+      .layoutWeight(1)
+      .margin({ top: 8 })
+      .onAreaChange((o: Area, n: Area) => {
+        this.photoAreaW = this.areaLen(n.width);
+        this.photoAreaH = this.areaLen(n.height);
+      })
+
+      // 选中人脸的详情卡（三页签；直接读 @State，切脸即刷新）
+      if (this.photoSelIdx >= 0) {
+        this.PhotoDetailCard()
+      }
+
+      // 底部操作：返回相机（回到实时取景）/ 重新选择照片
+      Row({ space: 14 }) {
+        Text('返回相机')
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#1A1A1A')
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+          .padding({ top: 12, bottom: 12 })
+          .borderRadius(24)
+          .backgroundColor('#FFFFFF')
+          .onClick(() => { this.closePhoto(); })
+        Text('重新选择')
+          .fontSize(15)
+          .fontColor('#FFFFFF')
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+          .padding({ top: 11, bottom: 11 })
+          .borderRadius(24)
+          .border({ width: 1, color: 'rgba(255,255,255,0.55)' })
+          .onClick(() => {
+            this.closePhoto();
+            this.pickPhotoFromGallery();
+          })
+      }
+      .width('100%')
+      .margin({ top: 10 })
+    }
+    .width('100%')
+    .height('100%')
+    .padding({ top: this.topInset + 12, bottom: this.bottomInset + 12, left: 14, right: 14 })
+    .hitTestBehavior(HitTestMode.Default)
+
+    // 评分处理中轻提示
+    if (this.photoBusy) {
+      Text('照片评分中…')
+        .fontSize(13)
+        .fontColor('#FFFFFF')
+        .padding({ left: 18, right: 18, top: 10, bottom: 10 })
+        .borderRadius(16)
+        .backgroundColor('rgba(20,22,30,0.85)')
+        .border({ width: 1, color: 'rgba(120,230,255,0.28)' })
+        .position({ x: '50%', y: '50%' })
+        .translate({ x: '-50%', y: '-50%' })
+    }
   }
 
   // ★ 处理中浮层（毛玻璃卡片）
@@ -2415,7 +3127,7 @@ struct Index {
 
         // 快门排：图库缩略 | 大快门 | 翻转摄像头
         Row() {
-          // 图库缩略（保存后显示最近结果缩略图；未保存时显示图库图标）
+          // 图库入口：点击拉起系统图库选择器，选中照片后本地评分（返回相机可回到实时取景）
           Stack() {
             if (this.thumbPm) {
               Image(this.thumbPm)
@@ -2431,7 +3143,7 @@ struct Index {
           .width(50).height(50)
           .borderRadius(12)
           .backgroundColor('rgba(255,255,255,0.16)')
-          .onClick(() => { this.openGallery(); })
+          .onClick(() => { this.pickPhotoFromGallery(); })
 
           // 大快门（外环 + 内芯；Column+borderRadius 实现，兼容低版本 SDK）
           Stack() {
@@ -2567,6 +3279,9 @@ struct Index {
       }
       if (this.resultVisible) {
         this.ResultOverlay()
+      }
+      if (this.photoVisible || this.photoBusy) {
+        this.PhotoScoreOverlay()
       }
 
       // ⑦ 隐私同意门（AGC 审核：同意前不申请任何权限、不初始化任何敏感能力）

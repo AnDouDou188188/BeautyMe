@@ -973,6 +973,53 @@ void YuvPipeline::FaceWorkerLoop() {
 // ★ 人脸连线框绘制（画在美颜后的最终画面上）：
 //   轮廓/眉/鼻梁绿、眼/鼻环/嘴青、每人脸彩色外框；多人脸按 trackId 独立配色。
 //   评分信息（性别/年龄/颜值/分项）由 ArkTS 侧玻璃卡片展示，不往画面上画文字
+
+// ★ EyeGlassesCode：眼周区域遮挡/反光启发式判定
+//   0=无异常 1=疑似眼镜（局部强反光/偏暗） 2=疑似墨镜（双眼区域整体变暗且均匀）
+//   仅用于提示用户摘下眼镜后重试，不做任何人物判定
+static int EyeGlassesCode(const uint8_t *rgba, int W, int H, const float *pts) {
+    if (!rgba || W < 8 || H < 8) return 0;
+    static const int kR[8] = {35, 41, 40, 42, 39, 37, 33, 36};
+    static const int kL[8] = {93, 96, 94, 95, 89, 90, 87, 91};
+    double sum = 0.0, sum2 = 0.0, n = 0.0;
+    int dark = 0, spec = 0;
+    auto scan = [&](const int *ring) {
+        float minx = 1e9f, maxx = -1e9f, miny = 1e9f, maxy = -1e9f;
+        for (int i = 0; i < 8; ++i) {
+            const float x = pts[ring[i] * 2];
+            const float y = pts[ring[i] * 2 + 1];
+            if (!std::isfinite(x) || !std::isfinite(y)) return;
+            minx = std::min(minx, x); maxx = std::max(maxx, x);
+            miny = std::min(miny, y); maxy = std::max(maxy, y);
+        }
+        const float bw = maxx - minx, bh = maxy - miny;
+        if (bw < 5.0f || bh < 2.0f) return;
+        const float cx = (minx + maxx) * 0.5f, cy = (miny + maxy) * 0.5f;
+        const float hw = bw * 0.32f, hh = bh * 0.34f;
+        for (float y = cy - hh; y <= cy + hh; y += 1.0f) {
+            for (float x = cx - hw; x <= cx + hw; x += 1.0f) {
+                const int xi = (int) x, yi = (int) y;
+                if (xi < 0 || yi < 0 || xi >= W || yi >= H) continue;
+                const uint8_t *p = rgba + ((size_t) yi * W + xi) * 4;
+                const double l = 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2];
+                sum += l; sum2 += l * l; n += 1.0;
+                if (l < 42.0) dark++;
+                if (l > 238.0) spec++;
+            }
+        }
+    };
+    scan(kR);
+    scan(kL);
+    if (n < 40.0) return 0;
+    const double mean = sum / n;
+    const double sd = std::sqrt(std::max(0.0, sum2 / n - mean * mean));
+    const double darkFrac = (double) dark / n;
+    const double specFrac = (double) spec / n;
+    if (mean < 60.0 && darkFrac > 0.55 && sd < 45.0) return 2;
+    if (specFrac > 0.10 || (mean < 88.0 && darkFrac > 0.38)) return 1;
+    return 0;
+}
+
 void YuvPipeline::DrawFaceOverlay() {
     if (!g_face_enabled.load() || !g_face_draw_enabled.load()) return;
     if (displayWidth_ <= 0 || displayHeight_ <= 0 || rgbaBuf_.empty()) return;
@@ -1025,6 +1072,13 @@ void YuvPipeline::DrawFaceOverlay() {
         FaceDrawInfo f = snap[fi];
         f.box[0] *= sx; f.box[1] *= sy; f.box[2] *= sx; f.box[3] *= sy;
         for (int k = 0; k < 212; ++k) f.pts[k] *= (k & 1) ? sy : sx;
+        // ★ 眼镜/墨镜启发式判定（此处同时拿到像素与 106 点），
+        //   下发 ETS 做“建议摘下眼镜后重试”提示
+        {
+            const int gcode = EyeGlassesCode(buf, W, H, f.pts);
+            std::lock_guard<std::mutex> glock(glassesMutex_);
+            glassesByTrack_[snap[fi].trackId] = gcode;
+        }
 
         drawFacePoly(buf, W, H, f, kFaceOval, (int)(sizeof(kFaceOval) / sizeof(int)),
                      true, th, R1, G1, B1, 235);
@@ -1135,6 +1189,12 @@ std::string YuvPipeline::GetFaceInfoJson() {
             }
             if (!first) json += ",";
             first = false;
+            int gcode = 0;
+            {
+                std::lock_guard<std::mutex> glock(glassesMutex_);
+                auto it = glassesByTrack_.find(f.trackId);
+                if (it != glassesByTrack_.end()) gcode = it->second;
+            }
             const float eyeOpenF = EyeOpenPct(f.pts);
             // ★ i：数组序号（兼容保留）；tid：跨帧跟踪 id（libface 稳定身份，
             //   同脸不变）——ETS 配色/详情面板/箭头跟随一律按 tid 认脸，
@@ -1147,6 +1207,7 @@ std::string YuvPipeline::GetFaceInfoJson() {
                     ",\"pd\":" + std::to_string(pd) +
                     ",\"bright\":" + std::to_string(f.bright >= 0 ? (int)(f.bright + 0.5f) : -1) +
                     ",\"eyeOpen\":" + std::to_string(eyeOpenF >= 0 ? (int)(eyeOpenF + 0.5f) : -1) +
+                    ",\"glasses\":" + std::to_string(gcode) +
                     ",\"comps\":[" +
                     std::to_string((int)(f.comp[0] + 0.5f)) + "," +
                     std::to_string((int)(f.comp[1] + 0.5f)) + "," +

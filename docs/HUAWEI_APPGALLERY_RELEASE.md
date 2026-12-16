@@ -8,8 +8,8 @@
 |---|---|
 | 应用名称 | 颜值评分器（FaceAiTest） |
 | 应用包名 | com.beauty.ayf |
-| 版本名称 versionName | 2.0.1 |
-| 版本号 versionCode | 2000100 |
+| 版本名称 versionName | 2.0.2 |
+| 版本号 versionCode | 2000200 |
 | 支持设备 | 手机 |
 | 兼容 / 目标 SDK | compatibleSdkVersion `26.0.0` / targetSdkVersion `26.0.0`（与 HmUsbFish 一致） |
 | CPU 架构 | arm64-v8a |
@@ -86,7 +86,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 拍一张，看看你的颜值分，再挑战一下更高的自己。
 ```
 
-### 3.3 新版本特性（v2.0.1）
+### 3.3 新版本特性（v2.0.2）
 
 ```
 - 颜值挑战前后对比：冻结点击瞬间画面，从同一原图多方案择优；主体脸前后分数对比（展示至 99 分），并遵守分项自然级夹紧，前后对比清晰可见；
@@ -115,7 +115,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 | 字段 | 填写内容 |
 |---|---|
 | 应用名称 | 颜值评分器 |
-| 应用包名 / 版本 | `com.beauty.ayf` / 2.0.1（versionCode 2000100） |
+| 应用包名 / 版本 | `com.beauty.ayf` / 2.0.2（versionCode 2000200） |
 | 一句话简介 | `端侧 AI 颜值评分，自然美颜相机`（15 字符 ≤25 字） |
 | 分类 | 拍摄美化 |
 | 是否免费 | 免费 |
@@ -156,14 +156,14 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 ## 六、上架前待办（发布者自查）
 
 - [x] 发布签名 `default_release` 已配置（releaseKey / 发布 Profile / 证书均已就绪）
-- [x] 商店文案：一句话简介（≤25 字）/ 应用介绍 / 新版本特性已按 v2.0.1 现状整理（见第三节及 `docs/AGC提审材料.md`）
+- [x] 商店文案：一句话简介（≤25 字）/ 应用介绍 / 新版本特性已按 v2.0.2 现状整理（见第三节及 `docs/AGC提审材料.md`）
 - [x] 隐私政策文件 `docs/PRIVACY.md`（中英双语）+ `docs/privacy.html` + `docs/index.html` 已按本应用实际行为重写
 - [x] 应用图标：`docs/store/icon_216.png`（216×216）与 `docs/store/icon_1024.png`（1024×1024）单独出图，品牌字标 FaceAiTest；桌面分层图标前景 1024 高清重绘，与商店图标视觉统一
 - [x] 商店截图：7 张（1080×1920，9:16，`docs/store/screenshots/`，顶部状态栏已裁除 + 两侧模糊填充，单张 <300KB，覆盖实时评分 / 详情卡三页签 / 美颜 / 挑战全流程）
 - [x] 介绍视频：`docs/store/video/app_demo_real.mp4`（1080×1920，9:16，状态栏已裁除 + 两侧模糊填充，MP4/H.264，约 38 秒，20.7MB）
 - [x] AI 生成合成内容标识：结果页图片左下角显示「AI生成」显式标识；应用不导出 AI 图片，无需隐式元数据与说明函
 - [x] 应用内显式标识截图已生成 docs/store/aigc_explicit_label.jpg，上传至「开发者管理 → 分发 → 版本信息 → 版权信息」
-- [x] 发布包 `.app` 已构建（`build/outputs/default/BeautyMe-default-signed.app`，release 签名，`com.beauty.ayf` / 2.0.1 / 2000100）
+- [x] 发布包 `.app` 已构建（`build/outputs/default/BeautyMe-default-signed.app`，release 签名，`com.beauty.ayf` / 2.0.2 / 2000200）
 - [ ] 发布包 `.app` 已上传 AGC
 - [ ] 隐私政策已推送 GitHub 并开启 Pages，提审前核验 URL 可访问（HTTP 200）
 - [ ] 真机验证：首启隐私弹窗（同意前无权限/无相机）→ 同意 → 允许相机 → 实时评分 → 详情卡 → 美颜滑杆 → 颜值挑战（前后对比）→ 结果页「完成」

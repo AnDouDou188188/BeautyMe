@@ -9,7 +9,7 @@ import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import entry from 'libentry.so';
-import { FaceAnalyzeRaw, FaceRaw, BeautyScore, emptyBeautyScore } from '../common/Types';
+import { FaceAnalyzeRaw, FaceRaw, BeautyScore, PhotoFaceInfo, PhotoAnalyzeResult, emptyBeautyScore } from '../common/Types';
 
 // ★ ChallengeOutcome：满分挑战结果（native 闭环迭代输出，UI 对比展示用）
 export interface ChallengeOutcome {
@@ -91,6 +91,69 @@ export class BeautyEngine {
     }
   }
 
+  // ★ analyzePhotoFaces：相册静图多人脸分析（保留人脸框几何）。
+  //   返回按面积降序（主体脸在前）+ native 实际检测尺寸 dw/dh（框坐标系）；
+  //   无人脸返回空数组
+  async analyzePhotoFaces(buf: ArrayBuffer, w: number, h: number): Promise<PhotoAnalyzeResult> {
+    const list: PhotoFaceInfo[] = [];
+    const out: PhotoAnalyzeResult = { faces: list, dw: w, dh: h };
+    try {
+      const json = await entry.analyzeFaces(buf, w, h, false);
+      const raw = JSON.parse(json) as FaceAnalyzeRaw;
+      if (!raw || !raw.ready || raw.count <= 0 || !raw.faces || raw.faces.length === 0) {
+        return out;
+      }
+      // native 长边 >1280 时降采样送检：框坐标属于 dw/dh，而非传入的 w/h
+      if (typeof raw.dw === 'number' && raw.dw > 0) out.dw = raw.dw;
+      if (typeof raw.dh === 'number' && raw.dh > 0) out.dh = raw.dh;
+      const faces: FaceRaw[] = raw.faces.slice();
+      faces.sort((a: FaceRaw, b: FaceRaw): number => (b.w * b.h) - (a.w * a.h));
+      for (let i = 0; i < faces.length; i++) {
+        const f = faces[i];
+        if (!f || f.w <= 0 || f.h <= 0) continue;
+        const comps: number[] = [-1, -1, -1, -1, -1, -1, -1];
+        if (f.comps && f.comps.length >= 7) {
+          for (let c = 0; c < 7; c++) {
+            comps[c] = typeof f.comps[c] === 'number' ? f.comps[c] : -1;
+          }
+        }
+        const info: PhotoFaceInfo = {
+          // 静图检测的 native trackId 不稳定（同图多脸可能同为 0），
+          // 这里统一用排序后下标作为唯一身份，保证"点哪张脸选哪张脸"
+          tid: i,
+          gender: typeof f.gender === 'number' ? f.gender : -1,
+          age: typeof f.age === 'number' ? f.age : -1,
+          beauty: typeof f.beauty === 'number' ? f.beauty : -1,
+          comps: comps,
+          x: f.x,
+          y: f.y,
+          w: f.w,
+          h: f.h,
+          points: BeautyEngine.flattenLandmarks(f.lmk),
+          glasses: typeof f.glasses === 'number' ? f.glasses : 0
+        };
+        list.push(info);
+      }
+      return out;
+    } catch (e) {
+      const err = e as BusinessError;
+      console.error(`[BeautyEngine] analyzePhotoFaces failed: ${err.message}`);
+      return out;
+    }
+  }
+
+  // ★ annotatePhoto：相册静图 106 点连线框（native 直接绘制到像素，
+  //   与实时预览同一套连线，保证与检测坐标零误差）。失败返回 null
+  async annotatePhoto(buf: ArrayBuffer, w: number, h: number): Promise<ArrayBuffer | null> {
+    try {
+      return await entry.drawStillFaces(buf, w, h);
+    } catch (e) {
+      const err = e as BusinessError;
+      console.error(`[BeautyEngine] annotatePhoto failed: ${err.message}`);
+      return null;
+    }
+  }
+
   // ★ setLive：实时美颜参数下发（美颜模式滑条 onChange 即调，预览每帧即时生效；
   //   退出美颜模式传全 0 关闭实时美颜，管线零开销直通）
   setLive(skin: number, eye: number, slim: number, white: number): void {
@@ -110,11 +173,23 @@ export class BeautyEngine {
     }
   }
 
+  // ★ flattenLandmarks：[x,y][] → 扁平 [x0,y0,x1,y1,...]（严格类型校验，缺省返回空数组）
+  private static flattenLandmarks(lmk: number[][] | undefined): number[] {
+    const out: number[] = [];
+    if (!lmk || lmk.length === 0) return out;
+    for (let i = 0; i < lmk.length; i++) {
+      const p = lmk[i];
+      if (!p || p.length < 2) continue;
+      out.push(typeof p[0] === 'number' ? p[0] : 0);
+      out.push(typeof p[1] === 'number' ? p[1] : 0);
+    }
+    return out;
+  }
+
   // ★ challenge：满分挑战。native 闭环迭代（检测 → 理想几何重塑 + 肤质完美化
   //   → 复测 → 主脸分更高则快照，最多 10 轮，≥99.5 提前收敛）。
   //   无脸/关键点缺失/模型未就绪/前后解析为空均返回 null
-  async challenge(buf: ArrayBuffer, w: number, h: number): Promise<ChallengeOutcome | null> {
-    try {
+  async challenge(buf: ArrayBuffer, w: number, h: number): Promise<ChallengeOutcome | null> {    try {
       const r = await entry.challengeBeauty(buf, w, h, false);
       if (!r) return null;
       const before = BeautyEngine.parseScoreList(r.before);

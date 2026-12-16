@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "5d400182-71c6-43f0-8e47-767d3afc9364",
+    "createdAt": "2026-12-16T11:39:26.330Z"
+  },
+  "inputs": {
+    "image": {
+      "path": "_uiverify/screenshot_2.jpeg",
+      "sha256": "87fb7b019e934fe3cda478a0c134df71c1ee8b7466f83878abd0c7f8adeaa685"
+    },
+    "requirements": {
+      "text": "这是应用内「相册照片评分」界面的截图。请仔细描述：1) 屏幕上的人脸框（方形描边）相对于照片中真实人脸的位置偏差：偏左/偏右/偏上/偏下大约多少像素？框大小是否匹配？2) 分数胶囊是否在框上方？3) 下方详情卡是否完整显示（三页签、7个分项）？4) 照片是否完整显示（有没有被裁切）？",
+      "sha256": "ddb5c75c3d0a718da10d54105489d4a6b21df9bd2ba0dcb657575bbe1d750d74"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 720,
+      "height": 1626
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "顶部提示条",
+        "visual_evidence": "屏幕顶部显示包含相机图标和文字“请正对镜头 · 建议距离 20-35cm · 光线均匀”的圆角矩形区域",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示提示文本内容"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.8,
+            "reason": "用于水平排列图标和文本"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "变焦控制组",
+        "visual_evidence": "屏幕下方中部显示包含减号、'1.0×'、加号的三个圆形按钮",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "用于水平排列变焦控制按钮"
+          },
+          {
+            "name": "Button",
+            "confidence": 0.8,
+            "reason": "用于实现加减和倍率显示的交互"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "模式切换栏",
+        "visual_evidence": "变焦控制下方显示包含“颜值”、“美颜”、“颜值挑战”的胶囊状选项卡，其中“颜值”为高亮选中状态",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.8,
+            "reason": "用于实现不同拍摄模式或功能的切换"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "用于水平排列模式选项"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "相册入口按钮",
+        "visual_evidence": "屏幕左下角显示带有图片图标的圆角矩形按钮",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "用于触发打开相册的操作"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.8,
+            "reason": "用于显示相册图标"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "快门按钮",
+        "visual_evidence": "屏幕底部中央显示巨大的白色圆形按钮，带有双层圆环边框",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "用于触发拍照动作"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "摄像头切换按钮",
+        "visual_evidence": "屏幕右下角显示带有循环箭头和相机图标的圆形按钮",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "用于切换前后摄像头"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面整体为黑色背景，符合相机取景界面的特征。",
+      "布局呈现典型的底部操作栏结构，包含模式选择、变焦控制和快门键。",
+      "顶部状态栏显示时间、网络信号和电池电量等系统信息。"
+    ],
+    "uncertainties": []
+  }
+}

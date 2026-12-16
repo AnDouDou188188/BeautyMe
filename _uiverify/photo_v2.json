@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "ff164a9f-2b52-4678-b1c3-e291578e3165",
+    "createdAt": "2026-12-16T12:28:19.430Z"
+  },
+  "inputs": {
+    "image": {
+      "path": "_uiverify/photo_v2.png",
+      "sha256": "077857a5796c06b1c94e9e61b6ae227eb8f18d14f453107facbe629e309a909e"
+    },
+    "requirements": {
+      "text": "这是「相册照片评分」界面。请回答：1) 照片上有几张人脸？是否每张脸都叠加了由多个折线组成的关键点连线框（轮廓/眉眼/鼻子/嘴），连线是否贴合真实五官？2) 有没有粗大矩形边框？3) 三个分数胶囊分别显示什么？哪个胶囊被高亮选中？4) 下方详情卡显示「人脸 x/3」以及哪个分数？详情卡左侧特写对应哪张脸（左/中/右）？",
+      "sha256": "675c904bded16733fe5c1d328c458566a7e9163e1e33158a2f1687c32b51bb6d"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1080,
+      "height": 2440
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "顶部导航栏",
+        "visual_evidence": "屏幕顶部显示标题“相册照片评分”及右侧“返回相机”按钮",
+        "component_candidates": [
+          {
+            "name": "TitleBar",
+            "confidence": 0.9,
+            "reason": "用于显示页面标题和导航操作的标准顶部栏组件"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "照片列表区域",
+        "visual_evidence": "横向排列的三张人像照片，每张上方悬浮显示分数胶囊",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.95,
+            "reason": "用于水平排列多个子组件（照片卡片）的布局容器"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.95,
+            "reason": "用于展示人像照片的图像组件"
+          },
+          {
+            "name": "Badge",
+            "confidence": 0.85,
+            "reason": "用于在图片上方显示分数、性别和年龄信息的标签组件"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "详情卡片",
+        "visual_evidence": "底部包含头像、大分数、性别年龄信息及详细评分条目的深色圆角矩形区域",
+        "component_candidates": [
+          {
+            "name": "Column",
+            "confidence": 0.9,
+            "reason": "用于垂直排列头像、文本和评分条目的容器"
+          },
+          {
+            "name": "Text",
+            "confidence": 0.95,
+            "reason": "用于显示“77分”、“男”、“28岁”等文本信息"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "分段控制器 (Segmented Control)",
+        "visual_evidence": "位于详情卡片中部的三个选项卡：“7维评分”、“AI气质”、“AI心情”，其中“7维评分”被选中高亮",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.9,
+            "reason": "用于在不同评分维度视图之间切换的选项卡组件"
+          },
+          {
+            "name": "SegmentedButton",
+            "confidence": 0.85,
+            "reason": "视觉上呈现为分段按钮样式的选择器"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "评分进度条列表",
+        "visual_evidence": "垂直排列的多个条目，包含“对称”、“眼形”等标签，彩色进度条及右侧数值",
+        "component_candidates": [
+          {
+            "name": "List",
+            "confidence": 0.9,
+            "reason": "用于展示多个评分维度的列表容器"
+          },
+          {
+            "name": "LinearProgress",
+            "confidence": 0.95,
+            "reason": "用于可视化展示各项评分数值的线性进度条"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "用于每一行内水平排列标签、进度条和数值的布局"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "底部操作按钮",
+        "visual_evidence": "屏幕最下方并排的两个按钮：“返回相机”和“重新选择”",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.95,
+            "reason": "用于触发返回或重选操作的交互组件"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "用于水平排列两个按钮的容器"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面采用深色模式设计",
+      "整体布局为垂直滚动结构，顶部为图片预览，底部为详细数据分析"
+    ],
+    "uncertainties": []
+  }
+}

@@ -2,7 +2,7 @@
 
 **中文** | [English](#english)
 
-![Version](https://img.shields.io/badge/version-2.0.1-blue) ![Platform](https://img.shields.io/badge/platform-mobile-green) ![Offline](https://img.shields.io/badge/inference-on--device-orange)
+![Version](https://img.shields.io/badge/version-2.0.2-blue) ![Platform](https://img.shields.io/badge/platform-mobile-green) ![Offline](https://img.shields.io/badge/inference-on--device-orange)
 
 <img src="docs/store/icon_216.png" width="96" alt="FaceAiTest icon" />
 
@@ -35,6 +35,8 @@
 | 功能 | 说明 |
 |---|---|
 | 全屏相机 | 支持前置/后置摄像头，沉浸式预览、双指缩放、一键翻转 |
+| 相册导入评分 | 点图库图标选照片，端侧识别全部人脸并绘制淡虚线 106 点连线框；默认选中主脸，点任意人脸切换详情（详情特写不含连线），可一键返回相机 |
+| 眼镜/墨镜提示 | 端侧眼周反光与亮度判定：疑似眼镜/墨镜时提示「建议摘下眼镜后重试」，并说明识别与评分可能不准 |
 | 实时颜值评分 | 端侧每约 500ms 检测并评分画面中的人脸；单行信息胶囊显示「分数 · 性别年龄 · 距离 · 瞳距」 |
 | 7 分项评分 | 对称、眼形、眉形、鼻形、嘴形、三庭、肤质，逐项几何打分 |
 | 性别 / 年龄 | 本地模型逐脸估计，随分数展示 |

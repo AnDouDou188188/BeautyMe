@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "53942f4d-4c02-46bd-a4cb-67491f6255e2",
+    "createdAt": "2026-12-16T11:37:34.209Z"
+  },
+  "inputs": {
+    "image": {
+      "path": "_uiverify/screenshot_4.jpeg",
+      "sha256": "966129cb6aa61a4bdce80381a1a325143852f1b1d8c1ce99601e059128b1675f"
+    },
+    "requirements": {
+      "text": "请回答：1) 界面是否为「相册照片评分」（顶部有该标题）？2) 照片上是否有人脸框和分数胶囊（如77分·女25岁）？3) 下方详情卡是否显示三页签与7个分项进度条？4) 底部是否有返回相机/重新选择按钮？",
+      "sha256": "577f35183e3efa27f65a8f31e4319688a9548400d6e906f65af0199bd18d80b3"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 720,
+      "height": 1626
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "顶部提示横幅",
+        "visual_evidence": "屏幕顶部显示包含相机图标和文字“请正对镜头 · 建议距离 20-35cm · 光线均匀”的圆角矩形区域。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示提示文本内容。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.8,
+            "reason": "用于水平排列图标和文本。"
+          },
+          {
+            "name": "Badge",
+            "confidence": 0.7,
+            "reason": "视觉上类似带有边框和背景的提示标签。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "变焦控制组",
+        "visual_evidence": "屏幕中下部包含减号按钮、'1.0x' 文本和加号按钮的水平排列控件。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "用于水平布局三个子元素。"
+          },
+          {
+            "name": "Button",
+            "confidence": 0.8,
+            "reason": "减号和加号图标通常作为按钮使用。"
+          },
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示 '1.0x' 数值。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "功能模式切换栏",
+        "visual_evidence": "包含“颜值”、“美颜”、“颜值挑战”三个选项的横向排列区域，其中“颜值”处于高亮选中状态。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.85,
+            "reason": "用于在多个功能模式间进行切换，且包含选中态样式。"
+          },
+          {
+            "name": "RadioGroup",
+            "confidence": 0.7,
+            "reason": "用于单选模式切换。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.8,
+            "reason": "基础的水平布局容器。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "相册/图库按钮",
+        "visual_evidence": "左下角带有图片图标的圆角矩形按钮。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "标准的点击交互元素，用于触发相册功能。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.8,
+            "reason": "显示图标内容。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "拍照快门按钮",
+        "visual_evidence": "底部中央巨大的白色圆形按钮，带有外圈描边。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.95,
+            "reason": "相机应用中最核心的交互控件，用于触发拍照。"
+          },
+          {
+            "name": "Circle",
+            "confidence": 0.8,
+            "reason": "构成按钮形状的几何组件。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "摄像头切换按钮",
+        "visual_evidence": "右下角带有循环箭头和相机图标的圆形按钮。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "用于触发切换前后摄像头的操作。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.8,
+            "reason": "显示切换图标。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面呈现典型的相机取景器布局，背景为实时摄像头画面。",
+      "UI 控件主要分布在屏幕底部和顶部，符合单手操作习惯。",
+      "整体色调偏暗，UI 元素采用高对比度白色或半透明灰色，确保在复杂背景下可见。"
+    ],
+    "uncertainties": [
+      "无法确定具体的 ArkUI 组件库版本，部分自定义样式的按钮可能由 Canvas 或自定义 Component 绘制，而非标准 Button 组件。",
+      "顶部提示横幅的具体实现可能是自定义的 Toast 或 Banner 组件，而非标准 Text。"
+    ]
+  }
+}

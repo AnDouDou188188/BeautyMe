@@ -12,11 +12,13 @@ export interface FaceRaw {
   pd: number;       // 瞳距（display 像素，-1=未知）
   bright?: number;  // 人脸平均亮度 0~255（仅实时 HUD 有；-1/缺省=未知）
   eyeOpen?: number; // 睁眼度 0~100（-1/缺省=未知；闭眼时显著偏小）
+  glasses?: number; // 眼镜/墨镜：0=无 1=疑似眼镜 2=疑似墨镜（未知/缺省=0）
   comps: number[];  // 7 分项（各 0~100，-1=未知）：对称/眼形/眉形/鼻形/嘴形/三庭/肤质
   x: number;
   y: number;
   w: number;
   h: number;
+  lmk?: number[][]; // 106 点关键点（[x,y] 数组，与 x/y/w/h 同坐标系；仅静图分析返回）
 }
 
 // ★ analyzeFaces 返回 JSON 的原始结构（解析中转）
@@ -50,6 +52,7 @@ export interface LiveFace {
   distCm: number;    // 人脸到摄像头近似距离（cm，-1=未知）
   bright: number;    // 人脸平均亮度 0~255（-1=未知，拍摄光线建议用）
   eyeOpen: number;   // 睁眼度 0~100（-1=未知；闭眼时显著偏小，挑战前预检用）
+  glasses: number;   // 眼镜/墨镜：0=无 1=疑似眼镜 2=疑似墨镜
   comps: number[];   // 7 分项（各 0~100，-1=未知）
   boxX: number;      // 人脸框（屏幕 vp）
   boxY: number;
@@ -82,6 +85,30 @@ export function emptyBeautyScore(): BeautyScore {
     gender: -1,
     age: -1
   };
+}
+
+// ★ PhotoFaceInfo：相册静图分析结果（含人脸框几何，用于在照片上叠加人脸框/点击详情）
+//   x/y/w/h 为分析图坐标系（与传入 native 的 w/h 同一坐标系）
+export interface PhotoFaceInfo {
+  tid: number;
+  gender: number;
+  age: number;
+  beauty: number;
+  comps: number[];
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  points: number[]; // 106 点关键点扁平数组 [x0,y0,x1,y1,...]（分析坐标系）
+  glasses: number;  // 眼镜/墨镜：0=无 1=疑似眼镜 2=疑似墨镜
+}
+
+// ★ PhotoAnalyzeResult：相册静图分析返回（faces 的框坐标以 dw/dh 为坐标系；
+//   native 长边 >1280 时会降采样送检，dw/dh 为降采样后尺寸，必须以此映射屏幕坐标）
+export interface PhotoAnalyzeResult {
+  faces: PhotoFaceInfo[];
+  dw: number;
+  dh: number;
 }
 
 // ★ 7 分项中文标签（与 FaceNet.cpp comp[0..6] 一一对应；

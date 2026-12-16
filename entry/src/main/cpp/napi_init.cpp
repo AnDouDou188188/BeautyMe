@@ -411,10 +411,57 @@ static float EyeOpenPct(const float *lm) {
     return -1.0f;
 }
 
+
+// ★ EyeGlassesCode：眼周区域遮挡/反光启发式判定（静图路径）
+//   0=无异常 1=疑似眼镜 2=疑似墨镜；仅用于提示用户摘下眼镜后重试
+static int EyeGlassesCode(const uint8_t *rgba, int W, int H, const float *pts) {
+    if (!rgba || W < 8 || H < 8) return 0;
+    static const int kR[8] = {35, 41, 40, 42, 39, 37, 33, 36};
+    static const int kL[8] = {93, 96, 94, 95, 89, 90, 87, 91};
+    double sum = 0.0, sum2 = 0.0, n = 0.0;
+    int dark = 0, spec = 0;
+    auto scan = [&](const int *ring) {
+        float minx = 1e9f, maxx = -1e9f, miny = 1e9f, maxy = -1e9f;
+        for (int i = 0; i < 8; ++i) {
+            const float x = pts[ring[i] * 2];
+            const float y = pts[ring[i] * 2 + 1];
+            if (!std::isfinite(x) || !std::isfinite(y)) return;
+            minx = std::min(minx, x); maxx = std::max(maxx, x);
+            miny = std::min(miny, y); maxy = std::max(maxy, y);
+        }
+        const float bw = maxx - minx, bh = maxy - miny;
+        if (bw < 5.0f || bh < 2.0f) return;
+        const float cx = (minx + maxx) * 0.5f, cy = (miny + maxy) * 0.5f;
+        const float hw = bw * 0.32f, hh = bh * 0.34f;
+        for (float y = cy - hh; y <= cy + hh; y += 1.0f) {
+            for (float x = cx - hw; x <= cx + hw; x += 1.0f) {
+                const int xi = (int) x, yi = (int) y;
+                if (xi < 0 || yi < 0 || xi >= W || yi >= H) continue;
+                const uint8_t *p = rgba + ((size_t) yi * W + xi) * 4;
+                const double l = 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2];
+                sum += l; sum2 += l * l; n += 1.0;
+                if (l < 42.0) dark++;
+                if (l > 238.0) spec++;
+            }
+        }
+    };
+    scan(kR);
+    scan(kL);
+    if (n < 40.0) return 0;
+    const double mean = sum / n;
+    const double sd = std::sqrt(std::max(0.0, sum2 / n - mean * mean));
+    const double darkFrac = (double) dark / n;
+    const double specFrac = (double) spec / n;
+    if (mean < 60.0 && darkFrac > 0.55 && sd < 45.0) return 2;
+    if (specFrac > 0.10 || (mean < 88.0 && darkFrac > 0.38)) return 1;
+    return 0;
+}
+
 // ★ BuildFacesJson：faceDetectStill 结果（228 float/脸记录）→ analyzeFaces 同构
 //   JSON。analyzeFaces 与 challengeBeauty（before/after 前后对比）共用，
 //   保证两条路径输出数据结构完全一致，ArkTS 侧 parseScoreList 无需区分
-static std::string BuildFacesJson(const std::vector<float> &faces, int n, int w, int h) {
+static std::string BuildFacesJson(const std::vector<float> &faces, int n, int w, int h,
+                                  const std::vector<int> *glasses = nullptr) {
     constexpr int kFaceFloats = 228;
     std::string json = "{\"count\":" + std::to_string(n) +
                        ",\"ready\":true,\"dw\":" + std::to_string(w) +
@@ -450,6 +497,8 @@ static std::string BuildFacesJson(const std::vector<float> &faces, int n, int w,
                     ",\"beauty\":" + std::to_string(beautyF >= 0 ? (int) (beautyF + 0.5f) : -1) +
                     ",\"pd\":" + std::to_string(pd) +
                     ",\"eyeOpen\":" + std::to_string(eyeOpenF >= 0 ? (int) (eyeOpenF + 0.5f) : -1) +
+                    ",\"glasses\":" + std::to_string(
+                        (glasses && (size_t) i < glasses->size()) ? (*glasses)[(size_t) i] : 0) +
                     ",\"comps\":[";
             for (int ci = 0; ci < 7; ++ci) {
                 const float cv = o[220 + ci];
@@ -459,7 +508,27 @@ static std::string BuildFacesJson(const std::vector<float> &faces, int n, int w,
             json += "],\"x\":" + std::to_string((int) o[0]) +
                     ",\"y\":" + std::to_string((int) o[1]) +
                     ",\"w\":" + std::to_string((int) (o[2] - o[0])) +
-                    ",\"h\":" + std::to_string((int) (o[3] - o[1])) + "}";
+                    ",\"h\":" + std::to_string((int) (o[3] - o[1])) +
+                    ",\"lmk\":[";
+            // ★ 106 点关键点（与 x/y/w/h 同坐标系）：相册静图用 106 连线框
+            //   叠加展示，与实时预览的连线框视觉一致
+            {
+                const float *lmk = o + 8;
+                for (int k = 0; k < 106; ++k) {
+                    if (k > 0) json += ",";
+                    const float lx = lmk[k * 2];
+                    const float ly = lmk[k * 2 + 1];
+                    // 越界关键点为 NaN：输出 [-1,-1] 哨兵，ArkTS 侧断段跳过，
+                    // 避免强转 int 得到垃圾坐标在大对角线上拉出乱线
+                    if (std::isfinite(lx) && std::isfinite(ly)) {
+                        json += "[" + std::to_string((int) (lx + 0.5f)) + "," +
+                                std::to_string((int) (ly + 0.5f)) + "]";
+                    } else {
+                        json += "[-1,-1]";
+                    }
+                }
+            }
+            json += "]}";
         }
         json += "]";
     }
@@ -507,7 +576,14 @@ static void AnalyzeFacesExecute(napi_env env, void *data) {
     constexpr int kFaceFloats = 228;
     std::vector<float> faces(static_cast<size_t>(kStillMaxFaces) * kFaceFloats, 0.0f);
     const int n = face_bridge::faceDetectStill(ctx->in.data(), w, h, faces.data(), kStillMaxFaces);
-    ctx->json = BuildFacesJson(faces, n, w, h);
+    // ★ 逐脸眼镜/墨镜启发式判定（眼睛区域亮度/反光度），随 JSON 下发
+    std::vector<int> glasses;
+    glasses.reserve(n > 0 ? (size_t) n : 0);
+    for (int i = 0; i < n; ++i) {
+        const float *o = faces.data() + static_cast<size_t>(i) * kFaceFloats;
+        glasses.push_back(EyeGlassesCode(ctx->in.data(), w, h, o + 8));
+    }
+    ctx->json = BuildFacesJson(faces, n, w, h, &glasses);
 }
 
 static void AnalyzeFacesComplete(napi_env env, napi_status status, void *data) {
@@ -517,6 +593,206 @@ static void AnalyzeFacesComplete(napi_env env, napi_status status, void *data) {
     napi_resolve_deferred(env, ctx->deferred, result);
     napi_delete_async_work(env, ctx->work);
     delete ctx;
+}
+
+// ═══════════ 静图 106 点连线框（相册照片：直接画进像素，零映射误差）═══════════
+//   与实时预览同款连线（脸轮廓/双眼/双眉/鼻/嘴），保证照片上的识别框
+//   与检测坐标完全一致（不依赖 ArkTS 侧坐标换算）
+static const int kStillOval[] = { 1, 9, 10, 11, 12, 13, 14, 15, 16, 2, 3, 4, 5, 6, 7, 8,
+                                  0, 24, 23, 22, 21, 20, 19, 18, 32, 31, 30, 29, 28, 27, 26, 25, 17 };
+static const int kStillEyeR[] = { 35, 41, 40, 42, 39, 37, 33, 36 };
+static const int kStillEyeL[] = { 93, 96, 94, 95, 89, 90, 87, 91 };
+static const int kStillBrowRLo[] = { 43, 44, 45, 47, 46 };
+static const int kStillBrowRUp[] = { 48, 49, 51, 50 };
+static const int kStillBrowLLo[] = { 101, 100, 99, 98, 97 };
+static const int kStillBrowLUp[] = { 105, 104, 103, 102 };
+static const int kStillNoseRing[] = { 75, 76, 77, 78, 79, 80, 85, 84, 83, 82, 81 };
+static const int kStillNoseBridge[] = { 72, 73, 74, 86 };
+static const int kStillMouthOut[] = { 52, 65, 64, 63, 71, 67, 68, 61, 58, 59, 53, 56, 55 };
+static const int kStillMouthIn[] = { 66, 62, 70, 69, 57, 60, 54 };
+// 人脸配色（与 ArkTS FACE_PALETTE 一致：青绿/橙/蓝/粉/紫/黄）
+static const uint8_t kStillRgb[6][3] = {
+    {0x00, 0xEB, 0xB2}, {0xFF, 0x9F, 0x40}, {0x50, 0xAA, 0xFF},
+    {0xFF, 0x64, 0xAA}, {0xBC, 0x8C, 0xFF}, {0xFF, 0xD7, 0x50}
+};
+
+// 简单实心圆头线段（半径 th 像素，alpha 混合）
+static void DrawSegRgba(uint8_t *rgba, int W, int H, float x0, float y0, float x1, float y1,
+                        int th, uint8_t R, uint8_t G, uint8_t B, int A) {
+    const float dx = x1 - x0;
+    const float dy = y1 - y0;
+    const float len = std::sqrt(dx * dx + dy * dy);
+    if (!(len >= 0.0f) || !std::isfinite(len)) return;
+    const int steps = (int) (len * 2.0f) + 1;
+    const int r2 = th * th;
+    for (int i = 0; i <= steps; ++i) {
+        const float t = (float) i / (float) steps;
+        const int cx = (int) (x0 + dx * t + 0.5f);
+        const int cy = (int) (y0 + dy * t + 0.5f);
+        for (int oy = -th; oy <= th; ++oy) {
+            for (int ox = -th; ox <= th; ++ox) {
+                if (ox * ox + oy * oy > r2) continue;
+                const int x = cx + ox;
+                const int y = cy + oy;
+                if (x < 0 || y < 0 || x >= W || y >= H) continue;
+                uint8_t *p = rgba + ((size_t) y * W + x) * 4;
+                p[0] = (uint8_t) ((p[0] * (255 - A) + R * A) / 255);
+                p[1] = (uint8_t) ((p[1] * (255 - A) + G * A) / 255);
+                p[2] = (uint8_t) ((p[2] * (255 - A) + B * A) / 255);
+                p[3] = 255;
+            }
+        }
+    }
+}
+
+// 折线绘制：NaN 点自动断段 + 淡色虚线（与实时预览的淡虚线风格一致）
+static void DrawPolyRgba(uint8_t *rgba, int W, int H, const float *pts,
+                         const int *idxs, int n, bool closed,
+                         int th, uint8_t R, uint8_t G, uint8_t B, int A) {
+    const float dash = std::max(4.0f, (float) th * 7.0f);
+    const float gap = dash * 0.85f;
+    const float cycle = dash + gap;
+    float phase = 0.0f;
+    auto edge = [&](float x0, float y0, float x1, float y1) {
+        const float dx = x1 - x0;
+        const float dy = y1 - y0;
+        const float len = std::sqrt(dx * dx + dy * dy);
+        if (!(len > 0.001f) || !std::isfinite(len)) return;
+        float t = 0.0f;
+        while (t < len - 0.001f) {
+            const float pos = std::fmod(phase, cycle);
+            const float remain = (pos < dash) ? (dash - pos) : (cycle - pos);
+            const float step = std::min(remain > 0.001f ? remain : cycle, len - t);
+            if (pos < dash) {
+                const float xa = x0 + dx * (t / len);
+                const float ya = y0 + dy * (t / len);
+                const float xb = x0 + dx * ((t + step) / len);
+                const float yb = y0 + dy * ((t + step) / len);
+                DrawSegRgba(rgba, W, H, xa, ya, xb, yb, th, R, G, B, A);
+            }
+            t += step;
+            phase += step;
+        }
+    };
+    for (int i = 1; i < n; ++i) {
+        const float *a = pts + idxs[i - 1] * 2;
+        const float *b = pts + idxs[i] * 2;
+        if (!std::isfinite(a[0]) || !std::isfinite(a[1]) ||
+            !std::isfinite(b[0]) || !std::isfinite(b[1])) continue;
+        edge(a[0], a[1], b[0], b[1]);
+    }
+    if (closed && n > 1) {
+        const float *a = pts + idxs[n - 1] * 2;
+        const float *b = pts + idxs[0] * 2;
+        if (std::isfinite(a[0]) && std::isfinite(a[1]) &&
+            std::isfinite(b[0]) && std::isfinite(b[1])) {
+            edge(a[0], a[1], b[0], b[1]);
+        }
+    }
+}
+
+struct DrawStillCtx {
+    napi_async_work work = nullptr;
+    napi_deferred deferred = nullptr;
+    std::vector<uint8_t> in;
+    std::vector<uint8_t> out;
+    int w = 0;
+    int h = 0;
+    bool ok = false;
+};
+
+static void DrawStillExecute(napi_env env, void *data) {
+    auto *ctx = static_cast<DrawStillCtx *>(data);
+    if (ctx->w < 2 || ctx->h < 2 || !face_bridge::faceIsReady()) return;
+    ctx->out = ctx->in;
+    constexpr int kMaxFaces = 8;
+    constexpr int kFaceFloats = 228;
+    std::vector<float> faces(static_cast<size_t>(kMaxFaces) * kFaceFloats, 0.0f);
+    const int n = face_bridge::faceDetectStill(ctx->out.data(), ctx->w, ctx->h,
+                                               faces.data(), kMaxFaces);
+    if (n <= 0) return;
+    const int th = std::max(1, ctx->w / 820);
+    for (int i = 0; i < n; ++i) {
+        const float *o = faces.data() + static_cast<size_t>(i) * kFaceFloats;
+        const float *pts = o + 8;
+        const uint8_t *c = kStillRgb[i % 6];
+        DrawPolyRgba(ctx->out.data(), ctx->w, ctx->h, pts, kStillOval, 32, true,
+                     th, c[0], c[1], c[2], 160);
+        DrawPolyRgba(ctx->out.data(), ctx->w, ctx->h, pts, kStillEyeR, 8, true,
+                     th, c[0], c[1], c[2], 155);
+        DrawPolyRgba(ctx->out.data(), ctx->w, ctx->h, pts, kStillEyeL, 8, true,
+                     th, c[0], c[1], c[2], 155);
+        DrawPolyRgba(ctx->out.data(), ctx->w, ctx->h, pts, kStillBrowRLo, 5, false,
+                     th, c[0], c[1], c[2], 155);
+        DrawPolyRgba(ctx->out.data(), ctx->w, ctx->h, pts, kStillBrowRUp, 4, false,
+                     th, c[0], c[1], c[2], 130);
+        DrawPolyRgba(ctx->out.data(), ctx->w, ctx->h, pts, kStillBrowLLo, 5, false,
+                     th, c[0], c[1], c[2], 155);
+        DrawPolyRgba(ctx->out.data(), ctx->w, ctx->h, pts, kStillBrowLUp, 4, false,
+                     th, c[0], c[1], c[2], 130);
+        DrawPolyRgba(ctx->out.data(), ctx->w, ctx->h, pts, kStillNoseRing, 11, true,
+                     th, c[0], c[1], c[2], 150);
+        DrawPolyRgba(ctx->out.data(), ctx->w, ctx->h, pts, kStillNoseBridge, 4, false,
+                     th, c[0], c[1], c[2], 155);
+        DrawPolyRgba(ctx->out.data(), ctx->w, ctx->h, pts, kStillMouthOut, 13, true,
+                     th, c[0], c[1], c[2], 155);
+        DrawPolyRgba(ctx->out.data(), ctx->w, ctx->h, pts, kStillMouthIn, 6, true,
+                     th, c[0], c[1], c[2], 120);
+    }
+    ctx->ok = true;
+}
+
+static void DrawStillComplete(napi_env env, napi_status status, void *data) {
+    auto *ctx = static_cast<DrawStillCtx *>(data);
+    void *outData = nullptr;
+    napi_value ab = nullptr;
+    const size_t bytes = static_cast<size_t>(ctx->w) * ctx->h * 4;
+    if (ctx->ok && napi_create_arraybuffer(env, bytes, &outData, &ab) == napi_ok && outData) {
+        memcpy(outData, ctx->out.data(), bytes);
+        napi_resolve_deferred(env, ctx->deferred, ab);
+    } else {
+        napi_value nullVal = nullptr;
+        napi_get_null(env, &nullVal);
+        napi_resolve_deferred(env, ctx->deferred, nullVal);
+    }
+    napi_delete_async_work(env, ctx->work);
+    delete ctx;
+}
+
+// ★ DrawStillFaces（drawStillFaces）：静图 106 点连线框绘制，Promise<ArrayBuffer>
+//   参数：RGBA 像素 ArrayBuffer、宽、高；返回已绘制连线的同尺寸 RGBA
+static napi_value DrawStillFaces(napi_env env, napi_callback_info info) {
+    size_t argc = 3;
+    napi_value args[3];
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+    int32_t w = 0, h = 0;
+    void *data = nullptr;
+    size_t len = 0;
+    if (argc > 1) napi_get_value_int32(env, args[1], &w);
+    if (argc > 2) napi_get_value_int32(env, args[2], &h);
+    napi_value promise = nullptr;
+    napi_deferred deferred = nullptr;
+    napi_create_promise(env, &deferred, &promise);
+    if (argc < 3 || w < 2 || h < 2 ||
+        napi_get_arraybuffer_info(env, args[0], &data, &len) != napi_ok || !data ||
+        len != static_cast<size_t>(w) * h * 4) {
+        napi_value nullVal = nullptr;
+        napi_get_null(env, &nullVal);
+        napi_resolve_deferred(env, deferred, nullVal);
+        return promise;
+    }
+    auto *ctx = new DrawStillCtx();
+    ctx->deferred = deferred;
+    ctx->w = w;
+    ctx->h = h;
+    ctx->in.assign(static_cast<const uint8_t *>(data),
+                   static_cast<const uint8_t *>(data) + len);
+    napi_value resourceName = nullptr;
+    napi_create_string_utf8(env, "drawStillFaces", NAPI_AUTO_LENGTH, &resourceName);
+    napi_create_async_work(env, nullptr, resourceName,
+                           DrawStillExecute, DrawStillComplete, ctx, &ctx->work);
+    napi_queue_async_work(env, ctx->work);
+    return promise;
 }
 
 // ★ AnalyzeFaces（analyzeFaces）：静图人脸识别 + 颜值打分，Promise<string>
@@ -1112,6 +1388,8 @@ static napi_value Init(napi_env env, napi_value exports) {
         {"getFaceInfo",         nullptr, GetFaceInfoNapi,     nullptr, nullptr, nullptr, napi_default, nullptr},
         // 静图颜值分析 + AI 美颜 + 满分挑战
         {"analyzeFaces",        nullptr, AnalyzeFaces,        nullptr, nullptr, nullptr, napi_default, nullptr},
+// 相册静图 106 点连线框绘制（直接画进像素，保证与检测坐标一致）
+{"drawStillFaces",      nullptr, DrawStillFaces,      nullptr, nullptr, nullptr, napi_default, nullptr},
         {"applyBeauty",         nullptr, ApplyBeauty,         nullptr, nullptr, nullptr, napi_default, nullptr},
         {"challengeBeauty",     nullptr, ChallengeBeauty,     nullptr, nullptr, nullptr, napi_default, nullptr},
         // 实时美颜参数下发（预览每帧即时生效）

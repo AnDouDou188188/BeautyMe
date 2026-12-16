@@ -152,6 +152,10 @@ private:
     // 结果快照（faceInfoMutex_ 保护）
     std::mutex faceInfoMutex_;
     std::vector<FaceDrawInfo> faceResults_;
+    // ★ 眼镜/墨镜判定结果（trackId → 0=无 1=疑似眼镜 2=疑似墨镜）：
+    //    在 DrawFaceOverlay（持有像素）中计算，GetFaceInfoJson 读取下发 ETS
+    std::mutex glassesMutex_;
+    std::map<int, int> glassesByTrack_;
     int faceResW_ = 0, faceResH_ = 0;
 
     // ★ 关键点/框跨检测 EMA 平滑状态（按 trackId，faceInfoMutex_ 保护）：

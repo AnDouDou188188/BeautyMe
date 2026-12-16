@@ -17,7 +17,7 @@
 | 应用截图（8 张，要求 3~10 张） | `docs/store/screenshots/01_live_score.jpg`<br>`02_detail_7dim.jpg`<br>`03_detail_temperament.jpg`<br>`04_detail_mood.jpg`<br>`05_beauty_panel.jpg`<br>`06_photo_import.jpg`<br>`07_challenge_result.jpg`<br>`08_challenge_processing.jpg` | **1080×1920 px（9:16，满足 AGC 最低尺寸与宽高比要求）**，JPG，顶部系统状态栏已裁除、主体等比居中 + 两侧高斯模糊填充，单张 174~292KB（均 <5 MB） | ✅ 已就绪（真机实拍处理版） |
 | 隐私政策（公网 URL） | `docs/privacy.html`、`docs/index.html`、`docs/PRIVACY.md` | GitHub Pages：`https://andoudou188188.github.io/BeautyMe/privacy.html` | ✅ 已上线并验证可访问（2026-12-16） |
 | 上架安装包（发布签名） | `build/outputs/default/BeautyMe-default-signed.app` | 应用安装包（.app），**releaseKey 签名，包名 `com.beauty.ayf`，版本 2.0.2/2000200**，约 28.9 MB | ✅ 已构建（2026-12-16） |
-| 介绍视频 | `docs/store/video/app_demo_real.mp4` | **1080×1920 px（9:16，与截图比例一致）**，MP4（H.264），约 38 秒，20.7 MB（15 秒~2 分钟、<500 MB） | ✅ 已就绪（真机录屏处理版） |
+| 介绍视频 | `docs/store/video/app_demo_real.mp4` | **1080×1920 px（9:16，与截图比例一致）**，MP4（H.264），约 39 秒，19.5 MB（15 秒~2 分钟、<500 MB） | ✅ 已就绪（真机录屏处理版） |
 | 应用内显式标识截图 | docs/store/aigc_explicit_label.jpg | 1080×1920 结果页截图，图片左下角含「AI生成」标识；应用不保存/导出 AI 图片，不涉及文件元数据 | ✅ 已就绪 |
 
 > 说明：`docs/store/` 为应用市场私有材料目录；旧版素材已随本次 2.0.2 定稿清理，以真机实拍 8 图 + 真机录屏为准。
@@ -32,14 +32,14 @@
 | 4 | `04_detail_mood.jpg` | 人脸详情卡·「AI心情」页签：愉悦度 / 放松度等 6 维心情评估，含「AI 生成 · 娱乐参考 · 非心理测评」标识 |
 | 5 | `05_beauty_panel.jpg` | 美颜面板：光滑 / 大眼 / 瘦脸三滑杆（青蓝 / 琥珀 / 玫粉三色）与美颜效果开关，背景实时美颜预览（77 分胶囊） |
 | 6 | `06_photo_import.jpg` | 相册照片评分：从系统图库选入的合影（两人），端侧识别全部人脸并叠加淡虚线 106 点连线框与分数胶囊（68 分 / 73 分），默认选中主脸展开三页签详情卡（7 维评分 / AI 气质 / AI 心情），底部「返回相机」「重新选择」 |
-| 7 | `07_challenge_result.jpg` | 颜值挑战结果：当前得分 84，美颜前 79 / 美颜后 84 左右对比，主体脸细项提升明细（对称 74→81 +7、肤质 44→49 +5 等），图片左下角「AI生成」标识，完成 / 重拍按钮 |
+| 7 | `07_challenge_result.jpg` | 颜值挑战结果：当前得分 86，美颜前 81 / 美颜后 86 左右对比，主体脸「脸1 81 → 86 分」与细项提升明细，图片左下角「AI生成」标识，完成 / 重拍按钮 |
 | 8 | `08_challenge_processing.jpg` | 颜值挑战处理中：冻结画面 +「颜值挑战中…」进度弹窗（40%），处理过程清晰可见 |
 
 > 截图中的人像为**演示用样例**（拍摄自屏幕画面 / 演示场景），非真实用户数据，仅用于展示评分与美颜效果。
 
-### 介绍视频内容说明（约 38 秒，真机录屏）
+### 介绍视频内容说明（约 39 秒，真机录屏）
 
-- 文件：`docs/store/video/app_demo_real.mp4`（**1080×1920（9:16），真机录屏处理版（顶部状态栏已裁除、主体等比居中 + 两侧高斯模糊填充），MP4 / H.264，约 38 秒，20.7 MB**）
+- 文件：`docs/store/video/app_demo_real.mp4`（**1080×1920（9:16），真机录屏处理版（顶部状态栏已裁除、主体等比居中 + 两侧高斯模糊填充），MP4 / H.264，约 39 秒，19.5 MB**）
 - 内容：真机连续录屏，完整演示「实时评分 → 人脸详情卡（7 维评分 / AI 气质 / AI 心情三页签切换）→ 美颜滑杆调节 → 颜值挑战前后对比」核心流程，画面与商店截图一致。
 - 用途：AGC「应用介绍视频」；同一文件也可作为「审核录屏」上传。
 
@@ -96,7 +96,7 @@ https://andoudou188188.github.io/BeautyMe/privacy.html
 | 隐私政策 URL | `https://andoudou188188.github.io/BeautyMe/privacy.html` |
 | 应用图标 | `docs/store/icon_216.png`（216×216 PNG） |
 | 应用截图 | `docs/store/screenshots/` 8 张，1080×1920（9:16），JPG，顶部状态栏已裁除、两侧模糊填充，单张 174~292KB |
-| 介绍视频 | `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，MP4/H.264，约 38 秒，20.7MB） |
+| 介绍视频 | `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，MP4/H.264，约 39 秒，19.5MB） |
 | 支持设备 | 手机 |
 | CPU 架构 | arm64-v8a |
 
@@ -213,7 +213,7 @@ https://andoudou188188.github.io/BeautyMe/privacy.html
 - [x] **release 发布 Profile `.p7b` 已安装**（`D:\beautyRelease.p7b` → `..._release=.p7b`，`bundle-name` 为 `com.beauty.ayf`，构建验证通过）
 - [ ] 应用图标 `docs/store/icon_216.png`（216×216 PNG）已上传
 - [ ] 应用截图 `docs/store/screenshots/` 8 张（1080×1920，9:16，JPG，状态栏已裁除）已按 01→08 顺序上传
-- [ ] 介绍视频 `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，状态栏已裁除，MP4/H.264，约 38 秒，20.7 MB）已上传（可同时用作审核录屏）
+- [ ] 介绍视频 `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，状态栏已裁除，MP4/H.264，约 39 秒，19.5 MB）已上传（可同时用作审核录屏）
 - [ ] 一句话简介已填 ≤25 字版本：`端侧 AI 颜值评分，自然美颜相机`
 - [x] 应用内显式标识截图已生成：docs/store/aigc_explicit_label.jpg（1080×1920，含左下角「AI生成」）；上传至「版权信息」（无导出，无需说明函）
 - [ ] 隐私政策 URL 可访问（推送仓库并开启 GitHub Pages 后核验 HTTP 200）
@@ -240,5 +240,5 @@ docs/store/
 │   ├── 07_challenge_result.jpg     # 挑战结果（前后对比 + 细项同步提升）
 │   └── 08_challenge_processing.jpg # 挑战处理中（进度弹窗）
 └── video/
-    └── app_demo_real.mp4       # 介绍视频（1080×1920，9:16，约 38s，20.7MB）
+    └── app_demo_real.mp4       # 介绍视频（1080×1920，9:16，约 38s，19.5MB）
 ```

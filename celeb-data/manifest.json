@@ -11352,5 +11352,75 @@
   "gender": -1,
   "country": 3,
   "era": 0
+ },
+ {
+  "name": "夏侯尚",
+  "photo": "photos/001622_夏侯尚.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "夏侯玄",
+  "photo": "photos/001623_夏侯玄.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "宇文秋实",
+  "photo": "photos/001624_宇文秋实.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "宇文赟",
+  "photo": "photos/001625_宇文赟.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "宇文泰",
+  "photo": "photos/001626_宇文泰.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "端木崇慧",
+  "photo": "photos/001627_端木崇慧.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "端木云",
+  "photo": "photos/001628_端木云.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "独孤般若",
+  "photo": "photos/001629_独孤般若.jpg",
+  "gender": 0,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "令狐天艺",
+  "photo": "photos/001630_令狐天艺.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "独孤伽罗",
+  "photo": "photos/001631_独孤伽罗.jpg",
+  "gender": 0,
+  "country": 3,
+  "era": 2
  }
 ]

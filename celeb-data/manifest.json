@@ -8734,5 +8734,75 @@
   "gender": -1,
   "country": 3,
   "era": 0
+ },
+ {
+  "name": "钱三强",
+  "photo": "photos/001248_钱三强.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "郭永怀",
+  "photo": "photos/001249_郭永怀.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "王淦昌",
+  "photo": "photos/001250_王淦昌.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "赵九章",
+  "photo": "photos/001251_赵九章.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "爱因斯坦",
+  "photo": "photos/001252_爱因斯坦.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "牛顿",
+  "photo": "photos/001253_牛顿.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "达尔文",
+  "photo": "photos/001254_达尔文.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "居里夫人",
+  "photo": "photos/001255_居里夫人.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "霍金",
+  "photo": "photos/001256_霍金.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "图灵",
+  "photo": "photos/001257_图灵.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
  }
 ]

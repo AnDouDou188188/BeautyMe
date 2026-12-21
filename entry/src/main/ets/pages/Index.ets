@@ -218,6 +218,12 @@ struct Index {
   @State starFromPhoto: boolean = false;   // 从相册详情进入：返回时回详情卡
   @State starFaceGender: number = -1;
   @State starFaceAge: number = -1;
+  // 最近一次比对输入（更新明星库后原地重算，不返回详情页）
+  private starQBuf: ArrayBuffer | null = null;
+  private starQW: number = 0;
+  private starQH: number = 0;
+  private starQPts: number[] = [];
+  private starQGender: number = -1;
 
   // ───────── 安全区与提示 ─────────
   @State topInset: number = 0;
@@ -1592,6 +1598,11 @@ struct Index {
         // 模型未就绪/特征失败时兜底：几何特征检索
         hits = this.celebDb.match(f.points, 5);
       }
+      this.starQBuf = cap.buf;
+      this.starQW = cap.w;
+      this.starQH = cap.h;
+      this.starQPts = ptsFrame;
+      this.starQGender = f.gender;
       this.starHits = hits;
       this.starSelIdx = 0;
       this.starPhotoPm = null;
@@ -1662,6 +1673,11 @@ struct Index {
       if (hits.length === 0) {
         hits = this.celebDb.match(f.points, 5);
       }
+      this.starQBuf = buf;
+      this.starQW = this.photoW;
+      this.starQH = this.photoH;
+      this.starQPts = ptsFrame;
+      this.starQGender = f.gender;
       this.starHits = hits;
       this.starSelIdx = 0;
       this.starPhotoPm = null;
@@ -1744,8 +1760,7 @@ struct Index {
       const pm = await this.celebDb.loadStarPhoto(ctx, hit);
       if (this.starSelIdx === idx) {
         this.starPhotoPm = pm;
-    this.starPhotoLoading = false;
-    this.starFromPhoto = false;
+        this.starPhotoLoading = false;
       }
     } catch (_) {
       if (this.starSelIdx === idx) this.starPhotoLoading = false;
@@ -1779,10 +1794,10 @@ struct Index {
   }
 
   // ★ updateStarDb：从 GitHub 下载加密明星库 → C++ 解密 → 立即生效
-  private async updateStarDb(auto: boolean = false): Promise<void> {
-    if (this.starUpdating || (this.processing && !auto)) return;
+  private async updateStarDb(auto: boolean = false, fromOverlay: boolean = false): Promise<void> {
+    if (this.starUpdating || (this.processing && !auto && !fromOverlay)) return;
     this.starUpdating = true;
-    if (!auto) {
+    if (!auto && !fromOverlay) {
       this.processing = true;
       this.processText = '更新明星数据库…';
       this.processDetail = '正在从 GitHub 下载并解密（最多重试 3 次）…';
@@ -1800,6 +1815,10 @@ struct Index {
           this.starUpdateTimer = -1;
         }
         this.showToast(`明星库已更新：${n} 位明星`);
+        // ★ 结果页内更新：不返回详情，直接用同一张脸重新比对
+        if (fromOverlay && this.starResultVisible) {
+          this.rerunStarMatch();
+        }
       } else {
         // 3 次都失败：不破坏本地库，标记待重试，稍后自动再试
         this.starUpdatePending = true;
@@ -1807,12 +1826,39 @@ struct Index {
         this.scheduleStarUpdateRetry();
       }
     } finally {
-      if (!auto) {
+      if (!auto && !fromOverlay) {
         this.processing = false;
         this.processDetail = '';
       }
       this.starUpdating = false;
     }
+  }
+
+  // ★ rerunStarMatch：用最近一次的人脸输入在原地重新比对（更新库后刷新结果）
+  private rerunStarMatch(): void {
+    if (!this.starQBuf || this.starQPts.length < 212) return;
+    let hits: StarHit[] = this.celebDb.matchFrame(this.starQBuf, this.starQW,
+      this.starQH, this.starQPts, this.starQGender, 5);
+    if (hits.length === 0) hits = this.celebDb.match(this.starQPts, 5);
+    this.starHits = hits;
+    this.starSelIdx = 0;
+    this.starPhotoPm = null;
+    if (hits.length > 0) {
+      this.starTopName = hits[0].name;
+      this.starTopSim = hits[0].sim;
+      this.starTopMeta = this.starMetaText(hits[0]);
+      this.loadStarPhotoFor(0);
+    } else {
+      this.starTopName = '';
+      this.starTopSim = -1;
+      this.starTopMeta = '';
+    }
+    this.starCardScale = 0.94;
+    setTimeout(() => {
+      this.getUIContext().animateTo({ duration: 220, curve: Curve.EaseOut }, () => {
+        this.starCardScale = 1;
+      });
+    }, 0);
   }
 
   // ★ 失败后自动重试：每 2 分钟一次，最多 3 轮；仍失败则等下次进入相似明星再试
@@ -1860,6 +1906,12 @@ struct Index {
     this.starFlash = 0;
     this.starCardScale = 1;
     this.starPhotoLoading = false;
+    this.starFromPhoto = false;
+    this.starQBuf = null;
+    this.starQPts = [];
+    this.starQW = 0;
+    this.starQH = 0;
+    this.starQGender = -1;
   }
 
   // ★ pickPhotoFromGallery：拉起系统图库选择器（PhotoViewPicker）选择 1 张照片
@@ -2652,19 +2704,35 @@ struct Index {
               this.closeStarResult();
             }
           })
-        Text('更新明星数据库')
-          .fontSize(15)
-          .fontWeight(FontWeight.Medium)
-          .fontColor('#1A1A1A')
+        if (this.starUpdating) {
+          Row({ space: 8 }) {
+            LoadingProgress()
+              .width(20)
+              .height(20)
+              .color('#1A1A1A')
+            Text('更新明星库中…')
+              .fontSize(14)
+              .fontColor('#1A1A1A')
+          }
           .layoutWeight(1.4)
-          .textAlign(TextAlign.Center)
+          .justifyContent(FlexAlign.Center)
           .padding({ top: 12, bottom: 12 })
           .borderRadius(24)
-          .backgroundColor('#FFFFFF')
-          .onClick(() => {
-            this.closeStarResult();
-            this.updateStarDb();
-          })
+          .backgroundColor('rgba(255,255,255,0.88)')
+        } else {
+          Text('更新明星数据库')
+            .fontSize(15)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#1A1A1A')
+            .layoutWeight(1.4)
+            .textAlign(TextAlign.Center)
+            .padding({ top: 12, bottom: 12 })
+            .borderRadius(24)
+            .backgroundColor('#FFFFFF')
+            .onClick(() => {
+              this.updateStarDb(false, true);
+            })
+        }
       }
       .width('100%')
     }

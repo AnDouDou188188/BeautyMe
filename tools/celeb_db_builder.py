@@ -935,6 +935,8 @@ class Builder:
             return self.recompute(repo_dir, cfg)
         if cfg.get("dedup", False):
             return self.dedup(repo_dir, cfg)
+        if cfg.get("quality", False):
+            return self.quality_check(repo_dir, cfg)
 
         db_path = repo_dir / "celebs.db"
         records = unpack_db(db_path) if cfg.get("resume", True) else []
@@ -1022,6 +1024,64 @@ class Builder:
         self.progress("total", len(records), target, "完成")
         self._git_flush(10)
         return len(records)
+
+    # ★ quality：照片质量体检——逐条检查经典照，剔除模糊/背景杂乱/低清记录，
+    #   保证库里每位明星的照片都是"高清 + 背景干净"的可识别正脸。
+    def quality_check(self, repo_dir, cfg):
+        recs = unpack_db(repo_dir / "celebs.db")
+        if not recs:
+            self.log("[体检] 没有可用的 celebs.db")
+            return 0
+        kept, dropped = [], 0
+        reasons = {}
+        for i, r in enumerate(recs):
+            if self.should_stop():
+                break
+            self.progress("recompute", i, len(recs), r["name"])
+            p = repo_dir / r["photo"] if r["photo"] else None
+            if p is None or not p.exists():
+                dropped += 1
+                reasons["缺照片"] = reasons.get("缺照片", 0) + 1
+                continue
+            img = cv2.imdecode(np.fromfile(str(p), dtype=np.uint8), cv2.IMREAD_COLOR)
+            if img is None:
+                dropped += 1
+                reasons["解码失败"] = reasons.get("解码失败", 0) + 1
+                continue
+            h, w = img.shape[:2]
+            if min(h, w) < 320:
+                dropped += 1
+                reasons["分辨率低"] = reasons.get("分辨率低", 0) + 1
+                continue
+            faces = self.kit.detect(img)
+            if not faces:
+                dropped += 1
+                reasons["无脸"] = reasons.get("无脸", 0) + 1
+                continue
+            box = max(faces, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
+            pts = self.kit.landmarks(img, box)
+            if pts is None:
+                dropped += 1
+                reasons["关键点失败"] = reasons.get("关键点失败", 0) + 1
+                continue
+            ok, why = check_face(pts, box, w, h, box[4])
+            if not ok:
+                dropped += 1
+                reasons[why] = reasons.get(why, 0) + 1
+                continue
+            _, q = eval_photo_quality(img, box)
+            if (q.get("sharp", 0) < 20 or q.get("bg_edge", 1) > 0.18 or
+                    q.get("bg_std", 999) > 92):
+                dropped += 1
+                reasons["清晰度/背景不合格"] = reasons.get("清晰度/背景不合格", 0) + 1
+                continue
+            kept.append(r)
+        if not kept:
+            self.log("[体检] 没有照片达标，保留原库不变")
+            return 0
+        self._save(kept, repo_dir, cfg)
+        self.log(f"[体检] 保留 {len(kept)} / {len(recs)}，剔除 {dropped}，原因 {reasons}")
+        return len(kept)
 
     # ★ dedup：清理"同图多明星"与"特征几乎相同"的记录，避免相似度虚高
     def dedup(self, repo_dir, cfg):
@@ -1473,7 +1533,7 @@ def run_gui():
     worker = {"t": None, "builder": None}
 
     def start(quick=False, names_only=False, force_fresh=False, recompute=False,
-              fill_missing=False, dedup=False):
+              fill_missing=False, dedup=False, quality=False):
         if worker["t"] and worker["t"].is_alive():
             return
         stop["flag"] = False
@@ -1484,6 +1544,7 @@ def run_gui():
             "limit": v_limit.get(), "expand": (not quick) and v_expand.get(),
             "reuse_names": (not quick) and v_reuse.get(),
             "names_only": names_only, "recompute": recompute, "dedup": dedup,
+            "quality": quality,
             "copy_rawfile": v_rawcopy.get(), "resume": v_resume.get() and not force_fresh,
             "git_push": (not quick) and v_git.get(),
         }
@@ -1588,6 +1649,8 @@ def run_cli(argv):
                     help="用已有照片重算 SFace 特征（不重新下载）")
     ap.add_argument("--dedup", action="store_true",
                     help="清理同图多明星/近重复特征，保留名单")
+    ap.add_argument("--quality", action="store_true",
+                    help="照片质量体检：剔除模糊/背景杂乱/低清记录")
     ap.add_argument("--no-resume", action="store_true")
     ap.add_argument("--rebuild-db", action="store_true",
                     help="先清空 celebs.db/照片（保留名单），再重新构建")
@@ -1606,7 +1669,7 @@ def run_cli(argv):
         "repo_dir": cfg.repo_dir, "target": cfg.target, "per_star": cfg.per_star,
         "pages": cfg.pages, "limit": cfg.limit, "expand": not cfg.no_expand,
         "reuse_names": not cfg.no_reuse_names, "names_only": cfg.names_only,
-        "recompute": cfg.recompute, "dedup": cfg.dedup,
+        "recompute": cfg.recompute, "dedup": cfg.dedup, "quality": cfg.quality,
         "copy_rawfile": not cfg.no_rawfile,
         "resume": not cfg.no_resume and not cfg.rebuild_db,
         "git_push": cfg.git_push,

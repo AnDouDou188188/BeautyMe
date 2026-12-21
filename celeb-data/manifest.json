@@ -9462,5 +9462,75 @@
   "gender": 0,
   "country": 3,
   "era": 0
+ },
+ {
+  "name": "陈伟霆",
+  "photo": "photos/001352_陈伟霆.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "张学友",
+  "photo": "photos/001353_张学友.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "黎明",
+  "photo": "photos/001354_黎明.jpg",
+  "gender": 1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "任贤齐",
+  "photo": "photos/001355_任贤齐.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "狄龙",
+  "photo": "photos/001356_狄龙.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "言承旭",
+  "photo": "photos/001357_言承旭.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "赵又廷",
+  "photo": "photos/001358_赵又廷.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "费玉清",
+  "photo": "photos/001359_费玉清.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "许巍",
+  "photo": "photos/001360_许巍.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "崔健",
+  "photo": "photos/001361_崔健.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
  }
 ]

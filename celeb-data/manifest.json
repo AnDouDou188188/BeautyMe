@@ -9182,5 +9182,75 @@
   "gender": -1,
   "country": 0,
   "era": 1
+ },
+ {
+  "name": "米开朗基罗",
+  "photo": "photos/001312_米开朗基罗.jpg",
+  "gender": 1,
+  "country": 2,
+  "era": 0
+ },
+ {
+  "name": "拉斐尔",
+  "photo": "photos/001313_拉斐尔.jpg",
+  "gender": -1,
+  "country": 2,
+  "era": 2
+ },
+ {
+  "name": "李斯特",
+  "photo": "photos/001314_李斯特.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "聂耳",
+  "photo": "photos/001315_聂耳.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "常香玉",
+  "photo": "photos/001316_常香玉.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "濮存昕",
+  "photo": "photos/001317_濮存昕.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "陈道明",
+  "photo": "photos/001318_陈道明.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "葛优",
+  "photo": "photos/001319_葛优.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "刘翔",
+  "photo": "photos/001320_刘翔.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "李娜",
+  "photo": "photos/001321_李娜.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

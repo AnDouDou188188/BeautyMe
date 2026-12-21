@@ -10792,5 +10792,75 @@
   "gender": 1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "廖景萱",
+  "photo": "photos/001542_廖景萱.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "庾恩利",
+  "photo": "photos/001543_庾恩利.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "庾园",
+  "photo": "photos/001544_庾园.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "文吉儿",
+  "photo": "photos/001545_文吉儿.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "文咏珊",
+  "photo": "photos/001546_文咏珊.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "寇振海",
+  "photo": "photos/001547_寇振海.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "寇世勋",
+  "photo": "photos/001548_寇世勋.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "寇占文",
+  "photo": "photos/001549_寇占文.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "广场舞",
+  "photo": "photos/001550_广场舞.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "欧豪",
+  "photo": "photos/001551_欧豪.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
  }
 ]

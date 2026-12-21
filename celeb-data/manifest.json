@@ -11212,5 +11212,75 @@
   "gender": 0,
   "country": 3,
   "era": 1
+ },
+ {
+  "name": "上官桀",
+  "photo": "photos/001602_上官桀.jpg",
+  "gender": 1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "尉迟琳嘉",
+  "photo": "photos/001603_尉迟琳嘉.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "尉迟迥",
+  "photo": "photos/001604_尉迟迥.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "皇甫嵩",
+  "photo": "photos/001605_皇甫嵩.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "皇甫龙斗",
+  "photo": "photos/001606_皇甫龙斗.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "皇甫圣华",
+  "photo": "photos/001607_皇甫圣华.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "长孙安业",
+  "photo": "photos/001608_长孙安业.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "长孙顺德",
+  "photo": "photos/001609_长孙顺德.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "慕容垂",
+  "photo": "photos/001610_慕容垂.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "慕容晓晓",
+  "photo": "photos/001611_慕容晓晓.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

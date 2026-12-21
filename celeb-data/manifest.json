@@ -9672,5 +9672,75 @@
   "gender": 1,
   "country": 1,
   "era": 0
+ },
+ {
+  "name": "真田广之",
+  "photo": "photos/001382_真田广之.jpg",
+  "gender": 1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "竹野内丰",
+  "photo": "photos/001383_竹野内丰.jpg",
+  "gender": 1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "罗伯特·帕丁森",
+  "photo": "photos/001384_罗伯特_帕丁森.jpg",
+  "gender": 1,
+  "country": 2,
+  "era": 0
+ },
+ {
+  "name": "克里斯·海姆斯沃斯",
+  "photo": "photos/001385_克里斯_海姆斯沃斯.jpg",
+  "gender": 1,
+  "country": 2,
+  "era": 0
+ },
+ {
+  "name": "汤姆·哈迪",
+  "photo": "photos/001386_汤姆_哈迪.jpg",
+  "gender": 1,
+  "country": 2,
+  "era": 0
+ },
+ {
+  "name": "摩根·弗里曼",
+  "photo": "photos/001387_摩根_弗里曼.jpg",
+  "gender": 1,
+  "country": 2,
+  "era": 0
+ },
+ {
+  "name": "克林特·伊斯特伍德",
+  "photo": "photos/001388_克林特_伊斯特伍德.jpg",
+  "gender": -1,
+  "country": 2,
+  "era": 0
+ },
+ {
+  "name": "科比·布莱恩特",
+  "photo": "photos/001389_科比_布莱恩特.jpg",
+  "gender": -1,
+  "country": 2,
+  "era": 0
+ },
+ {
+  "name": "舒绣文",
+  "photo": "photos/001390_舒绣文.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "秦怡",
+  "photo": "photos/001391_秦怡.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 1
  }
 ]

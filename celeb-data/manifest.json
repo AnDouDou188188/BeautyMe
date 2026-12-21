@@ -9252,5 +9252,75 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "孙杨",
+  "photo": "photos/001322_孙杨.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "林丹",
+  "photo": "photos/001323_林丹.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "马龙",
+  "photo": "photos/001324_马龙.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "张怡宁",
+  "photo": "photos/001325_张怡宁.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "许海峰",
+  "photo": "photos/001326_许海峰.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "苏炳添",
+  "photo": "photos/001327_苏炳添.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "全红婵",
+  "photo": "photos/001328_全红婵.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "谷爱凌",
+  "photo": "photos/001329_谷爱凌.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "武大靖",
+  "photo": "photos/001330_武大靖.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "科比",
+  "photo": "photos/001331_科比.jpg",
+  "gender": -1,
+  "country": 2,
+  "era": 0
  }
 ]

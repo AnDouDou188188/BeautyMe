@@ -35,6 +35,7 @@
 #include "yuv_pipeline.h"
 #include "FaceBridge.h"
 #include "beauty_ops.h"
+#include "celeb_db.h"
 
 // ───────── 全局单例与会话级状态 ─────────
 // gPipeline：渲染管线全局单例（相机会话级，切换前后摄像头时销毁重建）
@@ -295,6 +296,7 @@ struct FaceInitCtx {
     std::string detPath;
     std::string lmPath;
     std::string gaPath;
+    std::string sfacePath;
     int threads = 3;
     bool ok = false;
 };
@@ -306,7 +308,8 @@ static void FaceInitExecute(napi_env env, void *data) {
         ctx->ok = false;
         return;
     }
-    ctx->ok = face_bridge::faceInit(ctx->detPath, ctx->lmPath, ctx->gaPath, ctx->threads);
+    ctx->ok = face_bridge::faceInit(ctx->detPath, ctx->lmPath, ctx->gaPath,
+                                   ctx->sfacePath, ctx->threads);
 }
 
 static void FaceInitComplete(napi_env env, napi_status status, void *data) {
@@ -319,22 +322,25 @@ static void FaceInitComplete(napi_env env, napi_status status, void *data) {
 }
 
 static napi_value InitFace(napi_env env, napi_callback_info info) {
-    size_t argc = 4; napi_value args[4];
+    size_t argc = 5; napi_value args[5];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
     char detPath[1024] = {0};
     char lmPath[1024] = {0};
     char gaPath[1024] = {0};
+    char sfacePath[1024] = {0};
     size_t len = 0;
     int32_t threads = 3;
     if (argc > 0) napi_get_value_string_utf8(env, args[0], detPath, sizeof(detPath), &len);
     if (argc > 1) napi_get_value_string_utf8(env, args[1], lmPath, sizeof(lmPath), &len);
     if (argc > 2) napi_get_value_string_utf8(env, args[2], gaPath, sizeof(gaPath), &len);
-    if (argc > 3) napi_get_value_int32(env, args[3], &threads);
+    if (argc > 3) napi_get_value_string_utf8(env, args[3], sfacePath, sizeof(sfacePath), &len);
+    if (argc > 4) napi_get_value_int32(env, args[4], &threads);
 
     auto *ctx = new FaceInitCtx();
     ctx->detPath = std::string(detPath);
     ctx->lmPath = std::string(lmPath);
     ctx->gaPath = std::string(gaPath);
+    ctx->sfacePath = std::string(sfacePath);
     ctx->threads = (int) threads;
     napi_value promise = nullptr;
     napi_create_promise(env, &ctx->deferred, &promise);
@@ -1378,6 +1384,112 @@ static napi_value SetLiveBeautyNapi(napi_env env, napi_callback_info info) {
     return nullptr;
 }
 
+// ═══════════════════════ 相似明星（celeb 明星库）═══════════════════════
+// ★ 数据文件由 tools/celeb_db_builder.py 生成：RC4 加密的二进制容器，
+//   C++ 侧 celeb_db.cpp 解密并解析；相似度 = 106 点几何特征余弦。
+//   ArkTS 只负责下载/缓存文件 + 传关键点，全部重活在本层。
+
+// ★ CelebLoadDb（celebLoadDb）：解密并加载明星库，返回条数（0=失败/格式不符）
+static napi_value CelebLoadDb(napi_env env, napi_callback_info info) {
+    size_t argc = 1; napi_value args[1];
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+    void *data = nullptr;
+    size_t len = 0;
+    int count = 0;
+    if (argc > 0 && napi_get_arraybuffer_info(env, args[0], &data, &len) == napi_ok &&
+        data && len > 0) {
+        count = celeb_db::Load(static_cast<const uint8_t *>(data), len);
+    }
+    napi_value r; napi_create_int32(env, count, &r); return r;
+}
+
+// ★ CelebUnload（celebUnload）：释放明星库
+static napi_value CelebUnload(napi_env env, napi_callback_info) {
+    celeb_db::Unload();
+    return nullptr;
+}
+
+// ★ CelebCount（celebCount）：当前明星库条数
+static napi_value CelebCount(napi_env env, napi_callback_info) {
+    napi_value r; napi_create_int32(env, celeb_db::Count(), &r); return r;
+}
+
+// ★ CelebMatchPoints（celebMatchPoints）：106 点关键点扁平数组 →
+//   特征计算 + TopK 检索，返回 JSON（celeb_db::Match 输出结构）
+static napi_value CelebMatchPoints(napi_env env, napi_callback_info info) {
+    size_t argc = 3; napi_value args[3];
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+    std::vector<float> pts;
+    int32_t topK = 1;
+    if (argc > 0) {
+        uint32_t n = 0;
+        if (napi_get_array_length(env, args[0], &n) == napi_ok && n >= 212) {
+            pts.resize(n);
+            for (uint32_t i = 0; i < n; ++i) {
+                napi_value el = nullptr;
+                double v = 0.0;
+                if (napi_get_element(env, args[0], i, &el) == napi_ok) {
+                    napi_get_value_double(env, el, &v);
+                }
+                pts[i] = static_cast<float>(v);
+            }
+        }
+    }
+    if (argc > 1) napi_get_value_int32(env, args[1], &topK);
+    std::string json = pts.size() >= 212
+        ? celeb_db::MatchJson(pts.data(), static_cast<int>(pts.size() / 2), topK)
+        : std::string("{\"ok\":0,\"count\":0,\"results\":[]}");
+    napi_value r; napi_create_string_utf8(env, json.c_str(), json.size(), &r); return r;
+}
+
+// ★ CelebMatchFrame（celebMatchFrame）：SFace 明星相似度检索。
+//   参数：RGBA 帧、宽、高、106 点（212 float，与帧同坐标系）、性别、TopK。
+//   流程：帧 + 关键点 → libface SFace 128 维特征 → 与库内 128 维特征比对，
+//   同性别优先（异性只有在明显更相似时才参与），再按 106 点几何给出分项。
+static napi_value CelebMatchFrame(napi_env env, napi_callback_info info) {
+    size_t argc = 6; napi_value args[6];
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+    int32_t w = 0, h = 0, gender = -1, topK = 5;
+    void *data = nullptr;
+    size_t len = 0;
+    if (argc > 1) napi_get_value_int32(env, args[1], &w);
+    if (argc > 2) napi_get_value_int32(env, args[2], &h);
+    if (argc > 4) napi_get_value_int32(env, args[4], &gender);
+    if (argc > 5) napi_get_value_int32(env, args[5], &topK);
+    std::vector<float> pts;
+    if (argc > 3) {
+        uint32_t n = 0;
+        if (napi_get_array_length(env, args[3], &n) == napi_ok && n >= 212) {
+            pts.resize(n);
+            for (uint32_t i = 0; i < n; ++i) {
+                napi_value el = nullptr;
+                double v = 0.0;
+                if (napi_get_element(env, args[3], i, &el) == napi_ok) {
+                    napi_get_value_double(env, el, &v);
+                }
+                pts[i] = (float) v;
+            }
+        }
+    }
+    std::string json = "{\"ok\":0,\"count\":0,\"results\":[]}";
+    if (argc > 0 && w >= 8 && h >= 8 && pts.size() >= 212 &&
+        napi_get_arraybuffer_info(env, args[0], &data, &len) == napi_ok && data &&
+        len == (size_t) w * h * 4 && face_bridge::faceIsReady() &&
+        celeb_db::Count() > 0) {
+        std::vector<float> emb(128, 0.0f);
+        if (face_bridge::faceEmbedPoints((const uint8_t *) data, w, h, pts.data(), emb.data())) {
+            std::vector<float> geo;
+            const bool hasGeo = celeb_db::ComputeFeature(pts.data(),
+                                                         (int) (pts.size() / 2), geo);
+            json = celeb_db::MatchEx(emb.data(), 128,
+                                     hasGeo ? geo.data() : nullptr,
+                                     hasGeo ? (int) geo.size() : 0,
+                                     (int) gender, (int) topK);
+        }
+    }
+    napi_value r; napi_create_string_utf8(env, json.c_str(), json.size(), &r); return r;
+}
+
 // ═══════════════════════ 模块注册 ═══════════════════════
 EXTERN_C_START
 static napi_value Init(napi_env env, napi_value exports) {
@@ -1407,6 +1519,12 @@ static napi_value Init(napi_env env, napi_value exports) {
         {"challengeBeauty",     nullptr, ChallengeBeauty,     nullptr, nullptr, nullptr, napi_default, nullptr},
         // 实时美颜参数下发（预览每帧即时生效）
         {"setLiveBeauty",       nullptr, SetLiveBeautyNapi,   nullptr, nullptr, nullptr, napi_default, nullptr},
+        // 相似明星（RC4 解密明星库 + 106 点几何相似度检索）
+        {"celebLoadDb",         nullptr, CelebLoadDb,         nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"celebUnload",         nullptr, CelebUnload,         nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"celebCount",          nullptr, CelebCount,          nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"celebMatchPoints",    nullptr, CelebMatchPoints,    nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"celebMatchFrame",     nullptr, CelebMatchFrame,     nullptr, nullptr, nullptr, napi_default, nullptr},
     };
     napi_define_properties(env, exports, sizeof(desc) / sizeof(desc[0]), desc);
     return exports;

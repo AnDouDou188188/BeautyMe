@@ -68,6 +68,7 @@ namespace {
     std::unique_ptr<Ort::Session> g_det_sess;
     std::unique_ptr<Ort::Session> g_lm_sess;
     std::unique_ptr<Ort::Session> g_ga_sess;
+    std::unique_ptr<Ort::Session> g_sface_sess;   // SFace 128 维人脸特征（明星相似度）
     std::atomic<bool> g_face_ready{false};
 
     std::string g_det_in;                 // 检测输入 tensor 名
@@ -76,6 +77,8 @@ namespace {
     std::string g_lm_out;
     std::string g_ga_in;
     std::string g_ga_out;
+    std::string g_sface_in;
+    std::string g_sface_out;
     int g_lm_size = 192;                  // 2d106det 输入边长
     int g_ga_size = 96;                   // genderage 输入边长
 
@@ -556,11 +559,13 @@ extern "C" {
 // ★ face_init：三会话加载与 I/O 探测——det（校验必须恰 9 输出，SCRFD
 //   3 尺度 × 3 类输出）、lm（输入边长从 shape 读出，缺省 192）、
 //   ga（可选，边长缺省 96）；全部 I/O 名缓存；失败统一回滚三个会话
-int face_init(const char *detPath, const char *lmPath, const char *gaPath, int numThreads) {
+int face_init(const char *detPath, const char *lmPath, const char *gaPath,
+              const char *sfacePath, int numThreads) {
     std::lock_guard<std::mutex> lk(g_face_mutex);
     g_det_sess.reset();
     g_lm_sess.reset();
     g_ga_sess.reset();
+    g_sface_sess.reset();
     g_face_ready.store(false);
     g_tracks.clear();
     if (!detPath || !*detPath || !lmPath || !*lmPath) {
@@ -577,6 +582,9 @@ int face_init(const char *detPath, const char *lmPath, const char *gaPath, int n
         if (gaPath && *gaPath) {
             g_ga_sess = std::make_unique<Ort::Session>(faceEnv(), gaPath, opt);
         }
+        if (sfacePath && *sfacePath) {
+            g_sface_sess = std::make_unique<Ort::Session>(faceEnv(), sfacePath, opt);
+        }
         Ort::AllocatorWithDefaultOptions alloc;
         {
             auto n = g_det_sess->GetInputNameAllocated(0, alloc);
@@ -590,6 +598,7 @@ int face_init(const char *detPath, const char *lmPath, const char *gaPath, int n
             g_det_sess.reset();
             g_lm_sess.reset();
             g_ga_sess.reset();
+            g_sface_sess.reset();
             return 0;
         }
         for (int i = 0; i < 9; ++i) {
@@ -617,9 +626,15 @@ int face_init(const char *detPath, const char *lmPath, const char *gaPath, int n
             if (shape.size() == 4 && shape[2] > 0) g_ga_size = (int)shape[2];
             else g_ga_size = 96;
         }
+        if (g_sface_sess) {
+            auto n = g_sface_sess->GetInputNameAllocated(0, alloc);
+            g_sface_in = n.get();
+            auto o = g_sface_sess->GetOutputNameAllocated(0, alloc);
+            g_sface_out = o.get();
+        }
         g_face_ready.store(true);
-        LOGI("face models ready: lm=%{public}d ga=%{public}d threads=%{public}d",
-             g_lm_size, g_ga_size, numThreads);
+        LOGI("face models ready: lm=%{public}d ga=%{public}d sface=%{public}d threads=%{public}d",
+             g_lm_size, g_ga_size, g_sface_sess ? 1 : 0, numThreads);
         return 1;
     } catch (const Ort::Exception &e) {
         LOGE("face_init Ort::Exception: %{public}s", e.what());
@@ -629,6 +644,7 @@ int face_init(const char *detPath, const char *lmPath, const char *gaPath, int n
     g_det_sess.reset();
     g_lm_sess.reset();
     g_ga_sess.reset();
+    g_sface_sess.reset();
     g_face_ready.store(false);
     return 0;
 }
@@ -645,6 +661,7 @@ void face_release(void) {
     g_det_sess.reset();
     g_lm_sess.reset();
     g_ga_sess.reset();
+    g_sface_sess.reset();
     g_face_ready.store(false);
     g_tracks.clear();
     g_det_blob.clear();
@@ -663,6 +680,110 @@ void face_release(void) {
  * [220..226] 颜值分项 0~100(-1未知)：对称/眼形/眉形/鼻形/嘴形/三庭/眼型
  * [227] 跨帧跟踪 id（≥1；同一张脸持续存在时 id 不变，离场 3s 后再入为新 id）
  * 返回脸数（<=min(maxFaces,4)），未就绪返回 0 */
+// ★ face_embed_points：SFace 128 维人脸特征（明星相似度）。
+//   pts 为 106 关键点（图像坐标 x,y 交替）；用双眼中点/鼻尖 3 点仿射对齐到
+//   112×112 标准模板，RGB/255 输入，输出 L2 归一化的 128 维向量。
+//   与 tools/celeb_db_builder.py 的特征计算保持一致。未加载 sface 返回 0。
+int face_embed_points(const uint8_t *rgba, int w, int h, const float *pts, float *out128) {
+    if (!rgba || w < 8 || h < 8 || !pts || !out128) return 0;
+    std::lock_guard<std::mutex> lk(g_face_mutex);
+    if (!g_sface_sess) return 0;
+    try {
+        auto P = [&](int i) -> cv::Point2f {
+            return cv::Point2f(pts[i * 2], pts[i * 2 + 1]);
+        };
+        cv::Point2f e1 = P(34), e2 = P(88);
+        if (e1.x > e2.x) std::swap(e1, e2);
+        const cv::Point2f nose = P(86);
+        cv::Point2f m1 = P(52), m2 = P(61);
+        if (m1.x > m2.x) std::swap(m1, m2);
+        if (!std::isfinite(e1.x) || !std::isfinite(e2.x) || !std::isfinite(nose.x) ||
+            !std::isfinite(m1.x) || !std::isfinite(m2.x)) return 0;
+        cv::Mat rgbaMat(h, w, CV_8UC4, (void *) rgba);
+        cv::Mat rgb;
+        cv::cvtColor(rgbaMat, rgb, cv::COLOR_RGBA2RGB);
+        // ★ 5 点最小二乘仿射对齐（双眼/鼻尖/嘴角）→ 112×112 标准模板。
+        //   比 3 点更稳，能显著降低侧脸/表情造成的特征漂移。
+        cv::Point2f src[5] = {e1, e2, nose, m1, m2};
+        const double dst[5][2] = {{38.2946, 51.6963}, {73.5318, 51.5014},
+                                  {56.0252, 71.7366}, {41.5493, 92.3655},
+                                  {70.7299, 92.2041}};
+        cv::Mat A(10, 6, CV_64F, cv::Scalar(0));
+        cv::Mat bvec(10, 1, CV_64F);
+        for (int i = 0; i < 5; ++i) {
+            const double x = src[i].x, y = src[i].y;
+            A.at<double>(i, 0) = x;
+            A.at<double>(i, 1) = y;
+            A.at<double>(i, 2) = 1.0;
+            bvec.at<double>(i, 0) = dst[i][0];
+            A.at<double>(5 + i, 3) = x;
+            A.at<double>(5 + i, 4) = y;
+            A.at<double>(5 + i, 5) = 1.0;
+            bvec.at<double>(5 + i, 0) = dst[i][1];
+        }
+        cv::Mat sol;
+        if (!cv::solve(A, bvec, sol, cv::DECOMP_SVD)) return 0;
+        cv::Mat M(2, 3, CV_64F);
+        M.at<double>(0, 0) = sol.at<double>(0, 0);
+        M.at<double>(0, 1) = sol.at<double>(1, 0);
+        M.at<double>(0, 2) = sol.at<double>(2, 0);
+        M.at<double>(1, 0) = sol.at<double>(3, 0);
+        M.at<double>(1, 1) = sol.at<double>(4, 0);
+        M.at<double>(1, 2) = sol.at<double>(5, 0);
+        M.convertTo(M, CV_32F);
+        cv::Mat aligned;
+        cv::warpAffine(rgb, aligned, M, cv::Size(112, 112),
+                       cv::INTER_LINEAR, cv::BORDER_CONSTANT, cv::Scalar(0, 0, 0));
+        constexpr int kS = 112;
+        const int64_t inShape[4] = {1, 3, kS, kS};
+        const char *inNames[] = {g_sface_in.c_str()};
+        const char *outNames[] = {g_sface_out.c_str()};
+        auto runEmb = [&](const cv::Mat &srcMat, std::vector<float> &dst) -> bool {
+            std::vector<float> blob((size_t) 3 * kS * kS);
+            const uint8_t *p = srcMat.data;
+            float *rp = blob.data();
+            float *gp = rp + kS * kS;
+            float *bp = gp + kS * kS;
+            for (int i = 0; i < kS * kS; ++i, p += 3) {
+                rp[i] = (float) p[0] / 255.0f;
+                gp[i] = (float) p[1] / 255.0f;
+                bp[i] = (float) p[2] / 255.0f;
+            }
+            Ort::Value inTensor = Ort::Value::CreateTensor<float>(
+                Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault),
+                blob.data(), blob.size(), inShape, 4);
+            auto outputs = g_sface_sess->Run(Ort::RunOptions{nullptr},
+                                             inNames, &inTensor, 1, outNames, 1);
+            if (outputs.empty() || !outputs[0].IsTensor()) return false;
+            const size_t cnt = outputs[0].GetTensorTypeAndShapeInfo().GetElementCount();
+            if (cnt < 128) return false;
+            const float *e = outputs[0].GetTensorData<float>();
+            dst.assign(e, e + 128);
+            return true;
+        };
+        // ★ 镜像不变特征：原图与水平翻转各算一次取平均，自拍镜像/普通照片都能匹配
+        std::vector<float> embA, embB;
+        if (!runEmb(aligned, embA)) return 0;
+        cv::Mat flipped;
+        cv::flip(aligned, flipped, 1);
+        if (!runEmb(flipped, embB)) return 0;
+        double norm = 0.0;
+        for (int i = 0; i < 128; ++i) {
+            out128[i] = embA[i] + embB[i];
+            norm += (double) out128[i] * out128[i];
+        }
+        if (norm <= 1e-12) return 0;
+        const double inv = 1.0 / std::sqrt(norm);
+        for (int i = 0; i < 128; ++i) out128[i] = (float) (out128[i] * inv);
+        return 1;
+    } catch (const Ort::Exception &e) {
+        LOGE("sface run Ort::Exception: %{public}s", e.what());
+    } catch (...) {
+        LOGE("sface run: unknown exception");
+    }
+    return 0;
+}
+
 // ★ face_detect_rgba：全流程主函数，六步（全程持 g_face_mutex）：
 //   ① RGBA→RGB→letterbox 640（长边贴合等比缩放、短边 pad 114，
 //      blob=(v-127.5)/128，insightface 官方预处理）

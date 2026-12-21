@@ -18,6 +18,8 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import entry from 'libentry.so';
 import { CameraService } from '../camera/CameraService';
 import { BeautyEngine } from '../beauty/BeautyEngine';
+import { CelebDb, StarHit, StarPart } from '../beauty/CelebDb';
+import { StarFxSpec, StarTransitionFx } from '../components/StarTransitionFx';
 import { LoadingOverlay } from '../components/LoadingOverlay';
 import { BeautyProgressEffect } from '../components/BeautyProgressEffect';
 import { BeautyScore, COMP_LABELS, FACE_PALETTE, FaceHudRaw, LiveFace, PhotoFaceInfo, emptyBeautyScore } from '../common/Types';
@@ -186,6 +188,35 @@ struct Index {
   private resultW: number = 0;
   private resultH: number = 0;
 
+  // ───────── 相似明星 ─────────
+  private celebDb: CelebDb = new CelebDb();
+  @State starReady: boolean = false;
+  @State starCount: number = 0;
+  @State starUpdating: boolean = false;
+  @State starUpdatePending: boolean = false;   // 网络失败待重试
+  private starUpdateRetry: number = 0;
+  private starUpdateTimer: number = -1;
+  @State starResultVisible: boolean = false;
+  @State starFacePm: image.PixelMap | null = null;   // 当前人脸特写
+  @State starPhotoPm: image.PixelMap | null = null;  // 最相似明星经典照
+  @State starHits: StarHit[] = [];                   // 相似度排行
+  @State starTopName: string = '';
+  @State starTopSim: number = -1;
+  @State starTopMeta: string = '';
+  @State starSelIdx: number = 0;                     // 当前查看的排行榜条目
+  @State starFxName: string = '';
+  @State starBgOpacity: number = 1;
+  @State starFxOpacity: number = 1;
+  @State starFxScale: number = 1;
+  @State starFxRotZ: number = 0;
+  @State starFxRotY: number = 0;
+  @State starFxX: number = 0;
+  @State starFxY: number = 0;
+  @State starFlash: number = 0;
+  @State starCardScale: number = 1;
+  @State starPhotoLoading: boolean = false;
+  @State starFromPhoto: boolean = false;   // 从相册详情进入：返回时回详情卡
+
   // ───────── 安全区与提示 ─────────
   @State topInset: number = 0;
   @State bottomInset: number = 0;
@@ -263,6 +294,11 @@ struct Index {
     this.beauty.init(ctx).then((ok: boolean) => {
       if (!ok) this.showToast('人脸模型加载失败，请重启应用重试');
     });
+    // ★ 相似明星库：优先沙箱中更新过的库，回退 rawfile 内置库
+    this.celebDb.init(ctx).then((n: number) => {
+      this.starCount = n;
+      this.starReady = n > 0;
+    });
   }
 
   // ★ 隐私同意：落盘同意标志后继续初始化（此后相机 onLoad 才会启动链路并申请权限）
@@ -299,6 +335,10 @@ struct Index {
   aboutToDisappear(): void {
     this.stopFacePolling();
     this.stopDetailLoop();
+    if (this.starUpdateTimer >= 0) {
+      clearTimeout(this.starUpdateTimer);
+      this.starUpdateTimer = -1;
+    }
     try { entry.stopPipeline(); } catch (_) {}
     this.cameraService.release();
     this.clearToastTimer();
@@ -1181,10 +1221,19 @@ struct Index {
   // ★ switchMode：模式切换统一入口。离开美颜模式 → 实时美颜全 0（管线零开销
   //   直通）；进入美颜模式 → 立即下发当前滑条强度（预览每帧即时生效）
   private switchMode(m: number): void {
-    if (this.processing || this.resultVisible || m === this.mode) return;
+    if (this.processing || this.resultVisible || this.starResultVisible || m === this.mode) return;
     this.mode = m;
     if (m === 1) {
       this.beautyPanelOpen = true;  // 每次进美颜模式自动展开滑条面板
+    }
+    if (m !== 3) this.starResultVisible = false;
+    // 进入相似明星：若上次更新失败，后台再试一轮
+    if (m === 3 && this.starUpdatePending && !this.starUpdating &&
+      this.starUpdateTimer < 0) {
+      this.starUpdateTimer = setTimeout(() => {
+        this.starUpdateTimer = -1;
+        if (this.starUpdatePending) this.updateStarDb(true);
+      }, 800);
     }
     this.pushLiveBeauty();
   }
@@ -1319,13 +1368,16 @@ struct Index {
   // ═══════════════ 快门流程（三模式分派） ═══════════════
 
   private onShutter(): void {
-    if (this.processing || this.resultVisible || this.switching || this.loading) return;
+    if (this.processing || this.resultVisible || this.starResultVisible ||
+      this.switching || this.loading) return;
     if (this.mode === 0) {
       this.runScoreMode();
     } else if (this.mode === 1) {
       this.runBeautyMode();
-    } else {
+    } else if (this.mode === 2) {
       this.runChallengeMode();
+    } else {
+      this.runStarMode();
     }
   }
 
@@ -1497,6 +1549,300 @@ struct Index {
     }
   }
 
+  // ═══════════════ 相似明星 ═══════════════
+
+  // ★ runStarMode：拍照 → 静图 106 点 → native 明星库检索 → 当前人脸 vs
+  //   最相似明星经典照 + 相似度。明星库未更新时仍展示当前人脸并引导更新。
+  private async runStarMode(): Promise<void> {
+    this.processing = true;
+    this.processText = '明星比对中…';
+    this.processDetail = this.starReady ? `已加载 ${this.starCount} 位明星` : '明星库未就绪';
+    try {
+      const cap = await this.captureFrame();
+      if (!cap) { this.showToast('相机未就绪，请稍后再试'); return; }
+      this.freezePm = this.makePixelMap(cap.buf, cap.w, cap.h);
+      const res = await this.beauty.analyzePhotoFaces(cap.buf, cap.w, cap.h);
+      if (res.faces.length === 0) { this.showToast('未检测到人脸，请对准面部'); return; }
+      const f = res.faces[0];
+      // 分析图坐标 → 拍摄帧像素坐标（native 长边 >1280 时会降采样送检）
+      const sw = res.dw > 0 ? cap.w / res.dw : 1;
+      const sh = res.dh > 0 ? cap.h / res.dh : 1;
+      let facePm: image.PixelMap | null = null;
+      try {
+        const crop = entry.cropFaceFrame(cap.buf, cap.w, cap.h,
+          Math.round(f.x * sw), Math.round(f.y * sh),
+          Math.round(f.w * sw), Math.round(f.h * sh));
+        if (crop && crop.w > 0) facePm = this.makePixelMap(crop.buf, crop.w, crop.h);
+      } catch (_) {}
+      this.starFacePm = facePm;
+
+      // ★ SFace 相似度：关键点换算到拍摄帧坐标，帧 + 点一起交给 native
+      const ptsFrame: number[] = [];
+      for (let pi = 0; pi + 1 < f.points.length; pi += 2) {
+        ptsFrame.push(f.points[pi] * sw);
+        ptsFrame.push(f.points[pi + 1] * sh);
+      }
+      let hits: StarHit[] = this.celebDb.matchFrame(cap.buf, cap.w, cap.h,
+        ptsFrame, f.gender, 5);
+      if (hits.length === 0) {
+        // 模型未就绪/特征失败时兜底：几何特征检索
+        hits = this.celebDb.match(f.points, 5);
+      }
+      this.starHits = hits;
+      this.starSelIdx = 0;
+      this.starPhotoPm = null;
+      if (hits.length > 0) {
+        const top = hits[0];
+        this.starTopName = top.name;
+        this.starTopSim = top.sim;
+        this.starTopMeta = this.starMetaText(top);
+      } else {
+        this.starTopName = '';
+        this.starTopSim = -1;
+        this.starTopMeta = '';
+      }
+      // ★ 先立刻展示结果与过渡动画，明星照片异步加载（不再等网络/解码）
+      this.playStarFx();
+      if (hits.length > 0) this.loadStarPhotoFor(0);
+      this.starFromPhoto = false;
+    } finally {
+      this.processing = false;
+      this.processDetail = '';
+      this.freezePm = null;
+    }
+  }
+
+  // ★ runStarFromPhoto：相册详情页 → 对当前选中人脸做相似明星比对。
+  //   用干净原图（无 106 连线）读取 RGBA，关键点从分析坐标映射到照片坐标。
+  private async runStarFromPhoto(): Promise<void> {
+    if (this.processing || this.starUpdating) return;
+    const idx = this.photoSelIdx;
+    if (idx < 0 || idx >= this.photoFaces.length) {
+      this.showToast('请先在照片上点选一张人脸');
+      return;
+    }
+    if (!this.photoCleanPm || this.photoW <= 0 || this.photoH <= 0) {
+      this.showToast('照片未就绪，请重新选择');
+      return;
+    }
+    const f = this.photoFaces[idx];
+    if (!f.points || f.points.length < 212) {
+      this.showToast('该人脸关键点不足，请换一张正面照片');
+      return;
+    }
+    this.processing = true;
+    this.processText = '明星比对中…';
+    this.processDetail = `照片人脸 ${idx + 1}/${this.photoFaces.length}`;
+    try {
+      const buf = new ArrayBuffer(this.photoW * this.photoH * 4);
+      await this.photoCleanPm.readPixelsToBuffer(buf);
+      const sx = this.anaW > 0 ? this.photoW / this.anaW : 1;
+      const sy = this.anaH > 0 ? this.photoH / this.anaH : 1;
+      const ptsFrame: number[] = [];
+      for (let pi = 0; pi + 1 < f.points.length; pi += 2) {
+        ptsFrame.push(f.points[pi] * sx);
+        ptsFrame.push(f.points[pi + 1] * sy);
+      }
+      let facePm: image.PixelMap | null = null;
+      try {
+        const crop = entry.cropFaceFrame(buf, this.photoW, this.photoH,
+          Math.round(f.x * sx), Math.round(f.y * sy),
+          Math.round(f.w * sx), Math.round(f.h * sy));
+        if (crop && crop.w > 0) facePm = this.makePixelMap(crop.buf, crop.w, crop.h);
+      } catch (_) {}
+      this.starFacePm = facePm;
+      let hits: StarHit[] = this.celebDb.matchFrame(buf, this.photoW, this.photoH,
+        ptsFrame, f.gender, 5);
+      if (hits.length === 0) {
+        hits = this.celebDb.match(f.points, 5);
+      }
+      this.starHits = hits;
+      this.starSelIdx = 0;
+      this.starPhotoPm = null;
+      if (hits.length > 0) {
+        const top = hits[0];
+        this.starTopName = top.name;
+        this.starTopSim = top.sim;
+        this.starTopMeta = this.starMetaText(top);
+      } else {
+        this.starTopName = '';
+        this.starTopSim = -1;
+        this.starTopMeta = '';
+      }
+      this.starFromPhoto = true;
+      this.playStarFx();
+      if (hits.length > 0) this.loadStarPhotoFor(0);
+    } finally {
+      this.processing = false;
+      this.processDetail = '';
+    }
+  }
+
+  // ★ playStarFx：随机 10 种入场过渡动画之一（StarTransitionFx 提供参数）
+  private playStarFx(): void {
+    const fx: StarFxSpec = StarTransitionFx.pick();
+    this.starFxName = fx.name;
+    this.starFxOpacity = fx.fromOpacity;
+    this.starFxScale = fx.fromScale;
+    this.starFxRotZ = fx.fromRotateZ;
+    this.starFxRotY = fx.fromRotateY;
+    this.starFxX = fx.fromX;
+    this.starFxY = fx.fromY;
+    this.starBgOpacity = 0;
+    this.starFlash = fx.flash ? 0.9 : 0;
+    this.starCardScale = 1;
+    this.starResultVisible = true;
+    setTimeout(() => {
+      this.getUIContext().animateTo({
+        duration: fx.duration, curve: fx.curve, delay: fx.delay
+      }, () => {
+        this.starFxOpacity = 1;
+        this.starFxScale = 1;
+        this.starFxRotZ = 0;
+        this.starFxRotY = 0;
+        this.starFxX = 0;
+        this.starFxY = 0;
+        this.starBgOpacity = 1;
+        this.starFlash = 0;
+      });
+    }, 16);
+  }
+
+  // ★ selectStar：点击排行榜切换当前查看的明星，并刷新照片/分项详情
+  private selectStar(idx: number): void {
+    if (idx < 0 || idx >= this.starHits.length) return;
+    if (idx === this.starSelIdx && this.starPhotoPm !== null) return;
+    this.starSelIdx = idx;
+    const hit = this.starHits[idx];
+    this.starTopName = hit.name;
+    this.starTopSim = hit.sim;
+    this.starTopMeta = this.starMetaText(hit);
+    this.starPhotoPm = null;
+    this.starPhotoLoading = true;
+    this.loadStarPhotoFor(idx);
+    // 切换小动效：卡片轻弹一下
+    this.starCardScale = 0.94;
+    setTimeout(() => {
+      this.getUIContext().animateTo({ duration: 220, curve: Curve.EaseOut }, () => {
+        this.starCardScale = 1;
+      });
+    }, 0);
+  }
+
+  private async loadStarPhotoFor(idx: number): Promise<void> {
+    const hit = this.starHits[idx];
+    if (!hit) return;
+    if (this.starSelIdx === idx) this.starPhotoLoading = true;
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const pm = await this.celebDb.loadStarPhoto(ctx, hit);
+      if (this.starSelIdx === idx) {
+        this.starPhotoPm = pm;
+    this.starPhotoLoading = false;
+    this.starFromPhoto = false;
+      }
+    } catch (_) {
+      if (this.starSelIdx === idx) this.starPhotoLoading = false;
+    }
+  }
+
+  // ★ 当前选中明星的分项相似度 / 余弦（UI 直接读取，切榜即刷新）
+  private starSelectedParts(): StarPart[] {
+    if (this.starSelIdx >= 0 && this.starSelIdx < this.starHits.length) {
+      return this.starHits[this.starSelIdx].parts;
+    }
+    return [];
+  }
+
+  private starSelectedCos(): number {
+    if (this.starSelIdx >= 0 && this.starSelIdx < this.starHits.length) {
+      return this.starHits[this.starSelIdx].cos;
+    }
+    return -1;
+  }
+
+  // ★ updateStarDb：从 GitHub 下载加密明星库 → C++ 解密 → 立即生效
+  private async updateStarDb(auto: boolean = false): Promise<void> {
+    if (this.starUpdating || (this.processing && !auto)) return;
+    this.starUpdating = true;
+    if (!auto) {
+      this.processing = true;
+      this.processText = '更新明星数据库…';
+      this.processDetail = '正在从 GitHub 下载并解密（最多重试 3 次）…';
+    }
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const n = await this.celebDb.updateFromGithub(ctx);
+      this.starCount = this.celebDb.total();
+      this.starReady = this.starCount > 0;
+      if (n > 0) {
+        this.starUpdatePending = false;
+        this.starUpdateRetry = 0;
+        if (this.starUpdateTimer >= 0) {
+          clearTimeout(this.starUpdateTimer);
+          this.starUpdateTimer = -1;
+        }
+        this.showToast(`明星库已更新：${n} 位明星`);
+      } else {
+        // 3 次都失败：不破坏本地库，标记待重试，稍后自动再试
+        this.starUpdatePending = true;
+        this.showToast('更新失败（已重试 3 次），保留本地库，稍后自动重试');
+        this.scheduleStarUpdateRetry();
+      }
+    } finally {
+      if (!auto) {
+        this.processing = false;
+        this.processDetail = '';
+      }
+      this.starUpdating = false;
+    }
+  }
+
+  // ★ 失败后自动重试：每 2 分钟一次，最多 3 轮；仍失败则等下次进入相似明星再试
+  private scheduleStarUpdateRetry(): void {
+    if (this.starUpdateTimer >= 0) return;
+    if (this.starUpdateRetry >= 3) return;
+    this.starUpdateRetry++;
+    this.starUpdateTimer = setTimeout(() => {
+      this.starUpdateTimer = -1;
+      if (this.starUpdatePending) this.updateStarDb(true);
+    }, 120000);
+  }
+
+  private starMetaText(hit: StarHit): string {
+    const countries: string[] = ['中国', '亚洲', '欧美', '其他'];
+    const eras: string[] = ['当代', '近现代', '历史'];
+    const g = hit.gender === 0 ? '女' : (hit.gender === 1 ? '男' : '');
+    const c = countries[hit.country >= 0 && hit.country < 4 ? hit.country : 3];
+    const e = eras[hit.era >= 0 && hit.era < 3 ? hit.era : 0];
+    const parts: string[] = [];
+    if (g !== '') parts.push(g);
+    parts.push(c);
+    parts.push(e);
+    return parts.join(' · ');
+  }
+
+  private closeStarResult(): void {
+    this.starResultVisible = false;
+    this.starFacePm = null;
+    this.starPhotoPm = null;
+    this.starHits = [];
+    this.starTopName = '';
+    this.starTopSim = -1;
+    this.starTopMeta = '';
+    this.starSelIdx = 0;
+    this.starBgOpacity = 1;
+    this.starFxOpacity = 1;
+    this.starFxScale = 1;
+    this.starFxRotZ = 0;
+    this.starFxRotY = 0;
+    this.starFxX = 0;
+    this.starFxY = 0;
+    this.starFlash = 0;
+    this.starCardScale = 1;
+    this.starPhotoLoading = false;
+  }
+
   // ★ pickPhotoFromGallery：拉起系统图库选择器（PhotoViewPicker）选择 1 张照片
   //   → 解码为 RGBA → 端侧人脸分析评分 → 相册评分浮层展示（可返回相机/重新选择）。
   //   AGC 审核问题修复：原实现仅跳转图库应用、无法选图，现改为可选中并评分。
@@ -1629,6 +1975,7 @@ struct Index {
 
   // ★ closePhoto：关闭相册评分浮层 → 返回实时相机取景
   private closePhoto(): void {
+    if (this.starResultVisible) this.closeStarResult();
     this.photoVisible = false;
     this.photoPm = null;
     this.photoCleanPm = null;
@@ -2037,6 +2384,288 @@ struct Index {
     .hitTestBehavior(HitTestMode.Default)
   }
 
+  // ★ 相似明星结果浮层：当前人脸 vs 最相似明星经典照 + 相似度 + TopN 排行
+  @Builder
+  StarOverlay() {
+    // 背景遮罩（随入场动画淡入）
+    Column()
+      .width('100%')
+      .height('100%')
+      .backgroundColor('rgba(0,0,0,0.94)')
+      .opacity(this.starBgOpacity)
+      .hitTestBehavior(HitTestMode.Block)
+
+    Column({ space: 10 }) {
+      Text('你最像哪位明星')
+        .fontSize(17)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#FFFFFF')
+      Text('基于 106 点五官几何特征 · 综合相似度与分项详情（娱乐参考）')
+        .fontSize(11)
+        .fontColor('rgba(255,255,255,0.55)')
+
+      Scroll() {
+        Column({ space: 12 }) {
+          // 双图对比：我 vs 当前选中的明星
+          Row({ space: 12 }) {
+            Column({ space: 7 }) {
+              Stack({ alignContent: Alignment.Center }) {
+                Column()
+                  .width('100%').height('100%')
+                  .borderRadius(16)
+                  .backgroundColor('rgba(255,255,255,0.07)')
+                if (this.starFacePm) {
+                  Image(this.starFacePm)
+                    .width('100%').height('100%')
+                    .objectFit(ImageFit.Cover)
+                    .borderRadius(16)
+                    .syncLoad(true)
+                    .draggable(false)
+                }
+              }
+              .width('100%')
+              .layoutWeight(1)
+              .borderRadius(16)
+              .clip(true)
+              .border({ width: 1, color: 'rgba(255,255,255,0.18)' })
+              Text('我')
+                .fontSize(13)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('rgba(255,255,255,0.88)')
+            }
+            .layoutWeight(1)
+            .height('100%')
+
+            Column({ space: 7 }) {
+              Stack({ alignContent: Alignment.Center }) {
+                Column()
+                  .width('100%').height('100%')
+                  .borderRadius(16)
+                  .backgroundColor('rgba(255,255,255,0.07)')
+                if (this.starPhotoPm) {
+                  Image(this.starPhotoPm)
+                    .width('100%').height('100%')
+                    .objectFit(ImageFit.Cover)
+                    .borderRadius(16)
+                    .syncLoad(true)
+                    .draggable(false)
+                } else if (this.starPhotoLoading) {
+                  Column({ space: 6 }) {
+                    LoadingProgress()
+                      .width(28)
+                      .height(28)
+                      .color('#FF8FB1')
+                    Text('照片加载中…')
+                      .fontSize(10)
+                      .fontColor('rgba(255,255,255,0.55)')
+                  }
+                  .justifyContent(FlexAlign.Center)
+                  .alignItems(HorizontalAlign.Center)
+                } else {
+                  Text('暂无照片')
+                    .fontSize(12)
+                    .fontColor('rgba(255,255,255,0.35)')
+                }
+              }
+              .width('100%')
+              .layoutWeight(1)
+              .borderRadius(16)
+              .clip(true)
+              .border({ width: 1, color: 'rgba(242,84,125,0.55)' })
+              Text(this.starTopName !== '' ? this.starTopName : '暂无匹配')
+                .fontSize(14)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#FFFFFF')
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            }
+            .layoutWeight(1)
+            .height('100%')
+          }
+          .width('100%')
+          .height(260)
+          .alignItems(VerticalAlign.Center)
+          .scale({ x: this.starCardScale, y: this.starCardScale })
+
+          if (this.starTopSim >= 0) {
+            Row() {
+              Text(this.starTopSim.toFixed(2))
+                .fontSize(44)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#FFD54F')
+              Text('%')
+                .fontSize(17)
+                .fontColor('#FFD54F')
+                .margin({ left: 2, bottom: 8 })
+              Text('相似度')
+                .fontSize(12)
+                .fontColor('rgba(255,255,255,0.6)')
+                .margin({ left: 8, bottom: 10 })
+              Blank()
+              Text(this.starTopMeta)
+                .fontSize(12)
+                .fontColor('rgba(255,255,255,0.72)')
+                .margin({ bottom: 10 })
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Bottom)
+          }
+
+          // 相似数据详情：分项进度条 + 余弦
+          if (this.starHits.length > 0) {
+            Column({ space: 6 }) {
+              Row() {
+                Text('相似数据详情')
+                  .fontSize(12)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#FFFFFF')
+                Blank()
+                Text(this.starSelectedCos() >= 0 ?
+                  `余弦 ${this.starSelectedCos().toFixed(3)}` : '余弦 -')
+                  .fontSize(11)
+                  .fontColor('rgba(255,255,255,0.6)')
+              }
+              .width('100%')
+              ForEach(this.starSelectedParts(), (p: StarPart, idx: number) => {
+                Row({ space: 8 }) {
+                  Text(p.label)
+                    .fontSize(11)
+                    .fontColor('rgba(255,255,255,0.72)')
+                    .width(34)
+                  Progress({ value: p.sim >= 0 ? p.sim : 0, total: 100,
+                    type: ProgressType.Linear })
+                    .layoutWeight(1)
+                    .color('#5AD1FF')
+                    .backgroundColor('rgba(255,255,255,0.12)')
+                  Text(p.sim >= 0 ? `${p.sim}` : '-')
+                    .fontSize(11)
+                    .fontColor('#FFFFFF')
+                    .width(24)
+                    .textAlign(TextAlign.End)
+                }
+                .width('100%')
+                .height(20)
+                .alignItems(VerticalAlign.Center)
+              }, (p: StarPart, idx: number) => `${p.label}_${idx}_${p.sim}`)
+            }
+            .width('100%')
+            .padding(10)
+            .borderRadius(14)
+            .backgroundColor('rgba(255,255,255,0.06)')
+          }
+
+          // 排行榜：点击任意一条切换当前查看的明星与详情
+          if (this.starHits.length > 0) {
+            Column({ space: 6 }) {
+              Text('相似排行榜 · 点击切换查看')
+                .fontSize(11)
+                .fontColor('rgba(255,255,255,0.55)')
+                .width('100%')
+              ForEach(this.starHits, (hit: StarHit, idx: number) => {
+                Row({ space: 8 }) {
+                  Text(`${idx + 1}`)
+                    .fontSize(11)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor(idx === 0 ? '#1A1A1A' : 'rgba(255,255,255,0.75)')
+                    .width(20).height(20)
+                    .textAlign(TextAlign.Center)
+                    .borderRadius(10)
+                    .backgroundColor(idx === 0 ? '#FFD54F' :
+                      (idx === this.starSelIdx ? '#F2547D' : 'rgba(255,255,255,0.14)'))
+                  Text(hit.name)
+                    .fontSize(13)
+                    .fontColor('#FFFFFF')
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .layoutWeight(1)
+                  if (idx === this.starSelIdx) {
+                    Text('查看中')
+                      .fontSize(9)
+                      .fontColor('#FF8FB1')
+                      .padding({ left: 5, right: 5, top: 2, bottom: 2 })
+                      .borderRadius(6)
+                      .backgroundColor('rgba(242,84,125,0.18)')
+                  }
+                  Text(`${hit.sim.toFixed(2)}%`)
+                    .fontSize(13)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(idx === 0 ? '#FFD54F' : '#50AAFF')
+                }
+                .width('100%')
+                .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+                .borderRadius(12)
+                .backgroundColor(idx === this.starSelIdx ?
+                  'rgba(242,84,125,0.20)' : 'rgba(255,255,255,0.08)')
+                .border({ width: 1, color: idx === this.starSelIdx ?
+                  'rgba(242,84,125,0.70)' : 'rgba(0,0,0,0)' })
+                .onClick(() => { this.selectStar(idx); })
+              }, (hit: StarHit, idx: number) => `${hit.name}_${idx}_${hit.sim}`)
+            }
+            .width('100%')
+          }
+
+          if (this.starHits.length === 0) {
+            Text(this.starReady ? '未找到相似明星' : '明星库未就绪 · 请先更新明星数据库')
+              .fontSize(13)
+              .fontColor('#FFC857')
+          }
+        }
+        .width('100%')
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .edgeEffect(EdgeEffect.Spring)
+
+      Row({ space: 10 }) {
+        Text(this.starFromPhoto ? '返回详情' : '重拍')
+          .fontSize(15)
+          .fontColor('#FFFFFF')
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+          .padding({ top: 11, bottom: 11 })
+          .borderRadius(24)
+          .border({ width: 1, color: 'rgba(255,255,255,0.55)' })
+          .onClick(() => { this.closeStarResult(); })
+        Text('更新明星数据库')
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#1A1A1A')
+          .layoutWeight(1.4)
+          .textAlign(TextAlign.Center)
+          .padding({ top: 12, bottom: 12 })
+          .borderRadius(24)
+          .backgroundColor('#FFFFFF')
+          .onClick(() => {
+            this.closeStarResult();
+            this.updateStarDb();
+          })
+      }
+      .width('100%')
+    }
+    .width('100%')
+    .height('100%')
+    .padding({ top: this.topInset + 16, bottom: this.bottomInset + 16, left: 18, right: 18 })
+    .justifyContent(FlexAlign.Center)
+    .opacity(this.starFxOpacity)
+    .scale({ x: this.starFxScale, y: this.starFxScale })
+    .rotate({ x: 0, y: this.starFxRotY !== 0 ? 1 : 0,
+      z: this.starFxRotY !== 0 ? 0 : 1,
+      angle: this.starFxRotY !== 0 ? this.starFxRotY : this.starFxRotZ,
+      centerX: '50%', centerY: '45%', perspective: 900 })
+    .translate({ x: this.starFxX, y: this.starFxY })
+    .hitTestBehavior(HitTestMode.Default)
+
+    // 闪白过场（仅部分动画）
+    if (this.starFlash > 0) {
+      Column()
+        .width('100%')
+        .height('100%')
+        .backgroundColor('#FFFFFF')
+        .opacity(this.starFlash)
+        .hitTestBehavior(HitTestMode.None)
+    }
+  }
+
   // ★ 相册照片详情卡（与实时详情卡同款三页签：7 维评分 / AI 气质 / AI 心情）
   @Builder
   PhotoDetailCard() {
@@ -2100,6 +2729,27 @@ struct Index {
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
+
+      // ★ 相册详情：直接对当前选中人脸做"相似明星"
+      if (this.photoSelIdx >= 0 && this.photoFaces.length > 0) {
+        Row({ space: 8 }) {
+          Text('相似明星')
+            .fontSize(12)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#1A1A1A')
+            .padding({ left: 16, right: 16, top: 7, bottom: 7 })
+            .borderRadius(15)
+            .backgroundColor('#FFFFFF')
+            .onClick(() => { this.runStarFromPhoto(); })
+          Text('比对当前选中人脸的最相似明星')
+            .fontSize(9.5)
+            .fontColor('rgba(255,255,255,0.45)')
+            .layoutWeight(1)
+            .maxLines(1)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+      }
 
       // 分段切换：7 维评分 / AI 气质 / AI 心情
       Row() {
@@ -3074,35 +3724,66 @@ struct Index {
           .alignItems(VerticalAlign.Center)
         }
 
-        // 模式条（颜值 / 美颜 / 颜值挑战）——统一走 switchMode：
+        // 相似明星：明星库状态 + 更新按钮（从 GitHub 下载加密库，C++ 解密）
+        if (this.mode === 3 && !this.starResultVisible && !this.processing) {
+          Row({ space: 8 }) {
+            Text(this.starReady ? `明星库 ${this.starCount} 位` : '明星库未就绪')
+              .fontSize(11)
+              .fontColor(this.starReady ? 'rgba(255,255,255,0.78)' : '#FFC857')
+            Text('更新明星数据库')
+              .fontSize(12)
+              .fontWeight(FontWeight.Medium)
+              .fontColor('#1A1A1A')
+              .padding({ left: 14, right: 14, top: 6, bottom: 6 })
+              .borderRadius(14)
+              .backgroundColor('#FFFFFF')
+              .onClick(() => { this.updateStarDb(); })
+          }
+          .alignItems(VerticalAlign.Center)
+          .padding({ left: 12, right: 6, top: 5, bottom: 5 })
+          .borderRadius(18)
+          .backgroundColor('rgba(15,15,15,0.42)')
+          .backdropBlur(12)
+          .border({ width: 1, color: 'rgba(255,255,255,0.14)' })
+        }
+
+        // 模式条（颜值 / 美颜 / 颜值挑战 / 相似明星）——统一走 switchMode：
         //   进出美颜模式同步开启/关闭实时美颜
         //   选中态：白底胶囊 + 玫瑰粉粗体字（比纯深色字更贴合颜值应用气质）；
         //   未选中：白色 82% 文字 + 10% 白底（对比清晰又不抢画面）
-        Row({ space: 8 }) {
+        Row({ space: 6 }) {
           Text('颜值')
-            .fontSize(15)
+            .fontSize(13)
             .fontWeight(this.mode === 0 ? FontWeight.Bold : FontWeight.Medium)
             .fontColor(this.mode === 0 ? '#F0417B' : 'rgba(255,255,255,0.82)')
-            .padding({ left: 20, right: 20, top: 8, bottom: 8 })
+            .padding({ left: 11, right: 11, top: 8, bottom: 8 })
             .borderRadius(20)
             .backgroundColor(this.mode === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.10)')
             .onClick(() => { this.switchMode(0); })
           Text('美颜')
-            .fontSize(15)
+            .fontSize(13)
             .fontWeight(this.mode === 1 ? FontWeight.Bold : FontWeight.Medium)
             .fontColor(this.mode === 1 ? '#F0417B' : 'rgba(255,255,255,0.82)')
-            .padding({ left: 20, right: 20, top: 8, bottom: 8 })
+            .padding({ left: 11, right: 11, top: 8, bottom: 8 })
             .borderRadius(20)
             .backgroundColor(this.mode === 1 ? '#FFFFFF' : 'rgba(255,255,255,0.10)')
             .onClick(() => { this.switchMode(1); })
           Text('颜值挑战')
-            .fontSize(15)
+            .fontSize(13)
             .fontWeight(this.mode === 2 ? FontWeight.Bold : FontWeight.Medium)
             .fontColor(this.mode === 2 ? '#F0417B' : 'rgba(255,255,255,0.82)')
-            .padding({ left: 20, right: 20, top: 8, bottom: 8 })
+            .padding({ left: 11, right: 11, top: 8, bottom: 8 })
             .borderRadius(20)
             .backgroundColor(this.mode === 2 ? '#FFFFFF' : 'rgba(255,255,255,0.10)')
             .onClick(() => { this.switchMode(2); })
+          Text('相似明星')
+            .fontSize(13)
+            .fontWeight(this.mode === 3 ? FontWeight.Bold : FontWeight.Medium)
+            .fontColor(this.mode === 3 ? '#F0417B' : 'rgba(255,255,255,0.82)')
+            .padding({ left: 11, right: 11, top: 8, bottom: 8 })
+            .borderRadius(20)
+            .backgroundColor(this.mode === 3 ? '#FFFFFF' : 'rgba(255,255,255,0.10)')
+            .onClick(() => { this.switchMode(3); })
         }
 
         // 快门排：图库缩略 | 大快门 | 翻转摄像头
@@ -3262,6 +3943,9 @@ struct Index {
       }
       if (this.photoVisible || this.photoBusy) {
         this.PhotoScoreOverlay()
+      }
+      if (this.starResultVisible) {
+        this.StarOverlay()
       }
 
       // ⑦ 隐私同意门（AGC 审核：同意前不申请任何权限、不初始化任何敏感能力）

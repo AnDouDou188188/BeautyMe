@@ -36,11 +36,12 @@ namespace face_bridge {
     //   保持一致，新增符号必须同步三处（face_c_api.h、此结构体、load() 的
     //   dlsym 与完整性校验），否则 load() 整体失败
     struct FaceApi {
-        int (*face_init)(const char *, const char *, const char *, int);
+        int (*face_init)(const char *, const char *, const char *, const char *, int);
         int (*face_is_ready)(void);
         void (*face_release)(void);
         int (*face_detect_rgba)(const uint8_t *, int, int, float *, int);
         int (*face_detect_rgba_still)(const uint8_t *, int, int, float *, int);
+        int (*face_embed_points)(const uint8_t *, int, int, const float *, float *);
     };
 
     // ★ 全局状态：g_mutex 只保护加载/卸载流程（保证 dlopen 全进程仅一次）；
@@ -85,7 +86,7 @@ namespace face_bridge {
             // ★ 逐个 dlsym 解析符号：与 face_c_api.h/FaceApi 一一对应，
             //   缺一即视为 ABI 不匹配，整体回滚换下一候选路径
             FaceApi api = {};
-            api.face_init = (int (*)(const char *, const char *, const char *, int))
+            api.face_init = (int (*)(const char *, const char *, const char *, const char *, int))
                     dlsym(h, "face_init");
             api.face_is_ready = (int (*)(void)) dlsym(h, "face_is_ready");
             api.face_release = (void (*)(void)) dlsym(h, "face_release");
@@ -93,10 +94,13 @@ namespace face_bridge {
                     dlsym(h, "face_detect_rgba");
             api.face_detect_rgba_still = (int (*)(const uint8_t *, int, int, float *, int))
                     dlsym(h, "face_detect_rgba_still");
+            api.face_embed_points = (int (*)(const uint8_t *, int, int, const float *, float *))
+                    dlsym(h, "face_embed_points");
 
             // ★ 符号完整性校验：任一为空即 dlclose 回滚（防"半初始化"状态）
             if (!api.face_init || !api.face_is_ready || !api.face_release ||
-                !api.face_detect_rgba || !api.face_detect_rgba_still) {
+                !api.face_detect_rgba || !api.face_detect_rgba_still ||
+                !api.face_embed_points) {
                 LOGE("dlsym incomplete for %{public}s", name);
                 log_dlerror(name);
                 dlclose(h);
@@ -133,9 +137,10 @@ namespace face_bridge {
 
     // ★ faceInit：加载检测/关键点/性别年龄三个模型（同步建会话，napi 层已异步化）
     bool faceInit(const std::string &detPath, const std::string &lmPath,
-                  const std::string &gaPath, int numThreads) {
+                  const std::string &gaPath, const std::string &sfacePath, int numThreads) {
         if (!load()) return false;
-        return g_api.face_init(detPath.c_str(), lmPath.c_str(), gaPath.c_str(), numThreads) != 0;
+        return g_api.face_init(detPath.c_str(), lmPath.c_str(), gaPath.c_str(),
+                               sfacePath.c_str(), numThreads) != 0;
     }
 
     // ★ faceIsReady：人脸模型组是否就绪
@@ -171,6 +176,15 @@ namespace face_bridge {
         static std::mutex s_face_detect_mutex;
         std::lock_guard<std::mutex> lock(s_face_detect_mutex);
         return g_api.face_detect_rgba_still(rgba, w, h, facesOut, maxFaces);
+    }
+
+    // ★ faceEmbedPoints：106 关键点 → SFace 128 维特征（明星相似度）。
+    //   与检测共用串行互斥，避免与实时检测并发使用会话
+    bool faceEmbedPoints(const uint8_t *rgba, int w, int h, const float *pts, float *out128) {
+        if (!isLoaded()) return false;
+        static std::mutex s_face_detect_mutex;
+        std::lock_guard<std::mutex> lock(s_face_detect_mutex);
+        return g_api.face_embed_points(rgba, w, h, pts, out128) != 0;
     }
 
 }  // namespace face_bridge

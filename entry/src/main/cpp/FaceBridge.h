@@ -40,7 +40,7 @@ namespace face_bridge {
 
     // ★ faceInit：加载检测/关键点/性别年龄三个模型（napi 层 initFace 入口）
     bool faceInit(const std::string &detPath, const std::string &lmPath,
-                  const std::string &gaPath, int numThreads);
+                  const std::string &gaPath, const std::string &sfacePath, int numThreads);
     // ★ faceIsReady：人脸模型组是否就绪
     bool faceIsReady();
     // ★ faceRelease：释放人脸模型组
@@ -52,6 +52,8 @@ namespace face_bridge {
     //   不触碰实时轨迹的 track 中值缓冲——静图必须逐帧独立出分，
     //   否则满分挑战"美颜前"样本混进"美颜后"评分，前后分数一样
     int faceDetectStill(const uint8_t *rgba, int w, int h, float *facesOut, int maxFaces);
+    // ★ faceEmbedPoints：106 关键点 → SFace 128 维特征（明星相似度），成功 true
+    bool faceEmbedPoints(const uint8_t *rgba, int w, int h, const float *pts, float *out128);
 
 }  // namespace face_bridge
 

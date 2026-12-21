@@ -63,6 +63,7 @@ add_library(entry SHARED
     FaceBridge.cpp
     yuv_pipeline.cpp
     beauty_ops.cpp
+    celeb_db.cpp
 )
 
 target_link_libraries(entry PUBLIC

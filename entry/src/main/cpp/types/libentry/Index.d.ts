@@ -27,7 +27,7 @@ export const cropFaceFrame: (buf: ArrayBuffer, w: number, h: number, x: number, 
 export const getFrameSize: () => number[];
 
 // ───────── 人脸 AI（SCRFD 检测 + 106 关键点 + 性别年龄 + 几何颜值评分） ─────────
-export const initFace: (detPath: string, lmPath: string, gaPath: string, threads: number) => Promise<boolean>;
+export const initFace: (detPath: string, lmPath: string, gaPath: string, sfacePath: string, threads: number) => Promise<boolean>;
 // 实时人脸检测开关（预览评分数据源）
 export const setFaceEnabled: (b: boolean) => void;
 // 人脸 106 点连线框画面绘制开关（默认 false：全屏干净取景，评分走 ArkTS 卡片）
@@ -73,4 +73,15 @@ export interface ChallengeResult {
 }
 // 无脸 / 主脸关键点缺失 / 模型未就绪 / 参数非法均 resolve null
 export const challengeBeauty: (buf: ArrayBuffer, w: number, h: number, bgra: boolean) => Promise<ChallengeResult | null>;
+
+// ───────── 相似明星（明星库解密 + 106 点几何相似度）─────────
+// 加载 RC4 加密的明星库文件字节（tools/celeb_db_builder.py 产物），返回条数（0=失败）
+export const celebLoadDb: (buf: ArrayBuffer) => number;
+export const celebUnload: () => void;
+export const celebCount: () => number;
+// 106 点关键点扁平数组 [x0,y0,...] + TopK → JSON：
+// {"ok":1,"count":N,"results":[{"name","gender","country","era","photo","sim","cos"}]}
+export const celebMatchPoints: (points: number[], topK: number) => string;
+// SFace 明星相似度：帧 + 106 点 + 性别 → 同性别优先的 TopK JSON
+export const celebMatchFrame: (buf: ArrayBuffer, w: number, h: number, points: number[], gender: number, topK: number) => string;
 

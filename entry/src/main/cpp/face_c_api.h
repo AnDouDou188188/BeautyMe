@@ -28,8 +28,13 @@ extern "C" {
 /* ★ 人脸识别（SCRFD det_500m + 2d106det 106 关键点 + genderage 性别年龄 + 几何颜值分） */
 
 /* 加载三个人脸模型（det/lm 必需，ga 可为 NULL）；numThreads<=0 用 3；成功返回 1 */
-// ★ face_init：加载检测/关键点/性别年龄三个模型（ga 允许为空，仅 106 点模式）
-int face_init(const char *detPath, const char *lmPath, const char *gaPath, int numThreads);
+// ★ face_init：加载检测/关键点/性别年龄/SFace 四个模型（ga/sface 允许为空）
+int face_init(const char *detPath, const char *lmPath, const char *gaPath,
+              const char *sfacePath, int numThreads);
+
+// ★ face_embed_points：106 关键点（212 float）→ SFace 128 维人脸特征
+//   与 tools/celeb_db_builder.py 的嵌入一致；成功返回 1
+int face_embed_points(const uint8_t *rgba, int w, int h, const float *pts, float *out128);
 
 // ★ face_is_ready：人脸模型组是否已加载就绪
 int face_is_ready(void);

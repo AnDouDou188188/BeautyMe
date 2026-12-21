@@ -35,7 +35,8 @@ export class BeautyEngine {
       const detPath = await BeautyEngine.extractRawfile(ctx, 'models/det_500m.onnx');
       const lmPath = await BeautyEngine.extractRawfile(ctx, 'models/2d106det.onnx');
       const gaPath = await BeautyEngine.extractRawfile(ctx, 'models/genderage.onnx');
-      const ok = await entry.initFace(detPath, lmPath, gaPath, 3);
+      const sfacePath = await BeautyEngine.extractRawfile(ctx, 'models/sface.onnx');
+      const ok = await entry.initFace(detPath, lmPath, gaPath, sfacePath, 3);
       this.faceReady = ok;
       if (ok) {
         try { entry.setFaceEnabled(true); } catch (_) {}

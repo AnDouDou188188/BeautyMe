@@ -11282,5 +11282,75 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "慕容冲",
+  "photo": "photos/001612_慕容冲.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "慕容熙",
+  "photo": "photos/001613_慕容熙.jpg",
+  "gender": 0,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "慕容儁",
+  "photo": "photos/001614_慕容儁.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 2
+ },
+ {
+  "name": "慕容复",
+  "photo": "photos/001615_慕容复.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "公孙瓒",
+  "photo": "photos/001616_公孙瓒.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "公孙大娘",
+  "photo": "photos/001617_公孙大娘.jpg",
+  "gender": 0,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "夏侯惇",
+  "photo": "photos/001618_夏侯惇.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "夏侯渊",
+  "photo": "photos/001619_夏侯渊.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "夏侯镔",
+  "photo": "photos/001620_夏侯镔.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "夏侯霸",
+  "photo": "photos/001621_夏侯霸.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
  }
 ]

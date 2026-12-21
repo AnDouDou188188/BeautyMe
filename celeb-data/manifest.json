@@ -11772,5 +11772,75 @@
   "gender": 1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "赵志凌",
+  "photo": "photos/001682_赵志凌.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "赵美玲",
+  "photo": "photos/001683_赵美玲.jpg",
+  "gender": 0,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "赵雅淇",
+  "photo": "photos/001684_赵雅淇.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "赵秋生",
+  "photo": "photos/001685_赵秋生.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "赵秋荣",
+  "photo": "photos/001686_赵秋荣.jpg",
+  "gender": 0,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "赵明爱",
+  "photo": "photos/001687_赵明爱.jpg",
+  "gender": -1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "赵嘉敏",
+  "photo": "photos/001688_赵嘉敏.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "赵嘉仁",
+  "photo": "photos/001689_赵嘉仁.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "赵嘉义",
+  "photo": "photos/001690_赵嘉义.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "赵嘉良",
+  "photo": "photos/001691_赵嘉良.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
  }
 ]

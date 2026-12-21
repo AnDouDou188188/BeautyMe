@@ -136,6 +136,82 @@ export class CelebDb {
     }
   }
 
+  // ★ loadLocalVersion：沙箱版本（更新过的库）优先，其次 rawfile 内置版本
+  async loadLocalVersion(ctx: common.UIAbilityContext): Promise<number> {
+    try {
+      const p = `${ctx.filesDir}/${DB_DIR}/version.txt`;
+      if (fs.accessSync(p)) {
+        let f: fs.File | null = null;
+        try {
+          f = fs.openSync(p, fs.OpenMode.READ_ONLY);
+          const stat = fs.statSync(p);
+          const b = new ArrayBuffer(stat.size);
+          fs.readSync(f.fd, b);
+          const v = parseInt(new util.TextDecoder('utf-8')
+            .decode(new Uint8Array(b)).trim());
+          if (v > 0) {
+            this.localVersion = v;
+            return v;
+          }
+        } finally {
+          if (f) {
+            try { fs.closeSync(f); } catch (_) {}
+          }
+        }
+      }
+    } catch (_) {}
+    try {
+      const c = await ctx.resourceManager.getRawFileContent('models/celeb_version.json');
+      const text = new util.TextDecoder('utf-8').decode(c);
+      const raw = JSON.parse(text) as DbVersionRaw;
+      if (raw && typeof raw.version === 'number') {
+        this.localVersion = raw.version;
+        return raw.version;
+      }
+    } catch (_) {}
+    this.localVersion = 0;
+    return 0;
+  }
+
+  // ★ checkRemoteVersion：1=有新版本，0=已最新，-1=网络失败
+  async checkRemoteVersion(): Promise<number> {
+    const data = await this.fetchPath('version.json', 8);
+    if (!data || data.byteLength < 2) return -1;
+    try {
+      const text = new util.TextDecoder('utf-8').decode(new Uint8Array(data));
+      const raw = JSON.parse(text) as DbVersionRaw;
+      if (!raw || typeof raw.version !== 'number') return -1;
+      return raw.version > this.localVersion ? 1 : 0;
+    } catch (_) {
+      return -1;
+    }
+  }
+
+  // ★ saveLocalVersionAfterUpdate：把远端版本号写入沙箱，避免重复提示更新
+  private async saveLocalVersionAfterUpdate(ctx: common.UIAbilityContext): Promise<void> {
+    const data = await this.fetchPath('version.json', 8);
+    if (!data || data.byteLength < 2) return;
+    try {
+      const text = new util.TextDecoder('utf-8').decode(new Uint8Array(data));
+      const raw = JSON.parse(text) as DbVersionRaw;
+      if (raw && typeof raw.version === 'number') {
+        const dir = `${ctx.filesDir}/${DB_DIR}`;
+        CelebDb.ensureDir(dir);
+        let f: fs.File | null = null;
+        try {
+          f = fs.openSync(`${dir}/version.txt`,
+            fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC);
+          fs.writeSync(f.fd, `${raw.version}`);
+        } finally {
+          if (f) {
+            try { fs.closeSync(f); } catch (_) {}
+          }
+        }
+        this.localVersion = raw.version;
+      }
+    } catch (_) {}
+  }
+
   // ★ updateFromGithub：从 GitHub 下载最新明星库 → 写入沙箱 → 重新解密加载。
   //   返回新库条数（0=失败，调用方提示检查网络/仓库地址）
   async updateFromGithub(ctx: common.UIAbilityContext): Promise<number> {
@@ -150,6 +226,7 @@ export class CelebDb {
           CelebDb.ensureDir(dir);
           CelebDb.writeFile(`${dir}/${DB_NAME}`, data);
           this.count = n;
+          await this.saveLocalVersionAfterUpdate(ctx);
           return n;
         }
       }

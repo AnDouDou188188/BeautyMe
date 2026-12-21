@@ -194,6 +194,10 @@ struct Index {
   @State starCount: number = 0;
   @State starUpdating: boolean = false;
   @State starUpdatePending: boolean = false;   // 网络失败待重试
+  @State starHasNewDb: boolean = false;        // 远端有新版本
+  @State starUpdateStatus: string = '';        // 更新状态提示
+  private starVerCheckAt: number = 0;
+  private starStatusTimer: number = -1;
   private starUpdateRetry: number = 0;
   private starUpdateTimer: number = -1;
   @State starResultVisible: boolean = false;
@@ -306,7 +310,21 @@ struct Index {
     this.celebDb.init(ctx).then((n: number) => {
       this.starCount = n;
       this.starReady = n > 0;
+      if (n > 0) this.refreshStarDbVersion(ctx);
     });
+  }
+
+  // ★ 读取本地版本并检查远端是否有新版（后台，不阻塞 UI）
+  private async refreshStarDbVersion(ctx: common.UIAbilityContext): Promise<void> {
+    await this.celebDb.loadLocalVersion(ctx);
+    const r = await this.celebDb.checkRemoteVersion();
+    this.starVerCheckAt = Date.now();
+    if (r === 1) {
+      this.starHasNewDb = true;
+      if (this.starUpdateStatus === '') this.starUpdateStatus = '发现新版明星库';
+    } else if (r === 0) {
+      this.starHasNewDb = false;
+    }
   }
 
   // ★ 隐私同意：落盘同意标志后继续初始化（此后相机 onLoad 才会启动链路并申请权限）
@@ -346,6 +364,10 @@ struct Index {
     if (this.starUpdateTimer >= 0) {
       clearTimeout(this.starUpdateTimer);
       this.starUpdateTimer = -1;
+    }
+    if (this.starStatusTimer >= 0) {
+      clearTimeout(this.starStatusTimer);
+      this.starStatusTimer = -1;
     }
     try { entry.stopPipeline(); } catch (_) {}
     this.cameraService.release();
@@ -1235,7 +1257,12 @@ struct Index {
       this.beautyPanelOpen = true;  // 每次进美颜模式自动展开滑条面板
     }
     if (m !== 3) this.starResultVisible = false;
-    // 进入相似明星：若上次更新失败，后台再试一轮
+    // 进入相似明星：后台检查是否有新版；上次失败则再试一轮
+    if (m === 3 && this.starReady &&
+      Date.now() - this.starVerCheckAt > 60000) {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      this.refreshStarDbVersion(ctx);
+    }
     if (m === 3 && this.starUpdatePending && !this.starUpdating &&
       this.starUpdateTimer < 0) {
       this.starUpdateTimer = setTimeout(() => {
@@ -1804,24 +1831,45 @@ struct Index {
     }
     try {
       const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      // ★ 手动/结果页更新：先比对版本号，已最新则不重复下载
+      if (!auto) {
+        this.setStarStatus('正在检查新版本…');
+        const v = await this.celebDb.checkRemoteVersion();
+        if (v === 0) {
+          this.starHasNewDb = false;
+          this.setStarStatus(`已是最新版本（${this.starCount} 位）`, 4000);
+          this.showToast(`已是最新版本（${this.starCount} 位明星）`);
+          return;
+        }
+        if (v === 1) this.starHasNewDb = true;
+      }
+      this.setStarStatus('正在下载并解密…');
       const n = await this.celebDb.updateFromGithub(ctx);
       this.starCount = this.celebDb.total();
       this.starReady = this.starCount > 0;
       if (n > 0) {
         this.starUpdatePending = false;
         this.starUpdateRetry = 0;
+        this.starHasNewDb = false;
         if (this.starUpdateTimer >= 0) {
           clearTimeout(this.starUpdateTimer);
           this.starUpdateTimer = -1;
         }
-        this.showToast(`明星库已更新：${n} 位明星`);
-        // ★ 结果页内更新：不返回详情，直接用同一张脸重新比对
         if (fromOverlay && this.starResultVisible) {
           this.rerunStarMatch();
+          this.setStarStatus(`已更新到 ${n} 位，已重新比对`, 5000);
+          this.showToast(`明星库已更新：${n} 位，已重新比对`);
+        } else {
+          this.setStarStatus(`已更新到 ${n} 位`, 5000);
+          this.showToast(`明星库已更新：${n} 位明星`);
         }
+        this.starVerCheckAt = Date.now();
       } else {
         // 3 次都失败：不破坏本地库，标记待重试，稍后自动再试
         this.starUpdatePending = true;
+        this.setStarStatus(this.starUpdateRetry > 0 ?
+          `更新失败，仍在后台重试（${this.starUpdateRetry}/3）` :
+          '更新失败，保留本地库，稍后自动重试', 6000);
         this.showToast('更新失败（已重试 3 次），保留本地库，稍后自动重试');
         this.scheduleStarUpdateRetry();
       }
@@ -1831,6 +1879,24 @@ struct Index {
         this.processDetail = '';
       }
       this.starUpdating = false;
+    }
+  }
+
+  private setStarStatus(msg: string, clearMs: number = 0): void {
+    this.starUpdateStatus = msg;
+    if (this.starStatusTimer >= 0) {
+      clearTimeout(this.starStatusTimer);
+      this.starStatusTimer = -1;
+    }
+    if (clearMs > 0) {
+      this.starStatusTimer = setTimeout(() => {
+        this.starStatusTimer = -1;
+        if (this.starUpdatePending) {
+          this.starUpdateStatus = '更新失败，稍后自动重试';
+        } else {
+          this.starUpdateStatus = '';
+        }
+      }, clearMs);
     }
   }
 
@@ -2686,6 +2752,15 @@ struct Index {
       .layoutWeight(1)
       .scrollBar(BarState.Off)
       .edgeEffect(EdgeEffect.Spring)
+
+      if (this.starUpdateStatus !== '') {
+        Text(this.starUpdateStatus)
+          .fontSize(10)
+          .fontColor(this.starUpdatePending ? '#FFC857' : 'rgba(255,255,255,0.8)')
+          .width('100%')
+          .textAlign(TextAlign.Center)
+          .maxLines(2)
+      }
 
       Row({ space: 10 }) {
         Text(this.starFromPhoto ? '重新选择' : '重拍')
@@ -3816,20 +3891,52 @@ struct Index {
 
         // 相似明星：明星库状态 + 更新按钮（从 GitHub 下载加密库，C++ 解密）
         if (this.mode === 3 && !this.starResultVisible && !this.processing) {
-          Row({ space: 8 }) {
-            Text(this.starReady ? `明星库 ${this.starCount} 位` : '明星库未就绪')
-              .fontSize(11)
-              .fontColor(this.starReady ? 'rgba(255,255,255,0.78)' : '#FFC857')
-            Text('更新明星数据库')
-              .fontSize(12)
-              .fontWeight(FontWeight.Medium)
-              .fontColor('#1A1A1A')
-              .padding({ left: 14, right: 14, top: 6, bottom: 6 })
-              .borderRadius(14)
-              .backgroundColor('#FFFFFF')
-              .onClick(() => { this.updateStarDb(); })
+          Column({ space: 4 }) {
+            Row({ space: 8 }) {
+              Text(this.starReady ? `明星库 ${this.starCount} 位` : '明星库未就绪')
+                .fontSize(11)
+                .fontColor(this.starReady ? 'rgba(255,255,255,0.78)' : '#FFC857')
+              if (this.starHasNewDb) {
+                Text('有新版本')
+                  .fontSize(9.5)
+                  .fontColor('#1A1A1A')
+                  .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                  .borderRadius(8)
+                  .backgroundColor('#FFB240')
+              }
+              if (this.starUpdating) {
+                Row({ space: 5 }) {
+                  LoadingProgress()
+                    .width(14)
+                    .height(14)
+                    .color('#1A1A1A')
+                  Text('更新中…')
+                    .fontSize(12)
+                    .fontColor('#1A1A1A')
+                }
+                .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+                .borderRadius(14)
+                .backgroundColor('rgba(255,255,255,0.88)')
+              } else {
+                Text('更新明星数据库')
+                  .fontSize(12)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#1A1A1A')
+                  .padding({ left: 14, right: 14, top: 6, bottom: 6 })
+                  .borderRadius(14)
+                  .backgroundColor('#FFFFFF')
+                  .onClick(() => { this.updateStarDb(); })
+              }
+            }
+            .alignItems(VerticalAlign.Center)
+            if (this.starUpdateStatus !== '') {
+              Text(this.starUpdateStatus)
+                .fontSize(9.5)
+                .fontColor(this.starUpdatePending ? '#FFC857' : 'rgba(255,255,255,0.78)')
+                .maxLines(2)
+            }
           }
-          .alignItems(VerticalAlign.Center)
+          .alignItems(HorizontalAlign.Start)
           .padding({ left: 12, right: 6, top: 5, bottom: 5 })
           .borderRadius(18)
           .backgroundColor('rgba(15,15,15,0.42)')

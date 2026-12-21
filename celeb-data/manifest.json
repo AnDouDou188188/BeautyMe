@@ -8874,5 +8874,75 @@
   "gender": -1,
   "country": 3,
   "era": 0
+ },
+ {
+  "name": "费曼",
+  "photo": "photos/001268_费曼.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "门捷列夫",
+  "photo": "photos/001269_门捷列夫.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "巴斯德",
+  "photo": "photos/001270_巴斯德.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "弗莱明",
+  "photo": "photos/001271_弗莱明.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "南丁格尔",
+  "photo": "photos/001272_南丁格尔.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "吴健雄",
+  "photo": "photos/001273_吴健雄.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "高锟",
+  "photo": "photos/001274_高锟.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "朱光亚",
+  "photo": "photos/001275_朱光亚.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "吴孟超",
+  "photo": "photos/001276_吴孟超.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "钟南山",
+  "photo": "photos/001277_钟南山.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
  }
 ]

@@ -10862,5 +10862,75 @@
   "gender": 1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "聂远",
+  "photo": "photos/001552_聂远.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "聂卫平",
+  "photo": "photos/001553_聂卫平.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "巩汉林",
+  "photo": "photos/001554_巩汉林.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "巩晓彬",
+  "photo": "photos/001555_巩晓彬.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "巩峥",
+  "photo": "photos/001556_巩峥.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "晁错",
+  "photo": "photos/001557_晁错.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "晁然",
+  "photo": "photos/001558_晁然.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "利智",
+  "photo": "photos/001559_利智.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "利物浦",
+  "photo": "photos/001560_利物浦.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "师胜杰",
+  "photo": "photos/001561_师胜杰.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
  }
 ]

@@ -9952,5 +9952,75 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "屈原",
+  "photo": "photos/001422_屈原.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "杜牧",
+  "photo": "photos/001423_杜牧.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "季札",
+  "photo": "photos/001424_季札.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 2
+ },
+ {
+  "name": "江珊",
+  "photo": "photos/001425_江珊.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "林智妍",
+  "photo": "photos/001426_林智妍.jpg",
+  "gender": 0,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "钟楚红",
+  "photo": "photos/001427_钟楚红.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "邱党",
+  "photo": "photos/001428_邱党.jpg",
+  "gender": 1,
+  "country": 2,
+  "era": 0
+ },
+ {
+  "name": "邱月清",
+  "photo": "photos/001429_邱月清.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "凌烟阁二十四功臣",
+  "photo": "photos/001430_凌烟阁二十四功臣.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "柯俊雄",
+  "photo": "photos/001431_柯俊雄.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 1
  }
 ]

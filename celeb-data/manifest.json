@@ -10442,5 +10442,75 @@
   "gender": 1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "邰正宵",
+  "photo": "photos/001492_邰正宵.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "邰丽华",
+  "photo": "photos/001493_邰丽华.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "白敬亭",
+  "photo": "photos/001494_白敬亭.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "印小天",
+  "photo": "photos/001495_印小天.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "咸恩静",
+  "photo": "photos/001496_咸恩静.jpg",
+  "gender": 0,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "卓依婷",
+  "photo": "photos/001497_卓依婷.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "赖伟明",
+  "photo": "photos/001498_赖伟明.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "屠洪刚",
+  "photo": "photos/001499_屠洪刚.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "蔺瑞雪",
+  "photo": "photos/001500_蔺瑞雪.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "蒙嘉慧",
+  "photo": "photos/001501_蒙嘉慧.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

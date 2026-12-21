@@ -8972,5 +8972,75 @@
   "gender": 1,
   "country": 1,
   "era": 0
+ },
+ {
+  "name": "孙正义",
+  "photo": "photos/001282_孙正义.jpg",
+  "gender": -1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "包玉刚",
+  "photo": "photos/001283_包玉刚.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "陈毅",
+  "photo": "photos/001284_陈毅.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "林则徐",
+  "photo": "photos/001285_林则徐.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "蔡元培",
+  "photo": "photos/001286_蔡元培.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "汉武帝",
+  "photo": "photos/001287_汉武帝.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "乾隆",
+  "photo": "photos/001288_乾隆.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "岳飞",
+  "photo": "photos/001289_岳飞.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "文天祥",
+  "photo": "photos/001290_文天祥.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "刘备",
+  "photo": "photos/001291_刘备.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
  }
 ]

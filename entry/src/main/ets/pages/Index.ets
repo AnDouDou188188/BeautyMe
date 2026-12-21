@@ -2296,7 +2296,7 @@ struct Index {
       Slider({ value: p.val, min: 0, max: 100, step: 1, style: SliderStyle.OutSet })
         .layoutWeight(1)
         .selectedColor(p.color)
-        .trackColor('rgba(255,255,255,0.78)')
+        .trackColor('rgba(255,255,255,0.20)')
         .blockColor('#FFFFFF')
         .onChange((value: number, mode: SliderChangeMode) => {
           if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) {
@@ -2710,42 +2710,33 @@ struct Index {
                 .fontColor('rgba(255,255,255,0.78)')
                 .width('100%')
               ForEach(this.starHits, (hit: StarHit, idx: number) => {
-                Row({ space: 8 }) {
+                Row({ space: 10 }) {
+                  Column()
+                    .width(3)
+                    .height(18)
+                    .borderRadius(2)
+                    .backgroundColor(idx === this.starSelIdx ? '#FF6B8A' : 'rgba(0,0,0,0)')
                   Text(`${idx + 1}`)
                     .fontSize(12)
-                    .fontWeight(FontWeight.Bold)
-                    .fontColor(idx === 0 ? '#1A1A1A' : 'rgba(255,255,255,0.78)')
-                    .width(20).height(20)
+                    .fontColor(idx === this.starSelIdx ? '#FF8FB1' : 'rgba(255,255,255,0.78)')
+                    .width(22)
                     .textAlign(TextAlign.Center)
-                    .borderRadius(10)
-                    .backgroundColor(idx === 0 ? '#FFD54F' :
-                      (idx === this.starSelIdx ? '#F2547D' : 'rgba(255,255,255,0.78)'))
                   Text(hit.name)
                     .fontSize(13)
                     .fontColor('#FFFFFF')
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                     .layoutWeight(1)
-                  if (idx === this.starSelIdx) {
-                    Text('查看中')
-                      .fontSize(12)
-                      .fontColor('#FF8FB1')
-                      .padding({ left: 5, right: 5, top: 2, bottom: 2 })
-                      .borderRadius(6)
-                      .backgroundColor('rgba(242,84,125,0.18)')
-                  }
                   Text(`${hit.sim.toFixed(2)}%`)
                     .fontSize(13)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(idx === 0 ? '#FFD54F' : '#50AAFF')
+                    .fontWeight(idx === this.starSelIdx ? FontWeight.Medium : FontWeight.Regular)
+                    .fontColor(idx === this.starSelIdx ? '#FFFFFF' : 'rgba(255,255,255,0.78)')
                 }
                 .width('100%')
-                .padding({ left: 10, right: 10, top: 6, bottom: 6 })
-                .borderRadius(12)
+                .padding({ left: 6, right: 12, top: 8, bottom: 8 })
+                .borderRadius(10)
                 .backgroundColor(idx === this.starSelIdx ?
-                  'rgba(242,84,125,0.20)' : 'rgba(255,255,255,0.78)')
-                .border({ width: 1, color: idx === this.starSelIdx ?
-                  'rgba(242,84,125,0.70)' : 'rgba(0,0,0,0)' })
+                  'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0)')
                 .onClick(() => { this.selectStar(idx); })
               }, (hit: StarHit, idx: number) => `${hit.name}_${idx}_${hit.sim}`)
             }
@@ -3188,7 +3179,7 @@ struct Index {
             .borderRadius(12)
             .border({
               width: this.photoSelIdx === idx ? 2 : 1.2,
-              color: this.photoSelIdx === idx ? FACE_PALETTE[idx % FACE_PALETTE.length] : 'rgba(255,255,255,0.78)',
+              color: this.photoSelIdx === idx ? FACE_PALETTE[idx % FACE_PALETTE.length] : 'rgba(255,255,255,0.20)',
               style: this.photoSelIdx === idx ? BorderStyle.Solid : BorderStyle.Dashed
             })
             .onClick(() => { this.photoSelectFace(idx); })
@@ -3423,11 +3414,11 @@ struct Index {
                   }
                   .alignItems(VerticalAlign.Bottom)
                   Text(f.gender === 0 ? '女' : (f.gender === 1 ? '男' : '人脸'))
-                    .fontSize(11.5)
+                    .fontSize(12)
                     .fontColor('#FFFFFF')
                   if (f.age >= 0) {
                     Text(`${f.age}岁`)
-                      .fontSize(11.5)
+                      .fontSize(12)
                       .fontColor('rgba(255,255,255,0.82)')
                   }
                   Text('实时评分')

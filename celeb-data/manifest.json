@@ -9602,5 +9602,75 @@
   "gender": 0,
   "country": 1,
   "era": 0
+ },
+ {
+  "name": "元斌",
+  "photo": "photos/001372_元斌.jpg",
+  "gender": 1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "李敏镐",
+  "photo": "photos/001373_李敏镐.jpg",
+  "gender": 1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "蔡琳",
+  "photo": "photos/001374_蔡琳.jpg",
+  "gender": 0,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "深田恭子",
+  "photo": "photos/001375_深田恭子.jpg",
+  "gender": 0,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "滨边美波",
+  "photo": "photos/001376_滨边美波.jpg",
+  "gender": 0,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "菅野美穗",
+  "photo": "photos/001377_菅野美穗.jpg",
+  "gender": 0,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "桐谷美玲",
+  "photo": "photos/001378_桐谷美玲.jpg",
+  "gender": 1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "生田斗真",
+  "photo": "photos/001379_生田斗真.jpg",
+  "gender": 0,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "织田裕二",
+  "photo": "photos/001380_织田裕二.jpg",
+  "gender": 1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "江口洋介",
+  "photo": "photos/001381_江口洋介.jpg",
+  "gender": 1,
+  "country": 1,
+  "era": 0
  }
 ]

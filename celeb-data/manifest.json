@@ -10162,5 +10162,75 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "井胧",
+  "photo": "photos/001452_井胧.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "富二代",
+  "photo": "photos/001453_富二代.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "巫哲",
+  "photo": "photos/001454_巫哲.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "巫刚",
+  "photo": "photos/001455_巫刚.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "巫启贤",
+  "photo": "photos/001456_巫启贤.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "焦晃",
+  "photo": "photos/001457_焦晃.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "焦恩俊",
+  "photo": "photos/001458_焦恩俊.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "侯明昊",
+  "photo": "photos/001459_侯明昊.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "侯耀文",
+  "photo": "photos/001460_侯耀文.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "侯佩岑",
+  "photo": "photos/001461_侯佩岑.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

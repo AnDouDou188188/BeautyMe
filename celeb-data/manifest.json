@@ -9112,5 +9112,75 @@
   "gender": -1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "三毛",
+  "photo": "photos/001302_三毛.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 2
+ },
+ {
+  "name": "琼瑶",
+  "photo": "photos/001303_琼瑶.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "金庸",
+  "photo": "photos/001304_金庸.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "梁羽生",
+  "photo": "photos/001305_梁羽生.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "徐悲鸿",
+  "photo": "photos/001306_徐悲鸿.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 2
+ },
+ {
+  "name": "张大千",
+  "photo": "photos/001307_张大千.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "吴冠中",
+  "photo": "photos/001308_吴冠中.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "傅抱石",
+  "photo": "photos/001309_傅抱石.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "黄宾虹",
+  "photo": "photos/001310_黄宾虹.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "李可染",
+  "photo": "photos/001311_李可染.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
  }
 ]

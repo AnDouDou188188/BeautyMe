@@ -10652,5 +10652,75 @@
   "gender": 1,
   "country": 0,
   "era": 1
+ },
+ {
+  "name": "庄国栋",
+  "photo": "photos/001522_庄国栋.jpg",
+  "gender": 0,
+  "country": 2,
+  "era": 0
+ },
+ {
+  "name": "瞿颖",
+  "photo": "photos/001523_瞿颖.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "晏紫东",
+  "photo": "photos/001524_晏紫东.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "晏殊",
+  "photo": "photos/001525_晏殊.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 2
+ },
+ {
+  "name": "晏婴",
+  "photo": "photos/001526_晏婴.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "柴荣",
+  "photo": "photos/001527_柴荣.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "温峥嵘",
+  "photo": "photos/001528_温峥嵘.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "阎维文",
+  "photo": "photos/001529_阎维文.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "阎肃",
+  "photo": "photos/001530_阎肃.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "阎鹤祥",
+  "photo": "photos/001531_阎鹤祥.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
  }
 ]

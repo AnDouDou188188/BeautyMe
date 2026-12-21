@@ -1301,12 +1301,22 @@ class Builder:
         (repo_dir / "manifest.json").write_text(
             json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
         self.log(f"[写入] celebs.db {len(db) / 1024:.1f} KB / {len(records)} 位明星（均有照片）")
+        # ★ 版本号：App 用它判断"是否有新版数据库"（毫秒时间戳，单调递增）
+        ver = {
+            "version": int(time.time() * 1000),
+            "count": len(records),
+            "updated": time.strftime("%Y-%m-%d %H:%M:%S"),
+        }
+        (repo_dir / "version.json").write_text(
+            json.dumps(ver, ensure_ascii=False, indent=1), encoding="utf-8")
         if cfg.get("copy_rawfile", True):
             dest = Path(cfg["rawfile_models"]) / "celebs.db"
             try:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(repo_dir / "celebs.db", dest)
-                self.log(f"[内置] 已写入 {dest}")
+                shutil.copyfile(repo_dir / "version.json",
+                                Path(cfg["rawfile_models"]) / "celeb_version.json")
+                self.log(f"[内置] 已写入 {dest}（版本 {ver['version']}）")
                 # ★ 经典照缩略图打包进 rawfile：App 离线也能显示"我 vs 明星"照片。
                 #   320×320 JPEG q82，约 10~20KB/张，1500 位约 25MB。
                 if cfg.get("bundle_photos", True) and len(records) <= 5000:
@@ -1595,17 +1605,19 @@ def run_gui():
         start(False, False, True)
 
     ttk.Button(btns, text="开始构建", command=lambda: start(False)).pack(side="left")
-    ttk.Button(btns, text="仅生成名单", command=lambda: start(False, True)).pack(side="left", padx=8)
-    ttk.Button(btns, text="补齐缺失（按名单补照片入库）",
-               command=lambda: start(False, False, False, False, True)).pack(side="left", padx=8)
-    ttk.Button(btns, text="重建数据库（清空库/照片，保留名单）",
-               command=rebuild).pack(side="left", padx=8)
-    ttk.Button(btns, text="去重清理（同图/近重复特征）",
-               command=lambda: start(False, False, False, False, False, True)).pack(side="left", padx=8)
-    ttk.Button(btns, text="重算特征（用已有照片，不重下）",
-               command=lambda: start(False, False, False, True)).pack(side="left", padx=8)
-    ttk.Button(btns, text="快速测试（10位/3张，写入 _quicktest）",
-               command=lambda: start(True)).pack(side="left")
+    ttk.Button(btns, text="仅生成名单", command=lambda: start(False, True)).pack(side="left", padx=6)
+    ttk.Button(btns, text="补齐缺失",
+               command=lambda: start(False, False, False, False, True)).pack(side="left", padx=6)
+    ttk.Button(btns, text="重建数据库",
+               command=rebuild).pack(side="left", padx=6)
+    ttk.Button(btns, text="去重清理",
+               command=lambda: start(False, False, False, False, False, True)).pack(side="left", padx=6)
+    ttk.Button(btns, text="质量体检",
+               command=lambda: start(False, False, False, False, False, False, True)).pack(side="left", padx=6)
+    ttk.Button(btns, text="重算特征",
+               command=lambda: start(False, False, False, True)).pack(side="left", padx=6)
+    ttk.Button(btns, text="快速测试",
+               command=lambda: start(True)).pack(side="left", padx=6)
     ttk.Button(btns, text="停止", command=halt).pack(side="left")
     ttk.Label(btns, text="提示：严格校验单人正脸；失败原因会打印在日志").pack(side="right")
 

@@ -8804,5 +8804,75 @@
   "gender": -1,
   "country": 3,
   "era": 0
+ },
+ {
+  "name": "爱迪生",
+  "photo": "photos/001258_爱迪生.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "诺贝尔",
+  "photo": "photos/001259_诺贝尔.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "伽利略",
+  "photo": "photos/001260_伽利略.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "哥白尼",
+  "photo": "photos/001261_哥白尼.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "开普勒",
+  "photo": "photos/001262_开普勒.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "法拉第",
+  "photo": "photos/001263_法拉第.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "麦克斯韦",
+  "photo": "photos/001264_麦克斯韦.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "玻尔",
+  "photo": "photos/001265_玻尔.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "海森堡",
+  "photo": "photos/001266_海森堡.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "薛定谔",
+  "photo": "photos/001267_薛定谔.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
  }
 ]

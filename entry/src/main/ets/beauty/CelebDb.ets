@@ -8,6 +8,7 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { http } from '@kit.NetworkKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { image } from '@kit.ImageKit';
+import { util } from '@kit.ArkTS';
 import entry from 'libentry.so';
 
 // ★ 明星库数据源：BeautyMe 仓库下的 celeb-data 目录（由 tools/celeb_db_builder.py 生成）。
@@ -75,8 +76,16 @@ interface StarMatchRaw {
   results: StarHitRaw[];
 }
 
+// ★ 数据库版本（celeb-data/version.json；用于判断是否有新版）
+interface DbVersionRaw {
+  version: number;
+  count: number;
+  updated: string;
+}
+
 export class CelebDb {
   private count: number = 0;
+  private localVersion: number = 0;
   private activeBase: string = '';
   private photoCache: Map<string, image.PixelMap> = new Map<string, image.PixelMap>();
   private photoKeys: string[] = [];

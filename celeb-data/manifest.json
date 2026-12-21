@@ -8668,281 +8668,309 @@
  {
   "name": "杨振宁",
   "photo": "photos/001238_杨振宁.jpg",
-  "gender": -1,
-  "country": 3,
-  "era": 0
- },
- {
-  "name": "李政道",
-  "photo": "photos/001239_李政道.jpg",
-  "gender": -1,
-  "country": 3,
-  "era": 0
- },
- {
-  "name": "丁肇中",
-  "photo": "photos/001240_丁肇中.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "邓稼先",
   "photo": "photos/001241_邓稼先.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "华罗庚",
   "photo": "photos/001242_华罗庚.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "陈景润",
   "photo": "photos/001243_陈景润.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "苏步青",
   "photo": "photos/001244_苏步青.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "竺可桢",
   "photo": "photos/001245_竺可桢.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "茅以升",
   "photo": "photos/001246_茅以升.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "钱伟长",
   "photo": "photos/001247_钱伟长.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "钱三强",
   "photo": "photos/001248_钱三强.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "郭永怀",
   "photo": "photos/001249_郭永怀.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "王淦昌",
   "photo": "photos/001250_王淦昌.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "赵九章",
   "photo": "photos/001251_赵九章.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "爱因斯坦",
   "photo": "photos/001252_爱因斯坦.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "牛顿",
   "photo": "photos/001253_牛顿.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "达尔文",
   "photo": "photos/001254_达尔文.jpg",
-  "gender": -1,
-  "country": 3,
-  "era": 0
- },
- {
-  "name": "居里夫人",
-  "photo": "photos/001255_居里夫人.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "霍金",
   "photo": "photos/001256_霍金.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "图灵",
   "photo": "photos/001257_图灵.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "爱迪生",
   "photo": "photos/001258_爱迪生.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "诺贝尔",
   "photo": "photos/001259_诺贝尔.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "伽利略",
   "photo": "photos/001260_伽利略.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "哥白尼",
   "photo": "photos/001261_哥白尼.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "开普勒",
   "photo": "photos/001262_开普勒.jpg",
-  "gender": -1,
-  "country": 3,
-  "era": 0
- },
- {
-  "name": "法拉第",
-  "photo": "photos/001263_法拉第.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "麦克斯韦",
   "photo": "photos/001264_麦克斯韦.jpg",
-  "gender": -1,
-  "country": 3,
-  "era": 0
- },
- {
-  "name": "玻尔",
-  "photo": "photos/001265_玻尔.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "海森堡",
   "photo": "photos/001266_海森堡.jpg",
-  "gender": -1,
-  "country": 3,
-  "era": 0
- },
- {
-  "name": "薛定谔",
-  "photo": "photos/001267_薛定谔.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "费曼",
   "photo": "photos/001268_费曼.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "门捷列夫",
   "photo": "photos/001269_门捷列夫.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "巴斯德",
   "photo": "photos/001270_巴斯德.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "弗莱明",
   "photo": "photos/001271_弗莱明.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "南丁格尔",
   "photo": "photos/001272_南丁格尔.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "吴健雄",
   "photo": "photos/001273_吴健雄.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "高锟",
   "photo": "photos/001274_高锟.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "朱光亚",
   "photo": "photos/001275_朱光亚.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "吴孟超",
   "photo": "photos/001276_吴孟超.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "钟南山",
   "photo": "photos/001277_钟南山.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
+  "era": 0
+ },
+ {
+  "name": "李政道",
+  "photo": "photos/001272_李政道.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "丁肇中",
+  "photo": "photos/001273_丁肇中.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "陈薇",
+  "photo": "photos/001274_陈薇.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "黄旭华",
+  "photo": "photos/001275_黄旭华.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "李彦宏",
+  "photo": "photos/001276_李彦宏.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "柳传志",
+  "photo": "photos/001277_柳传志.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "比尔·盖茨",
+  "photo": "photos/001278_比尔_盖茨.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "杰夫·贝索斯",
+  "photo": "photos/001279_杰夫_贝索斯.jpg",
+  "gender": -1,
+  "country": 2,
+  "era": 0
+ },
+ {
+  "name": "沃伦·巴菲特",
+  "photo": "photos/001280_沃伦_巴菲特.jpg",
+  "gender": 1,
+  "country": 2,
+  "era": 0
+ },
+ {
+  "name": "松下幸之助",
+  "photo": "photos/001281_松下幸之助.jpg",
+  "gender": 1,
+  "country": 1,
   "era": 0
  }
 ]

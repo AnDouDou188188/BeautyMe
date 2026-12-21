@@ -1620,10 +1620,10 @@ struct Index {
         ptsFrame.push(f.points[pi + 1] * sh);
       }
       let hits: StarHit[] = this.celebDb.matchFrame(cap.buf, cap.w, cap.h,
-        ptsFrame, f.gender, 5);
+        ptsFrame, f.gender, 10);
       if (hits.length === 0) {
         // 模型未就绪/特征失败时兜底：几何特征检索
-        hits = this.celebDb.match(f.points, 5);
+        hits = this.celebDb.match(f.points, 10);
       }
       this.starQBuf = cap.buf;
       this.starQW = cap.w;
@@ -1696,9 +1696,9 @@ struct Index {
       } catch (_) {}
       this.starFacePm = facePm;
       let hits: StarHit[] = this.celebDb.matchFrame(buf, this.photoW, this.photoH,
-        ptsFrame, f.gender, 5);
+        ptsFrame, f.gender, 10);
       if (hits.length === 0) {
-        hits = this.celebDb.match(f.points, 5);
+        hits = this.celebDb.match(f.points, 10);
       }
       this.starQBuf = buf;
       this.starQW = this.photoW;
@@ -1725,6 +1725,17 @@ struct Index {
       this.processing = false;
       this.processDetail = '';
     }
+  }
+
+  // ★ runStarFromLive：实时人脸详情卡 → 相似明星。
+  //   直接走相机快门同款流程（取帧 + 静图分析 + SFace 比对）。
+  private runStarFromLive(): void {
+    if (this.selectedTid < 0) {
+      this.showToast('请先点选一张人脸');
+      return;
+    }
+    if (this.processing || this.starUpdating) return;
+    this.runStarMode();
   }
 
   // ★ playStarFx：随机 10 种入场过渡动画之一（StarTransitionFx 提供参数）
@@ -1904,8 +1915,8 @@ struct Index {
   private rerunStarMatch(): void {
     if (!this.starQBuf || this.starQPts.length < 212) return;
     let hits: StarHit[] = this.celebDb.matchFrame(this.starQBuf, this.starQW,
-      this.starQH, this.starQPts, this.starQGender, 5);
-    if (hits.length === 0) hits = this.celebDb.match(this.starQPts, 5);
+      this.starQH, this.starQPts, this.starQGender, 10);
+    if (hits.length === 0) hits = this.celebDb.match(this.starQPts, 10);
     this.starHits = hits;
     this.starSelIdx = 0;
     this.starPhotoPm = null;
@@ -2285,7 +2296,7 @@ struct Index {
       Slider({ value: p.val, min: 0, max: 100, step: 1, style: SliderStyle.OutSet })
         .layoutWeight(1)
         .selectedColor(p.color)
-        .trackColor('rgba(255,255,255,0.22)')
+        .trackColor('rgba(255,255,255,0.78)')
         .blockColor('#FFFFFF')
         .onChange((value: number, mode: SliderChangeMode) => {
           if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) {
@@ -2311,8 +2322,8 @@ struct Index {
       ForEach(COMP_LABELS, (label: string, idx: number) => {
         Column({ space: 2 }) {
           Text(label)
-            .fontSize(10)
-            .fontColor('rgba(255,255,255,0.65)')
+            .fontSize(12)
+            .fontColor('rgba(255,255,255,0.78)')
           Text(score.comps[idx] >= 0 ? `${score.comps[idx]}` : '-')
             .fontSize(13)
             .fontWeight(FontWeight.Bold)
@@ -2320,7 +2331,7 @@ struct Index {
         }
         .padding({ left: 8, right: 8, top: 6, bottom: 6 })
         .borderRadius(10)
-        .backgroundColor('rgba(255,255,255,0.12)')
+        .backgroundColor('rgba(255,255,255,0.10)')
       }, (label: string, idx: number) => `${label}_${idx}`)
     }
     .width('100%')
@@ -2349,7 +2360,7 @@ struct Index {
       .layoutWeight(1)
       Text(caption)
         .fontSize(12)
-        .fontColor('rgba(255,255,255,0.65)')
+        .fontColor('rgba(255,255,255,0.78)')
       Text(scoreText)
         .fontSize(30)
         .fontWeight(FontWeight.Bold)
@@ -2391,12 +2402,12 @@ struct Index {
           Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Center }) {
             ForEach(this.facePairs, (pair: string, idx: number) => {
               Text(pair)
-                .fontSize(11)
+                .fontSize(12)
                 .fontColor('#FFFFFF')
                 .padding({ left: 12, right: 12, top: 5, bottom: 5 })
                 .margin(3)
                 .borderRadius(12)
-                .backgroundColor('rgba(255,255,255,0.14)')
+                .backgroundColor('rgba(255,255,255,0.10)')
             }, (pair: string, idx: number) => `${pair}_${idx}`)
           }
           .width('100%')
@@ -2406,27 +2417,27 @@ struct Index {
         if (this.compDeltas.length > 0) {
           Column({ space: 6 }) {
             Text('主体脸细项提升')
-              .fontSize(11)
-              .fontColor('rgba(255,255,255,0.6)')
+              .fontSize(12)
+              .fontColor('rgba(255,255,255,0.78)')
             Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Center }) {
               ForEach(this.compDeltas, (d: CompDelta, idx: number) => {
                 Row({ space: 5 }) {
                   Text(d.label)
-                    .fontSize(10)
-                    .fontColor('rgba(255,255,255,0.7)')
+                    .fontSize(12)
+                    .fontColor('rgba(255,255,255,0.78)')
                   Text(`${d.before >= 0 ? d.before : '-'}→${d.after >= 0 ? d.after : '-'}`)
-                    .fontSize(11)
+                    .fontSize(12)
                     .fontColor('#FFFFFF')
                   Text(d.delta > 0 ? `+${d.delta}` : `${d.delta}`)
-                    .fontSize(11)
+                    .fontSize(12)
                     .fontWeight(FontWeight.Bold)
                     .fontColor(d.delta > 0 ? '#00EBB2' :
-                      (d.delta < 0 ? '#FF7A7A' : 'rgba(255,255,255,0.55)'))
+                      (d.delta < 0 ? '#FF7A7A' : 'rgba(255,255,255,0.78)'))
                 }
                 .padding({ left: 10, right: 10, top: 4, bottom: 4 })
                 .margin(3)
                 .borderRadius(10)
-                .backgroundColor('rgba(255,255,255,0.12)')
+                .backgroundColor('rgba(255,255,255,0.10)')
               }, (d: CompDelta, idx: number) => `${d.label}_${idx}_${d.before}_${d.after}`)
             }
             .width('100%')
@@ -2444,7 +2455,7 @@ struct Index {
         if (this.mode === 1) {
           Text(this.beautyInfo())
             .fontSize(12)
-            .fontColor('rgba(255,255,255,0.68)')
+            .fontColor('rgba(255,255,255,0.78)')
             .margin({ top: 4 })
         }
         if (this.resultPm) {
@@ -2508,7 +2519,7 @@ struct Index {
           .textAlign(TextAlign.Center)
           .padding({ top: 11, bottom: 11 })
           .borderRadius(24)
-          .border({ width: 1, color: 'rgba(255,255,255,0.55)' })
+          .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
           .onClick(() => { this.closeResult(); })
       }
       .width('100%')
@@ -2538,8 +2549,8 @@ struct Index {
         .fontWeight(FontWeight.Bold)
         .fontColor('#FFFFFF')
       Text('基于 106 点五官几何特征 · 综合相似度与分项详情（娱乐参考）')
-        .fontSize(11)
-        .fontColor('rgba(255,255,255,0.55)')
+        .fontSize(12)
+        .fontColor('rgba(255,255,255,0.78)')
 
       Scroll() {
         Column({ space: 12 }) {
@@ -2550,7 +2561,7 @@ struct Index {
                 Column()
                   .width('100%').height('100%')
                   .borderRadius(16)
-                  .backgroundColor('rgba(255,255,255,0.07)')
+                  .backgroundColor('rgba(255,255,255,0.10)')
                 if (this.starFacePm) {
                   Image(this.starFacePm)
                     .width('100%').height('100%')
@@ -2564,7 +2575,7 @@ struct Index {
               .layoutWeight(1)
               .borderRadius(16)
               .clip(true)
-              .border({ width: 1, color: 'rgba(255,255,255,0.18)' })
+              .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
               Text(this.starFaceCaption())
                 .fontSize(12)
                 .fontWeight(FontWeight.Medium)
@@ -2578,7 +2589,7 @@ struct Index {
                 Column()
                   .width('100%').height('100%')
                   .borderRadius(16)
-                  .backgroundColor('rgba(255,255,255,0.07)')
+                  .backgroundColor('rgba(255,255,255,0.10)')
                 if (this.starPhotoPm) {
                   Image(this.starPhotoPm)
                     .width('100%').height('100%')
@@ -2593,15 +2604,15 @@ struct Index {
                       .height(28)
                       .color('#FF8FB1')
                     Text('照片加载中…')
-                      .fontSize(10)
-                      .fontColor('rgba(255,255,255,0.55)')
+                      .fontSize(12)
+                      .fontColor('rgba(255,255,255,0.78)')
                   }
                   .justifyContent(FlexAlign.Center)
                   .alignItems(HorizontalAlign.Center)
                 } else {
                   Text('暂无照片')
                     .fontSize(12)
-                    .fontColor('rgba(255,255,255,0.35)')
+                    .fontColor('rgba(255,255,255,0.78)')
                 }
               }
               .width('100%')
@@ -2636,12 +2647,12 @@ struct Index {
                 .margin({ left: 2, bottom: 8 })
               Text('相似度')
                 .fontSize(12)
-                .fontColor('rgba(255,255,255,0.6)')
+                .fontColor('rgba(255,255,255,0.78)')
                 .margin({ left: 8, bottom: 10 })
               Blank()
               Text(this.starTopMeta)
                 .fontSize(12)
-                .fontColor('rgba(255,255,255,0.72)')
+                .fontColor('rgba(255,255,255,0.78)')
                 .margin({ bottom: 10 })
             }
             .width('100%')
@@ -2659,23 +2670,23 @@ struct Index {
                 Blank()
                 Text(this.starSelectedCos() >= 0 ?
                   `余弦 ${this.starSelectedCos().toFixed(3)}` : '余弦 -')
-                  .fontSize(11)
-                  .fontColor('rgba(255,255,255,0.6)')
+                  .fontSize(12)
+                  .fontColor('rgba(255,255,255,0.78)')
               }
               .width('100%')
               ForEach(this.starSelectedParts(), (p: StarPart, idx: number) => {
                 Row({ space: 8 }) {
                   Text(p.label)
-                    .fontSize(11)
-                    .fontColor('rgba(255,255,255,0.72)')
+                    .fontSize(12)
+                    .fontColor('rgba(255,255,255,0.78)')
                     .width(34)
                   Progress({ value: p.sim >= 0 ? p.sim : 0, total: 100,
                     type: ProgressType.Linear })
                     .layoutWeight(1)
                     .color('#5AD1FF')
-                    .backgroundColor('rgba(255,255,255,0.12)')
+                    .backgroundColor('rgba(255,255,255,0.10)')
                   Text(p.sim >= 0 ? `${p.sim}` : '-')
-                    .fontSize(11)
+                    .fontSize(12)
                     .fontColor('#FFFFFF')
                     .width(24)
                     .textAlign(TextAlign.End)
@@ -2688,27 +2699,27 @@ struct Index {
             .width('100%')
             .padding(10)
             .borderRadius(14)
-            .backgroundColor('rgba(255,255,255,0.06)')
+            .backgroundColor('rgba(255,255,255,0.10)')
           }
 
           // 排行榜：点击任意一条切换当前查看的明星与详情
           if (this.starHits.length > 0) {
             Column({ space: 6 }) {
               Text('相似排行榜 · 点击切换查看')
-                .fontSize(11)
-                .fontColor('rgba(255,255,255,0.55)')
+                .fontSize(12)
+                .fontColor('rgba(255,255,255,0.78)')
                 .width('100%')
               ForEach(this.starHits, (hit: StarHit, idx: number) => {
                 Row({ space: 8 }) {
                   Text(`${idx + 1}`)
-                    .fontSize(11)
+                    .fontSize(12)
                     .fontWeight(FontWeight.Bold)
-                    .fontColor(idx === 0 ? '#1A1A1A' : 'rgba(255,255,255,0.75)')
+                    .fontColor(idx === 0 ? '#1A1A1A' : 'rgba(255,255,255,0.78)')
                     .width(20).height(20)
                     .textAlign(TextAlign.Center)
                     .borderRadius(10)
                     .backgroundColor(idx === 0 ? '#FFD54F' :
-                      (idx === this.starSelIdx ? '#F2547D' : 'rgba(255,255,255,0.14)'))
+                      (idx === this.starSelIdx ? '#F2547D' : 'rgba(255,255,255,0.78)'))
                   Text(hit.name)
                     .fontSize(13)
                     .fontColor('#FFFFFF')
@@ -2717,7 +2728,7 @@ struct Index {
                     .layoutWeight(1)
                   if (idx === this.starSelIdx) {
                     Text('查看中')
-                      .fontSize(9)
+                      .fontSize(12)
                       .fontColor('#FF8FB1')
                       .padding({ left: 5, right: 5, top: 2, bottom: 2 })
                       .borderRadius(6)
@@ -2732,7 +2743,7 @@ struct Index {
                 .padding({ left: 10, right: 10, top: 6, bottom: 6 })
                 .borderRadius(12)
                 .backgroundColor(idx === this.starSelIdx ?
-                  'rgba(242,84,125,0.20)' : 'rgba(255,255,255,0.08)')
+                  'rgba(242,84,125,0.20)' : 'rgba(255,255,255,0.78)')
                 .border({ width: 1, color: idx === this.starSelIdx ?
                   'rgba(242,84,125,0.70)' : 'rgba(0,0,0,0)' })
                 .onClick(() => { this.selectStar(idx); })
@@ -2755,8 +2766,8 @@ struct Index {
 
       if (this.starUpdateStatus !== '') {
         Text(this.starUpdateStatus)
-          .fontSize(10)
-          .fontColor(this.starUpdatePending ? '#FFC857' : 'rgba(255,255,255,0.8)')
+          .fontSize(12)
+          .fontColor(this.starUpdatePending ? '#FFC857' : 'rgba(255,255,255,0.80)')
           .width('100%')
           .textAlign(TextAlign.Center)
           .maxLines(2)
@@ -2770,7 +2781,7 @@ struct Index {
           .textAlign(TextAlign.Center)
           .padding({ top: 11, bottom: 11 })
           .borderRadius(24)
-          .border({ width: 1, color: 'rgba(255,255,255,0.55)' })
+          .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
           .onClick(() => {
             if (this.starFromPhoto) {
               this.closePhoto();
@@ -2846,7 +2857,7 @@ struct Index {
             .width('100%')
             .height('100%')
             .borderRadius(10)
-            .backgroundColor('rgba(255,255,255,0.06)')
+            .backgroundColor('rgba(255,255,255,0.10)')
           if (this.photoSelPm) {
             Image(this.photoSelPm)
               .width('100%')
@@ -2867,28 +2878,28 @@ struct Index {
               .fontWeight(FontWeight.Bold)
               .fontColor(FACE_PALETTE[this.photoSelIdx >= 0 ? this.photoSelIdx % FACE_PALETTE.length : 0])
             Text('分')
-              .fontSize(10)
-              .fontColor('rgba(255,255,255,0.70)')
+              .fontSize(12)
+              .fontColor('rgba(255,255,255,0.78)')
               .margin({ left: 2, bottom: 4 })
           }
           .alignItems(VerticalAlign.Bottom)
           Text(this.photoSelGender === 0 ? '女' : (this.photoSelGender === 1 ? '男' : '人脸'))
-            .fontSize(11)
+            .fontSize(12)
             .fontColor('#FFFFFF')
           if (this.photoSelAge >= 0) {
             Text(`${this.photoSelAge}岁`)
-              .fontSize(11)
+              .fontSize(12)
               .fontColor('rgba(255,255,255,0.82)')
           }
           Text(this.photoSelIdx >= 0 ?
             `人脸 ${this.photoSelIdx + 1}/${this.photoFaces.length} · 照片评分` : '照片评分')
-            .fontSize(9.5)
-            .fontColor('rgba(255,255,255,0.45)')
+            .fontSize(12)
+            .fontColor('rgba(255,255,255,0.78)')
             .maxLines(1)
             .margin({ top: 2 })
           if (this.photoSelGlasses() > 0) {
             Text(this.photoSelGlasses() === 2 ? '疑似墨镜 · 建议摘下后重试' : '疑似眼镜 · 识别可能不准')
-              .fontSize(9.5)
+              .fontSize(12)
               .fontColor('#FFD750')
               .maxLines(1)
           }
@@ -2906,8 +2917,8 @@ struct Index {
             .shadow({ radius: 10, color: 'rgba(242,84,125,0.5)', offsetY: 3 })
             .onClick(() => { this.runStarFromPhoto(); })
           Text('AI 撞脸')
-            .fontSize(9.5)
-            .fontColor('rgba(255,255,255,0.5)')
+            .fontSize(12)
+            .fontColor('rgba(255,255,255,0.78)')
         }
         .width(88)
         .height(96)
@@ -2922,7 +2933,7 @@ struct Index {
           .layoutWeight(1)
           .height(26)
           .textAlign(TextAlign.Center)
-          .fontSize(11)
+          .fontSize(12)
           .fontWeight(this.photoTab === 0 ? FontWeight.Bold : FontWeight.Regular)
           .fontColor(this.photoTab === 0 ? '#101010' : 'rgba(255,255,255,0.78)')
           .borderRadius(13)
@@ -2932,7 +2943,7 @@ struct Index {
           .layoutWeight(1)
           .height(26)
           .textAlign(TextAlign.Center)
-          .fontSize(11)
+          .fontSize(12)
           .fontWeight(this.photoTab === 1 ? FontWeight.Bold : FontWeight.Regular)
           .fontColor(this.photoTab === 1 ? '#101010' : 'rgba(255,255,255,0.78)')
           .borderRadius(13)
@@ -2942,7 +2953,7 @@ struct Index {
           .layoutWeight(1)
           .height(26)
           .textAlign(TextAlign.Center)
-          .fontSize(11)
+          .fontSize(12)
           .fontWeight(this.photoTab === 2 ? FontWeight.Bold : FontWeight.Regular)
           .fontColor(this.photoTab === 2 ? '#101010' : 'rgba(255,255,255,0.78)')
           .borderRadius(13)
@@ -2952,8 +2963,8 @@ struct Index {
       .width('100%')
       .padding(3)
       .borderRadius(16)
-      .backgroundColor('rgba(255,255,255,0.12)')
-      .border({ width: 1, color: 'rgba(255,255,255,0.10)' })
+      .backgroundColor('rgba(255,255,255,0.10)')
+      .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
 
       // 三页叠放：切换只改透明度/位移，卡片高度不跳动
       Stack({ alignContent: Alignment.TopStart }) {
@@ -2962,7 +2973,7 @@ struct Index {
           ForEach(COMP_LABELS, (label: string, idx: number) => {
             Row({ space: 7 }) {
               Text(label)
-                .fontSize(11)
+                .fontSize(12)
                 .fontColor('rgba(255,255,255,0.82)')
                 .width(26)
               Stack({ alignContent: Alignment.Start }) {
@@ -2970,7 +2981,7 @@ struct Index {
                   .width('100%')
                   .height(4)
                   .borderRadius(2)
-                  .backgroundColor('rgba(255,255,255,0.14)')
+                  .backgroundColor('rgba(255,255,255,0.10)')
                 Column()
                   .width(this.photoComps[idx] >= 0 ? `${this.photoComps[idx]}%` : '0%')
                   .height(4)
@@ -2979,7 +2990,7 @@ struct Index {
               }
               .layoutWeight(1)
               Text(this.photoComps[idx] >= 0 ? `${this.photoComps[idx]}` : '-')
-                .fontSize(11)
+                .fontSize(12)
                 .fontWeight(FontWeight.Medium)
                 .fontColor('#FFFFFF')
                 .width(22)
@@ -3001,7 +3012,7 @@ struct Index {
           ForEach(this.traitsOfComps(this.photoComps, -1), (t: TraitScore, idx: number) => {
             Row({ space: 6 }) {
               Text(t.label)
-                .fontSize(10)
+                .fontSize(12)
                 .fontColor('rgba(255,255,255,0.80)')
                 .width(62)
               Stack({ alignContent: Alignment.Start }) {
@@ -3009,7 +3020,7 @@ struct Index {
                   .width('100%')
                   .height(3)
                   .borderRadius(2)
-                  .backgroundColor('rgba(255,255,255,0.14)')
+                  .backgroundColor('rgba(255,255,255,0.10)')
                 Column()
                   .width(`${t.value}%`)
                   .height(3)
@@ -3018,11 +3029,11 @@ struct Index {
               }
               .layoutWeight(1)
               Text(this.traitLevel(t.value))
-                .fontSize(9.5)
+                .fontSize(12)
                 .fontColor(this.traitColor(t.value))
                 .width(34)
               Text(`${t.value}`)
-                .fontSize(10)
+                .fontSize(12)
                 .fontWeight(FontWeight.Medium)
                 .fontColor('#FFFFFF')
                 .width(20)
@@ -3032,19 +3043,19 @@ struct Index {
             .alignItems(VerticalAlign.Center)
           }, (t: TraitScore, idx: number) => `p_${t.label}_${idx}_${t.value}`)
           Text(this.traitSummary(this.traitsOfComps(this.photoComps, -1)))
-            .fontSize(10)
+            .fontSize(12)
             .fontColor('rgba(255,255,255,0.90)')
             .width('100%')
             .maxLines(1)
           Text(this.traitAdvice(this.traitsOfComps(this.photoComps, -1)))
-            .fontSize(9.5)
-            .fontColor('rgba(255,255,255,0.64)')
+            .fontSize(12)
+            .fontColor('rgba(255,255,255,0.78)')
             .lineHeight(13)
             .maxLines(2)
             .width('100%')
           Text('AI 生成 · 娱乐参考 · 非心理测评')
-            .fontSize(9)
-            .fontColor('rgba(255,255,255,0.42)')
+            .fontSize(12)
+            .fontColor('rgba(255,255,255,0.78)')
             .width('100%')
         }
         .width('100%')
@@ -3057,7 +3068,7 @@ struct Index {
           ForEach(this.moodsOfComps(this.photoComps, -1, -1), (m: TraitScore, idx: number) => {
             Row({ space: 6 }) {
               Text(m.label)
-                .fontSize(10)
+                .fontSize(12)
                 .fontColor('rgba(255,255,255,0.80)')
                 .width(46)
               Stack({ alignContent: Alignment.Start }) {
@@ -3065,7 +3076,7 @@ struct Index {
                   .width('100%')
                   .height(3)
                   .borderRadius(2)
-                  .backgroundColor('rgba(255,255,255,0.14)')
+                  .backgroundColor('rgba(255,255,255,0.10)')
                 Column()
                   .width(`${m.value}%`)
                   .height(3)
@@ -3074,11 +3085,11 @@ struct Index {
               }
               .layoutWeight(1)
               Text(this.traitLevel(m.value))
-                .fontSize(9.5)
+                .fontSize(12)
                 .fontColor(this.traitColor(m.value))
                 .width(34)
               Text(`${m.value}`)
-                .fontSize(10)
+                .fontSize(12)
                 .fontWeight(FontWeight.Medium)
                 .fontColor('#FFFFFF')
                 .width(20)
@@ -3088,20 +3099,20 @@ struct Index {
             .alignItems(VerticalAlign.Center)
           }, (m: TraitScore, idx: number) => `p_${m.label}_${idx}_${m.value}`)
           Text(this.moodHeadline(this.moodsOfComps(this.photoComps, -1, -1)))
-            .fontSize(10)
+            .fontSize(12)
             .fontWeight(FontWeight.Medium)
             .fontColor('rgba(255,255,255,0.92)')
             .width('100%')
             .maxLines(1)
           Text(this.moodAdvice(this.moodsOfComps(this.photoComps, -1, -1)))
-            .fontSize(9.5)
-            .fontColor('rgba(255,255,255,0.64)')
+            .fontSize(12)
+            .fontColor('rgba(255,255,255,0.78)')
             .lineHeight(13)
             .maxLines(2)
             .width('100%')
           Text('AI 生成 · 娱乐参考 · 非心理测评')
-            .fontSize(9)
-            .fontColor('rgba(255,255,255,0.42)')
+            .fontSize(12)
+            .fontColor('rgba(255,255,255,0.78)')
             .width('100%')
         }
         .width('100%')
@@ -3139,7 +3150,7 @@ struct Index {
         Blank()
         Text('返回相机 ›')
           .fontSize(13)
-          .fontColor('rgba(255,255,255,0.72)')
+          .fontColor('rgba(255,255,255,0.78)')
           .padding({ left: 10, right: 2, top: 6, bottom: 6 })
           .onClick(() => { this.closePhoto(); })
       }
@@ -3148,7 +3159,7 @@ struct Index {
       // ★ 眼镜/墨镜提示条：眼睛被遮挡会影响识别与评分
       if (this.photoGlassesHint() !== '') {
         Text(this.photoGlassesHint())
-          .fontSize(11)
+          .fontSize(12)
           .fontColor('#FFD750')
           .width('100%')
           .padding({ left: 10, right: 10, top: 6, bottom: 6 })
@@ -3177,7 +3188,7 @@ struct Index {
             .borderRadius(12)
             .border({
               width: this.photoSelIdx === idx ? 2 : 1.2,
-              color: this.photoSelIdx === idx ? FACE_PALETTE[idx % FACE_PALETTE.length] : 'rgba(255,255,255,0.55)',
+              color: this.photoSelIdx === idx ? FACE_PALETTE[idx % FACE_PALETTE.length] : 'rgba(255,255,255,0.78)',
               style: this.photoSelIdx === idx ? BorderStyle.Solid : BorderStyle.Dashed
             })
             .onClick(() => { this.photoSelectFace(idx); })
@@ -3195,7 +3206,7 @@ struct Index {
                 .fontWeight(FontWeight.Bold)
                 .fontColor(this.photoSelIdx === idx ? '#101010' : '#FFFFFF')
               Span(`分·${f.gender === 0 ? '女' : (f.gender === 1 ? '男' : '')}${f.age >= 0 ? `${f.age}岁` : ''}${f.glasses === 2 ? '·墨镜?' : (f.glasses === 1 ? '·眼镜?' : '')}`)
-                .fontSize(10)
+                .fontSize(12)
                 .fontColor(this.photoSelIdx === idx ? 'rgba(16,16,16,0.85)' : 'rgba(255,255,255,0.88)')
             }
             .maxLines(1)
@@ -3245,7 +3256,7 @@ struct Index {
           .textAlign(TextAlign.Center)
           .padding({ top: 11, bottom: 11 })
           .borderRadius(24)
-          .border({ width: 1, color: 'rgba(255,255,255,0.55)' })
+          .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
           .onClick(() => {
             this.closePhoto();
             this.pickPhotoFromGallery();
@@ -3292,8 +3303,8 @@ struct Index {
           .fontColor('#FFFFFF')
         if (this.processDetail !== '') {
           Text(this.processDetail)
-            .fontSize(11)
-            .fontColor('rgba(255,255,255,0.70)')
+            .fontSize(12)
+            .fontColor('rgba(255,255,255,0.78)')
             .textAlign(TextAlign.Center)
             .maxLines(2)
         }
@@ -3354,7 +3365,7 @@ struct Index {
                   .fontWeight(FontWeight.Bold)
                   .fontColor('#FFFFFF')
                 Span(`分·${f.gender === 0 ? '女' : (f.gender === 1 ? '男' : '')}${f.age >= 0 ? `${f.age}岁` : ''}·距${f.distCm >= 0 ? `${f.distCm}cm` : '--'}·瞳${f.pdMm >= 0 ? `${Math.round(f.pdMm)}mm` : '--'}`)
-                  .fontSize(10.5)
+                  .fontSize(12)
                   .fontColor('rgba(255,255,255,0.88)')
               }
               .maxLines(1)
@@ -3383,7 +3394,7 @@ struct Index {
                     .width('100%')
                     .height('100%')
                     .borderRadius(10)
-                    .backgroundColor('rgba(255,255,255,0.06)')
+                    .backgroundColor('rgba(255,255,255,0.10)')
                   if (this.detailPm) {
                     Image(this.detailPm)
                       .width('100%')
@@ -3403,10 +3414,12 @@ struct Index {
                       .fontSize(30)
                       .fontWeight(FontWeight.Bold)
                       .fontColor(FACE_PALETTE[f.colorIdx])
+                      .maxLines(1)
                     Text('分')
-                      .fontSize(10.5)
-                      .fontColor('rgba(255,255,255,0.70)')
+                      .fontSize(12)
+                      .fontColor('rgba(255,255,255,0.78)')
                       .margin({ left: 2, bottom: 5 })
+                      .maxLines(1)
                   }
                   .alignItems(VerticalAlign.Bottom)
                   Text(f.gender === 0 ? '女' : (f.gender === 1 ? '男' : '人脸'))
@@ -3418,12 +3431,29 @@ struct Index {
                       .fontColor('rgba(255,255,255,0.82)')
                   }
                   Text('实时评分')
-                    .fontSize(9.5)
-                    .fontColor('rgba(255,255,255,0.45)')
+                    .fontSize(12)
+                    .fontColor('rgba(255,255,255,0.78)')
                     .margin({ top: 2 })
                 }
                 .alignItems(HorizontalAlign.Start)
                 .layoutWeight(1)
+                Column({ space: 4 }) {
+                  Text('相似明星')
+                    .fontSize(12)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor('#FFFFFF')
+                    .padding({ left: 13, right: 13, top: 7, bottom: 7 })
+                    .borderRadius(16)
+                    .linearGradient({ angle: 135, colors: [['#FF6B8A', 0.0], ['#9B8CFF', 1.0]] })
+                    .shadow({ radius: 9, color: 'rgba(242,84,125,0.5)', offsetY: 2 })
+                    .onClick(() => { this.runStarFromLive(); })
+                  Text('AI 撞脸')
+                    .fontSize(12)
+                    .fontColor('rgba(255,255,255,0.78)')
+                }
+                .width(78)
+                .height(112)
+                .justifyContent(FlexAlign.Center)
               }
               .width('100%')
               .alignItems(VerticalAlign.Center)
@@ -3431,12 +3461,12 @@ struct Index {
               // 摘要两行：瞳距 / 距镜（第一行）、脸宽 / 瞳距占脸宽比（第二行）。
               // 「比 0.53」这类单字缩写看不懂，这里写全称并补上脸宽。
               Text(`瞳距 ${f.pdMm >= 0 ? Math.round(f.pdMm).toString() + 'mm' : '-'} · 距镜 ${f.distCm >= 0 ? f.distCm.toString() + 'cm' : '-'}`)
-                .fontSize(10.5)
+                .fontSize(12)
                 .fontColor('rgba(255,255,255,0.82)')
                 .width('100%')
                 .maxLines(1)
               Text(`脸宽 ${this.faceWidthMm(f) >= 0 ? this.faceWidthMm(f).toString() + 'mm' : '-'} · 瞳距占脸宽 ${f.pdRatio >= 0 ? f.pdRatio.toFixed(2) : '-'}`)
-                .fontSize(10.5)
+                .fontSize(12)
                 .fontColor('rgba(255,255,255,0.82)')
                 .width('100%')
                 .maxLines(1)
@@ -3449,7 +3479,7 @@ struct Index {
                   .layoutWeight(1)
                   .height(28)
                   .textAlign(TextAlign.Center)
-                  .fontSize(11)
+                  .fontSize(12)
                   .fontWeight(this.detailTab === 0 ? FontWeight.Bold : FontWeight.Regular)
                   .fontColor(this.detailTab === 0 ? '#101010' : 'rgba(255,255,255,0.78)')
                   .borderRadius(14)
@@ -3459,7 +3489,7 @@ struct Index {
                   .layoutWeight(1)
                   .height(28)
                   .textAlign(TextAlign.Center)
-                  .fontSize(11)
+                  .fontSize(12)
                   .fontWeight(this.detailTab === 1 ? FontWeight.Bold : FontWeight.Regular)
                   .fontColor(this.detailTab === 1 ? '#101010' : 'rgba(255,255,255,0.78)')
                   .borderRadius(14)
@@ -3469,7 +3499,7 @@ struct Index {
                   .layoutWeight(1)
                   .height(28)
                   .textAlign(TextAlign.Center)
-                  .fontSize(11)
+                  .fontSize(12)
                   .fontWeight(this.detailTab === 2 ? FontWeight.Bold : FontWeight.Regular)
                   .fontColor(this.detailTab === 2 ? '#101010' : 'rgba(255,255,255,0.78)')
                   .borderRadius(14)
@@ -3479,8 +3509,8 @@ struct Index {
               .width('100%')
               .padding(3)
               .borderRadius(17)
-              .backgroundColor('rgba(255,255,255,0.12)')
-              .border({ width: 1, color: 'rgba(255,255,255,0.10)' })
+              .backgroundColor('rgba(255,255,255,0.10)')
+              .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
               .margin({ top: 1 })
 
               // ★ 三个页面叠放（不用 Swiper：Swiper 切换会整页重排 + 抢帧，
@@ -3492,7 +3522,7 @@ struct Index {
                   ForEach(COMP_LABELS, (label: string, idx: number) => {
                     Row({ space: 7 }) {
                       Text(label)
-                        .fontSize(11)
+                        .fontSize(12)
                         .fontColor('rgba(255,255,255,0.82)')
                         .width(26)
                       Stack({ alignContent: Alignment.Start }) {
@@ -3500,7 +3530,7 @@ struct Index {
                           .width('100%')
                           .height(4)
                           .borderRadius(2)
-                          .backgroundColor('rgba(255,255,255,0.14)')
+                          .backgroundColor('rgba(255,255,255,0.10)')
                         Column()
                           .width(f.comps[idx] >= 0 ? `${f.comps[idx]}%` : '0%')
                           .height(4)
@@ -3509,7 +3539,7 @@ struct Index {
                       }
                       .layoutWeight(1)
                       Text(f.comps[idx] >= 0 ? `${f.comps[idx]}` : '-')
-                        .fontSize(11)
+                        .fontSize(12)
                         .fontWeight(FontWeight.Medium)
                         .fontColor('#FFFFFF')
                         .width(22)
@@ -3531,7 +3561,7 @@ struct Index {
                   ForEach(this.traitsOf(f), (t: TraitScore, idx: number) => {
                     Row({ space: 6 }) {
                       Text(t.label)
-                        .fontSize(10)
+                        .fontSize(12)
                         .fontColor('rgba(255,255,255,0.80)')
                         .width(62)
                       Stack({ alignContent: Alignment.Start }) {
@@ -3539,7 +3569,7 @@ struct Index {
                           .width('100%')
                           .height(3)
                           .borderRadius(2)
-                          .backgroundColor('rgba(255,255,255,0.14)')
+                          .backgroundColor('rgba(255,255,255,0.10)')
                         Column()
                           .width(`${t.value}%`)
                           .height(3)
@@ -3548,11 +3578,11 @@ struct Index {
                       }
                       .layoutWeight(1)
                       Text(this.traitLevel(t.value))
-                        .fontSize(9.5)
+                        .fontSize(12)
                         .fontColor(this.traitColor(t.value))
                         .width(34)
                       Text(`${t.value}`)
-                        .fontSize(10)
+                        .fontSize(12)
                         .fontWeight(FontWeight.Medium)
                         .fontColor('#FFFFFF')
                         .width(20)
@@ -3562,19 +3592,19 @@ struct Index {
                     .alignItems(VerticalAlign.Center)
                   }, (t: TraitScore, idx: number) => `${f.tid}_${t.label}_${idx}_${t.value}`)
                   Text(this.traitSummary(this.traitsOf(f)))
-                    .fontSize(10)
+                    .fontSize(12)
                     .fontColor('rgba(255,255,255,0.90)')
                     .width('100%')
                     .maxLines(1)
                   Text(this.traitAdvice(this.traitsOf(f)))
-                    .fontSize(9.5)
-                    .fontColor('rgba(255,255,255,0.64)')
+                    .fontSize(12)
+                    .fontColor('rgba(255,255,255,0.78)')
                     .lineHeight(13)
                     .maxLines(2)
                     .width('100%')
                   Text('AI 生成 · 娱乐参考 · 非心理测评')
-                    .fontSize(9)
-                    .fontColor('rgba(255,255,255,0.42)')
+                    .fontSize(12)
+                    .fontColor('rgba(255,255,255,0.78)')
                     .width('100%')
                 }
                 .width('100%')
@@ -3587,7 +3617,7 @@ struct Index {
                   ForEach(this.moodsOf(f), (m: TraitScore, idx: number) => {
                     Row({ space: 6 }) {
                       Text(m.label)
-                        .fontSize(10)
+                        .fontSize(12)
                         .fontColor('rgba(255,255,255,0.80)')
                         .width(46)
                       Stack({ alignContent: Alignment.Start }) {
@@ -3595,7 +3625,7 @@ struct Index {
                           .width('100%')
                           .height(3)
                           .borderRadius(2)
-                          .backgroundColor('rgba(255,255,255,0.14)')
+                          .backgroundColor('rgba(255,255,255,0.10)')
                         Column()
                           .width(`${m.value}%`)
                           .height(3)
@@ -3604,11 +3634,11 @@ struct Index {
                       }
                       .layoutWeight(1)
                       Text(this.traitLevel(m.value))
-                        .fontSize(9.5)
+                        .fontSize(12)
                         .fontColor(this.traitColor(m.value))
                         .width(34)
                       Text(`${m.value}`)
-                        .fontSize(10)
+                        .fontSize(12)
                         .fontWeight(FontWeight.Medium)
                         .fontColor('#FFFFFF')
                         .width(20)
@@ -3618,20 +3648,20 @@ struct Index {
                     .alignItems(VerticalAlign.Center)
                   }, (m: TraitScore, idx: number) => `${f.tid}_${m.label}_${idx}_${m.value}`)
                   Text(this.moodHeadline(this.moodsOf(f)))
-                    .fontSize(10)
+                    .fontSize(12)
                     .fontWeight(FontWeight.Medium)
                     .fontColor('rgba(255,255,255,0.92)')
                     .width('100%')
                     .maxLines(1)
                   Text(this.moodAdvice(this.moodsOf(f)))
-                    .fontSize(9.5)
-                    .fontColor('rgba(255,255,255,0.64)')
+                    .fontSize(12)
+                    .fontColor('rgba(255,255,255,0.78)')
                     .lineHeight(13)
                     .maxLines(2)
                     .width('100%')
                   Text('AI 生成 · 娱乐参考 · 非心理测评')
-                    .fontSize(9)
-                    .fontColor('rgba(255,255,255,0.42)')
+                    .fontSize(12)
+                    .fontColor('rgba(255,255,255,0.78)')
                     .width('100%')
                 }
                 .width('100%')
@@ -3642,7 +3672,7 @@ struct Index {
               .width('100%')
               .height(166)
             }
-            .width(236)
+            .width(320)
             .padding({ left: 12, right: 12, top: 8, bottom: 10 })
             .borderRadius(16)
             .backgroundColor('rgba(10,10,10,0.72)')
@@ -3656,7 +3686,7 @@ struct Index {
         }
         .alignItems(HorizontalAlign.Start)
         .position({
-          x: this.selectedTid === f.tid ? Math.max(8, this.screenW - 252) : f.labelX,
+          x: this.selectedTid === f.tid ? Math.max(8, this.screenW - 336) : f.labelX,
           y: this.selectedTid === f.tid ? this.topInset + 64 : f.labelY
         })
       }, (f: LiveFace) => `${f.tid}_${Math.round(f.labelX)}_${Math.round(f.labelY)}_${f.beauty}_${f.age}_${this.selectedTid === f.tid}`)
@@ -3760,7 +3790,7 @@ struct Index {
             .fontSize(13)
             .fontColor([this.shootGuideGood() ? '#5BE38B' : '#FFC857'])
           Text(this.shootGuideText())
-            .fontSize(11)
+            .fontSize(12)
             .fontColor('rgba(255,255,255,0.94)')
             .maxLines(1)
         }
@@ -3783,7 +3813,7 @@ struct Index {
             .fontSize(13)
             .fontColor(['#FFFFFF'])
           Text(this.beautyInfo())
-            .fontSize(11)
+            .fontSize(12)
             .fontColor('rgba(255,255,255,0.92)')
         }
         .alignItems(VerticalAlign.Center)
@@ -3791,7 +3821,7 @@ struct Index {
         .borderRadius(15)
         .backgroundColor('rgba(15,15,15,0.42)')
         .backdropBlur(12)
-        .border({ width: 1, color: 'rgba(255,255,255,0.14)' })
+        .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
         .position({ x: '50%', y: this.topInset + 54 })
         .translate({ x: '-50%' })
         .hitTestBehavior(HitTestMode.None)
@@ -3851,7 +3881,7 @@ struct Index {
           .alignItems(VerticalAlign.Center)
           .padding({ left: 14, right: 14, top: 7, bottom: 7 })
           .borderRadius(17)
-          .backgroundColor('rgba(255,255,255,0.18)')
+          .backgroundColor('rgba(255,255,255,0.10)')
           .backdropBlur(12)
           .onClick(() => { this.beautyPanelOpen = true; })
         }
@@ -3865,7 +3895,7 @@ struct Index {
               .width(34).height(34)
               .textAlign(TextAlign.Center)
               .borderRadius(17)
-              .backgroundColor('rgba(255,255,255,0.16)')
+              .backgroundColor('rgba(255,255,255,0.10)')
               .onClick(() => { this.stepZoom(-0.5); })
             Text(`${this.zoomRatio.toFixed(1)}×`)
               .fontSize(13)
@@ -3883,7 +3913,7 @@ struct Index {
               .width(34).height(34)
               .textAlign(TextAlign.Center)
               .borderRadius(17)
-              .backgroundColor('rgba(255,255,255,0.16)')
+              .backgroundColor('rgba(255,255,255,0.10)')
               .onClick(() => { this.stepZoom(0.5); })
           }
           .alignItems(VerticalAlign.Center)
@@ -3894,11 +3924,11 @@ struct Index {
           Column({ space: 4 }) {
             Row({ space: 8 }) {
               Text(this.starReady ? `明星库 ${this.starCount} 位` : '明星库未就绪')
-                .fontSize(11)
+                .fontSize(12)
                 .fontColor(this.starReady ? 'rgba(255,255,255,0.78)' : '#FFC857')
               if (this.starHasNewDb) {
                 Text('有新版本')
-                  .fontSize(9.5)
+                  .fontSize(12)
                   .fontColor('#1A1A1A')
                   .padding({ left: 6, right: 6, top: 2, bottom: 2 })
                   .borderRadius(8)
@@ -3931,7 +3961,7 @@ struct Index {
             .alignItems(VerticalAlign.Center)
             if (this.starUpdateStatus !== '') {
               Text(this.starUpdateStatus)
-                .fontSize(9.5)
+                .fontSize(12)
                 .fontColor(this.starUpdatePending ? '#FFC857' : 'rgba(255,255,255,0.78)')
                 .maxLines(2)
             }
@@ -3941,7 +3971,7 @@ struct Index {
           .borderRadius(18)
           .backgroundColor('rgba(15,15,15,0.42)')
           .backdropBlur(12)
-          .border({ width: 1, color: 'rgba(255,255,255,0.14)' })
+          .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
         }
 
         // 模式条（颜值 / 美颜 / 颜值挑战 / 相似明星）——统一走 switchMode：
@@ -3995,12 +4025,12 @@ struct Index {
             } else {
               SymbolGlyph($r('sys.symbol.picture'))
                 .fontSize(22)
-                .fontColor(['rgba(255,255,255,0.75)'])
+                .fontColor(['rgba(255,255,255,0.78)'])
             }
           }
           .width(50).height(50)
           .borderRadius(12)
-          .backgroundColor('rgba(255,255,255,0.16)')
+          .backgroundColor('rgba(255,255,255,0.10)')
           .onClick(() => { this.pickPhotoFromGallery(); })
 
           // 大快门（外环 + 内芯；Column+borderRadius 实现，兼容低版本 SDK）
@@ -4012,7 +4042,7 @@ struct Index {
             Column()
               .width(60).height(60)
               .borderRadius(30)
-              .backgroundColor(this.processing || this.resultVisible ? 'rgba(255,255,255,0.55)' : '#FFFFFF')
+              .backgroundColor(this.processing || this.resultVisible ? 'rgba(255,255,255,0.10)' : '#FFFFFF')
           }
           .onClick(() => { this.onShutter(); })
 
@@ -4024,7 +4054,7 @@ struct Index {
           }
           .width(50).height(50)
           .borderRadius(25)
-          .backgroundColor('rgba(255,255,255,0.16)')
+          .backgroundColor('rgba(255,255,255,0.10)')
           .onClick(() => {
             this.selectCamera(this.cameraPosition === 0 ? 1 : 0);
           })
@@ -4079,8 +4109,8 @@ struct Index {
             .textAlign(TextAlign.Start)
             .width('100%')
           Text('请按提示调整，稳定后再次点击「颜值挑战」')
-            .fontSize(11)
-            .fontColor('rgba(255,255,255,0.55)')
+            .fontSize(12)
+            .fontColor('rgba(255,255,255,0.78)')
             .width('100%')
         }
         .width(292)
@@ -4105,7 +4135,7 @@ struct Index {
             .fontColor('#FFFFFF')
           Text('相机用于实时人脸识别、美颜与颜值挑战。未授权时仅相机功能不可用。')
             .fontSize(12)
-            .fontColor('rgba(255,255,255,0.72)')
+            .fontColor('rgba(255,255,255,0.78)')
             .textAlign(TextAlign.Center)
             .lineHeight(18)
           Button('去设置开启')
@@ -4119,7 +4149,7 @@ struct Index {
           Button('重新授权')
             .fontSize(13)
             .fontColor('#FFFFFF')
-            .backgroundColor('rgba(255,255,255,0.14)')
+            .backgroundColor('rgba(255,255,255,0.10)')
             .width('100%')
             .height(42)
             .borderRadius(21)

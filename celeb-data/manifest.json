@@ -10022,5 +10022,75 @@
   "gender": 1,
   "country": 0,
   "era": 1
+ },
+ {
+  "name": "卢洋洋",
+  "photo": "photos/001432_卢洋洋.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "莫妮卡",
+  "photo": "photos/001433_莫妮卡.jpg",
+  "gender": 0,
+  "country": 2,
+  "era": 0
+ },
+ {
+  "name": "宗璞",
+  "photo": "photos/001434_宗璞.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "宗悫",
+  "photo": "photos/001435_宗悫.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "单依纯",
+  "photo": "photos/001436_单依纯.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "程愫",
+  "photo": "photos/001437_程愫.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "龚自珍",
+  "photo": "photos/001438_龚自珍.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "龚俊",
+  "photo": "photos/001439_龚俊.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "芮成钢",
+  "photo": "photos/001440_芮成钢.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "曲婉婷",
+  "photo": "photos/001441_曲婉婷.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

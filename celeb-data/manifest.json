@@ -10232,5 +10232,75 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "侯勇",
+  "photo": "photos/001462_侯勇.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "伊能静",
+  "photo": "photos/001463_伊能静.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "仲星火",
+  "photo": "photos/001464_仲星火.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "宁静",
+  "photo": "photos/001465_宁静.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "班昭",
+  "photo": "photos/001466_班昭.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "栾凯",
+  "photo": "photos/001467_栾凯.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "宫崎骏",
+  "photo": "photos/001468_宫崎骏.jpg",
+  "gender": -1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "仇晓",
+  "photo": "photos/001469_仇晓.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "符龙飞",
+  "photo": "photos/001470_符龙飞.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "厉娜",
+  "photo": "photos/001471_厉娜.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

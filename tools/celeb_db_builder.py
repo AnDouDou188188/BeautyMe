@@ -914,6 +914,10 @@ class Builder:
         # ★ 跨明星照片去重：同一张图被百度返回给多个明星时，只归给第一个，
         #   避免"不同明星共用一张照片"导致相似度虚高、排名错乱
         self.used_hashes = set()
+        # ★ Git 推送异步化：网络不通时在后台重试，绝不阻塞下载/特征计算
+        self._git_lock = threading.Lock()
+        self._git_running = False
+        self._git_pending = False
 
     def run(self):
         cfg = self.cfg
@@ -1016,6 +1020,7 @@ class Builder:
         if failures:
             (repo_dir / "failures.txt").write_text("\n".join(failures), encoding="utf-8")
         self.progress("total", len(records), target, "完成")
+        self._git_flush(10)
         return len(records)
 
     # ★ dedup：清理"同图多明星"与"特征几乎相同"的记录，避免相似度虚高
@@ -1283,29 +1288,53 @@ class Builder:
             self._git(repo_dir)
 
     def _git(self, repo_dir):
-        # add/commit 只做一次；push 失败最多重试 3 次，仍失败则等下次保存再推
-        try:
-            subprocess.run(["git", "add", "-A"], cwd=str(repo_dir),
-                           capture_output=True, text=True)
-            r = subprocess.run(["git", "commit", "-m",
-                                f"update celeb db {time.strftime('%Y-%m-%d %H:%M')}"],
-                               cwd=str(repo_dir), capture_output=True, text=True)
-            if r.returncode not in (0, 1):
-                self.log(f"[git] commit → {r.returncode} {(r.stderr or '')[-300:]}")
-            for attempt in range(1, 4):
-                r = subprocess.run(["git", "push"], cwd=str(repo_dir),
-                                   capture_output=True, text=True)
-                if r.returncode == 0:
-                    self.log(f"[git] push 成功（第 {attempt} 次）")
-                    return True
-                self.log(f"[git] push 失败（第 {attempt}/3 次）："
-                         f"{(r.stderr or r.stdout)[-200:]}")
-                time.sleep(4 * attempt)
-            self.log("[git] 3 次推送均失败，保留本地提交，下次保存继续推送")
-            return False
-        except Exception as e:
-            self.log(f"[git] 失败：{e}")
-            return False
+        """触发后台推送：立即返回，不阻塞构建；多次保存会合并成一次推送。"""
+        with self._git_lock:
+            self._git_pending = True
+            if self._git_running:
+                return
+            self._git_running = True
+        t = threading.Thread(target=self._git_worker, args=(str(repo_dir),), daemon=True)
+        t.start()
+
+    def _git_worker(self, repo_dir):
+        while True:
+            with self._git_lock:
+                if not self._git_pending:
+                    self._git_running = False
+                    return
+                self._git_pending = False
+            try:
+                subprocess.run(["git", "add", "-A"], cwd=repo_dir,
+                               capture_output=True, text=True)
+                r = subprocess.run(["git", "commit", "-m",
+                                    f"update celeb db {time.strftime('%Y-%m-%d %H:%M')}"],
+                                   cwd=repo_dir, capture_output=True, text=True)
+                if r.returncode not in (0, 1):
+                    self.log(f"[git] commit → {r.returncode} {(r.stderr or '')[-200:]}")
+                ok = False
+                for attempt in range(1, 4):
+                    r = subprocess.run(["git", "push"], cwd=repo_dir,
+                                       capture_output=True, text=True)
+                    if r.returncode == 0:
+                        self.log(f"[git] 后台推送成功（第 {attempt} 次）")
+                        ok = True
+                        break
+                    self.log(f"[git] 后台推送失败（第 {attempt}/3 次），稍后重试")
+                    time.sleep(4 * attempt)
+                if not ok:
+                    self.log("[git] 本次推送失败，已保留本地提交；下次保存继续推送")
+            except Exception as e:
+                self.log(f"[git] 后台推送异常：{e}")
+
+    def _git_flush(self, timeout=10):
+        """程序结束前给后台推送最多 timeout 秒收尾（不无限等待）。"""
+        end = time.time() + timeout
+        while time.time() < end:
+            with self._git_lock:
+                if not self._git_running and not self._git_pending:
+                    return
+            time.sleep(0.5)
 
 
 # ============================================================

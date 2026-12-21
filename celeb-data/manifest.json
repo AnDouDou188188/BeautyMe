@@ -8664,5 +8664,75 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "杨振宁",
+  "photo": "photos/001238_杨振宁.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "李政道",
+  "photo": "photos/001239_李政道.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "丁肇中",
+  "photo": "photos/001240_丁肇中.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "邓稼先",
+  "photo": "photos/001241_邓稼先.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "华罗庚",
+  "photo": "photos/001242_华罗庚.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "陈景润",
+  "photo": "photos/001243_陈景润.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "苏步青",
+  "photo": "photos/001244_苏步青.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "竺可桢",
+  "photo": "photos/001245_竺可桢.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "茅以升",
+  "photo": "photos/001246_茅以升.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "钱伟长",
+  "photo": "photos/001247_钱伟长.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
  }
 ]

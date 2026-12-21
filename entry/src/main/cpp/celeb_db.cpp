@@ -251,15 +251,53 @@ std::string MatchEx(const float *emb, int embDim, const float *geo, int geoDim,
         if (gDim != embDim || gRecords.empty()) {
             return "{\"ok\":0,\"count\":0,\"results\":[]}";
         }
-        // ① 全库余弦：SFace 特征已是单位向量，直接点积
+        // ① 全库检索：SFace 余弦为主（身份），106 点几何分区为辅（脸型/鼻子/嘴型权重更高）
+        auto regionCosGeo = [&](const Record &r, int b1, int e1, int b2, int e2) -> double {
+            if (!geo || r.geo.size() != (size_t) kFeatureDim) return -2.0;
+            double dot = 0.0, aa = 0.0, bb = 0.0;
+            for (int k = 0; k < kPointCount; ++k) {
+                const bool in1 = (k >= b1 && k <= e1);
+                const bool in2 = (b2 >= 0 && k >= b2 && k <= e2);
+                if (!in1 && !in2) continue;
+                const int xi = k * 2;
+                dot += (double) geo[xi] * r.geo[xi] + (double) geo[xi + 1] * r.geo[xi + 1];
+                aa += (double) geo[xi] * geo[xi] + (double) geo[xi + 1] * geo[xi + 1];
+                bb += (double) r.geo[xi] * r.geo[xi] + (double) r.geo[xi + 1] * r.geo[xi + 1];
+            }
+            if (aa <= 1e-12 || bb <= 1e-12) return -2.0;
+            return dot / std::sqrt(aa * bb);
+        };
+        // 科学权重：脸型（轮廓）最重要，其次鼻子、嘴型，再眼睛、眉毛
+        auto geoWeighted = [&](const Record &r) -> double {
+            if (!geo || r.geo.size() != (size_t) kFeatureDim) return -1.0;
+            const double sShape = regionCosGeo(r, 0, 32, -1, -1);
+            const double sNose = regionCosGeo(r, 72, 86, -1, -1);
+            const double sMouth = regionCosGeo(r, 52, 71, -1, -1);
+            const double sEyes = regionCosGeo(r, 33, 42, 87, 96);
+            const double sBrows = regionCosGeo(r, 43, 51, 97, 105);
+            if (sShape < -1.0 || sNose < -1.0 || sMouth < -1.0 ||
+                sEyes < -1.0 || sBrows < -1.0) return -1.0;
+            return 0.30 * sShape + 0.22 * sNose + 0.18 * sMouth +
+                   0.18 * sEyes + 0.12 * sBrows;
+        };
         std::vector<Hit> all;
         all.reserve(gRecords.size());
         for (size_t i = 0; i < gRecords.size(); ++i) {
-            const std::vector<float> &f = gRecords[i].feat;
+            const Record &rec = gRecords[i];
+            const std::vector<float> &f = rec.feat;
             if (f.size() != static_cast<size_t>(embDim)) continue;
             double dot = 0.0;
             for (int k = 0; k < embDim; ++k) dot += (double) emb[k] * f[k];
-            all.push_back({(float) dot, (int) i});
+            float finalCos = (float) dot;
+            const double gw = geoWeighted(rec);
+            if (gw > -1.0) {
+                // 几何相似度高度集中（~0.99），归一化后作为 10% 的稳定修正项：
+                // 同一个人不会因单张照片差异被压分，同时让脸型/鼻子/嘴型更接近者优先
+                double gnorm = (gw - 0.95) / 0.05;
+                gnorm = std::max(0.0, std::min(1.2, gnorm));
+                finalCos = (float) (0.90 * dot + 0.10 * gnorm);
+            }
+            all.push_back({finalCos, (int) i});
         }
         if (all.empty()) return "{\"ok\":0,\"count\":0,\"results\":[]}";
 

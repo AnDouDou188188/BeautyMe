@@ -216,6 +216,8 @@ struct Index {
   @State starCardScale: number = 1;
   @State starPhotoLoading: boolean = false;
   @State starFromPhoto: boolean = false;   // 从相册详情进入：返回时回详情卡
+  @State starFaceGender: number = -1;
+  @State starFaceAge: number = -1;
 
   // ───────── 安全区与提示 ─────────
   @State topInset: number = 0;
@@ -1564,6 +1566,8 @@ struct Index {
       const res = await this.beauty.analyzePhotoFaces(cap.buf, cap.w, cap.h);
       if (res.faces.length === 0) { this.showToast('未检测到人脸，请对准面部'); return; }
       const f = res.faces[0];
+      this.starFaceGender = f.gender;
+      this.starFaceAge = f.age;
       // 分析图坐标 → 拍摄帧像素坐标（native 长边 >1280 时会降采样送检）
       const sw = res.dw > 0 ? cap.w / res.dw : 1;
       const sh = res.dh > 0 ? cap.h / res.dh : 1;
@@ -1626,6 +1630,8 @@ struct Index {
       return;
     }
     const f = this.photoFaces[idx];
+    this.starFaceGender = f.gender;
+    this.starFaceAge = f.age;
     if (!f.points || f.points.length < 212) {
       this.showToast('该人脸关键点不足，请换一张正面照片');
       return;
@@ -1761,6 +1767,17 @@ struct Index {
     return -1;
   }
 
+  // ★ 当前照片人脸的性别/年龄（显示在我方照片下方）
+  private starFaceCaption(): string {
+    const g = this.starFaceGender === 0 ? '女' :
+      (this.starFaceGender === 1 ? '男' : '');
+    const a = this.starFaceAge > 0 ? `${this.starFaceAge}岁` : '';
+    if (g !== '' && a !== '') return `${g} · ${a}`;
+    if (g !== '') return g;
+    if (a !== '') return a;
+    return '人脸';
+  }
+
   // ★ updateStarDb：从 GitHub 下载加密明星库 → C++ 解密 → 立即生效
   private async updateStarDb(auto: boolean = false): Promise<void> {
     if (this.starUpdating || (this.processing && !auto)) return;
@@ -1830,6 +1847,8 @@ struct Index {
     this.starTopName = '';
     this.starTopSim = -1;
     this.starTopMeta = '';
+    this.starFaceGender = -1;
+    this.starFaceAge = -1;
     this.starSelIdx = 0;
     this.starBgOpacity = 1;
     this.starFxOpacity = 1;
@@ -2428,8 +2447,8 @@ struct Index {
               .borderRadius(16)
               .clip(true)
               .border({ width: 1, color: 'rgba(255,255,255,0.18)' })
-              Text('我')
-                .fontSize(13)
+              Text(this.starFaceCaption())
+                .fontSize(12)
                 .fontWeight(FontWeight.Medium)
                 .fontColor('rgba(255,255,255,0.88)')
             }
@@ -2617,7 +2636,7 @@ struct Index {
       .edgeEffect(EdgeEffect.Spring)
 
       Row({ space: 10 }) {
-        Text(this.starFromPhoto ? '返回详情' : '重拍')
+        Text(this.starFromPhoto ? '重新选择' : '重拍')
           .fontSize(15)
           .fontColor('#FFFFFF')
           .layoutWeight(1)
@@ -2625,7 +2644,14 @@ struct Index {
           .padding({ top: 11, bottom: 11 })
           .borderRadius(24)
           .border({ width: 1, color: 'rgba(255,255,255,0.55)' })
-          .onClick(() => { this.closeStarResult(); })
+          .onClick(() => {
+            if (this.starFromPhoto) {
+              this.closePhoto();
+              setTimeout(() => { this.pickPhotoFromGallery(); }, 120);
+            } else {
+              this.closeStarResult();
+            }
+          })
         Text('更新明星数据库')
           .fontSize(15)
           .fontWeight(FontWeight.Medium)
@@ -2726,30 +2752,26 @@ struct Index {
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
+        Column({ space: 4 }) {
+          Text('相似明星')
+            .fontSize(13)
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#FFFFFF')
+            .padding({ left: 15, right: 15, top: 8, bottom: 8 })
+            .borderRadius(17)
+            .linearGradient({ angle: 135, colors: [['#FF6B8A', 0.0], ['#9B8CFF', 1.0]] })
+            .shadow({ radius: 10, color: 'rgba(242,84,125,0.5)', offsetY: 3 })
+            .onClick(() => { this.runStarFromPhoto(); })
+          Text('AI 撞脸')
+            .fontSize(9.5)
+            .fontColor('rgba(255,255,255,0.5)')
+        }
+        .width(88)
+        .height(96)
+        .justifyContent(FlexAlign.Center)
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
-
-      // ★ 相册详情：直接对当前选中人脸做"相似明星"
-      if (this.photoSelIdx >= 0 && this.photoFaces.length > 0) {
-        Row({ space: 8 }) {
-          Text('相似明星')
-            .fontSize(12)
-            .fontWeight(FontWeight.Medium)
-            .fontColor('#1A1A1A')
-            .padding({ left: 16, right: 16, top: 7, bottom: 7 })
-            .borderRadius(15)
-            .backgroundColor('#FFFFFF')
-            .onClick(() => { this.runStarFromPhoto(); })
-          Text('比对当前选中人脸的最相似明星')
-            .fontSize(9.5)
-            .fontColor('rgba(255,255,255,0.45)')
-            .layoutWeight(1)
-            .maxLines(1)
-        }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
-      }
 
       // 分段切换：7 维评分 / AI 气质 / AI 心情
       Row() {

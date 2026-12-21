@@ -9042,5 +9042,75 @@
   "gender": -1,
   "country": 3,
   "era": 1
+ },
+ {
+  "name": "孙权",
+  "photo": "photos/001292_孙权.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "鲁迅",
+  "photo": "photos/001293_鲁迅.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "张爱玲",
+  "photo": "photos/001294_张爱玲.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "林徽因",
+  "photo": "photos/001295_林徽因.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "朱自清",
+  "photo": "photos/001296_朱自清.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "郭沫若",
+  "photo": "photos/001297_郭沫若.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "曹禺",
+  "photo": "photos/001298_曹禺.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 2
+ },
+ {
+  "name": "莫言",
+  "photo": "photos/001299_莫言.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "余华",
+  "photo": "photos/001300_余华.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "贾平凹",
+  "photo": "photos/001301_贾平凹.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
  }
 ]

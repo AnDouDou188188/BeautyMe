@@ -11422,5 +11422,75 @@
   "gender": 0,
   "country": 3,
   "era": 2
+ },
+ {
+  "name": "独孤信",
+  "photo": "photos/001632_独孤信.jpg",
+  "gender": 0,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "令狐楚",
+  "photo": "photos/001633_令狐楚.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 2
+ },
+ {
+  "name": "司徒兰芳",
+  "photo": "photos/001634_司徒兰芳.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "司徒岭",
+  "photo": "photos/001635_司徒岭.jpg",
+  "gender": 0,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "申屠嘉",
+  "photo": "photos/001636_申屠嘉.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "申屠子夜",
+  "photo": "photos/001637_申屠子夜.jpg",
+  "gender": 1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "呼延云",
+  "photo": "photos/001638_呼延云.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "闻人翊悬",
+  "photo": "photos/001639_闻人翊悬.jpg",
+  "gender": 1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "百里奚",
+  "photo": "photos/001640_百里奚.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "赫连勃勃",
+  "photo": "photos/001641_赫连勃勃.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
  }
 ]

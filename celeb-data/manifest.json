@@ -9882,5 +9882,75 @@
   "gender": 1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "汪曾祺",
+  "photo": "photos/001412_汪曾祺.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "邵雍",
+  "photo": "photos/001413_邵雍.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "毛振华",
+  "photo": "photos/001414_毛振华.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "狄莺",
+  "photo": "photos/001415_狄莺.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "狄威",
+  "photo": "photos/001416_狄威.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "臧克家",
+  "photo": "photos/001417_臧克家.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "成毅",
+  "photo": "photos/001418_成毅.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "宋轶",
+  "photo": "photos/001419_宋轶.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "纪倩儿",
+  "photo": "photos/001420_纪倩儿.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "梁洛施",
+  "photo": "photos/001421_梁洛施.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

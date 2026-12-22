@@ -5248,5 +5248,355 @@
   "gender": -1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "戈治均",
+  "photo": "photos/000750_戈治均.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "廖承志",
+  "photo": "photos/000751_廖承志.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "廖景萱",
+  "photo": "photos/000752_廖景萱.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "廖凡",
+  "photo": "photos/000753_廖凡.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "廖三宁",
+  "photo": "photos/000754_廖三宁.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "庾恩利",
+  "photo": "photos/000755_庾恩利.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "庾澄庆",
+  "photo": "photos/000756_庾澄庆.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "庾园",
+  "photo": "photos/000757_庾园.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "寇世勋",
+  "photo": "photos/000758_寇世勋.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "寇振海",
+  "photo": "photos/000759_寇振海.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "寇占文",
+  "photo": "photos/000760_寇占文.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "寇伟",
+  "photo": "photos/000761_寇伟.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "耿乐",
+  "photo": "photos/000762_耿乐.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "广场舞",
+  "photo": "photos/000763_广场舞.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "文咏珊",
+  "photo": "photos/000764_文咏珊.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "文吉儿",
+  "photo": "photos/000765_文吉儿.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "文牧野",
+  "photo": "photos/000766_文牧野.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "东野圭吾",
+  "photo": "photos/000767_东野圭吾.jpg",
+  "gender": 1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "欧豪",
+  "photo": "photos/000768_欧豪.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "利物浦",
+  "photo": "photos/000769_利物浦.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "利雅得胜利",
+  "photo": "photos/000770_利雅得胜利.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "利智",
+  "photo": "photos/000771_利智.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "晁错",
+  "photo": "photos/000772_晁错.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "晁补之",
+  "photo": "photos/000773_晁补之.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 2
+ },
+ {
+  "name": "晁然",
+  "photo": "photos/000774_晁然.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "巩晓彬",
+  "photo": "photos/000775_巩晓彬.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "巩峥",
+  "photo": "photos/000776_巩峥.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "巩俐",
+  "photo": "photos/000777_巩俐.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "聂远",
+  "photo": "photos/000778_聂远.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "聂曦",
+  "photo": "photos/000779_聂曦.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "巩立姣",
+  "photo": "photos/000780_巩立姣.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "巩汉林",
+  "photo": "photos/000781_巩汉林.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "师尊",
+  "photo": "photos/000782_师尊.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "越剧",
+  "photo": "photos/000783_越剧.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "敖瑞鹏",
+  "photo": "photos/000784_敖瑞鹏.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "敖子逸",
+  "photo": "photos/000785_敖子逸.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "敖光",
+  "photo": "photos/000786_敖光.jpg",
+  "gender": 0,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "辛尤里",
+  "photo": "photos/000787_辛尤里.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "辛芷蕾",
+  "photo": "photos/000788_辛芷蕾.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "辛柏青",
+  "photo": "photos/000789_辛柏青.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "辛弃疾",
+  "photo": "photos/000790_辛弃疾.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "辛爽",
+  "photo": "photos/000791_辛爽.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "辛亥革命",
+  "photo": "photos/000792_辛亥革命.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "冷漠",
+  "photo": "photos/000793_冷漠.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "曾黎",
+  "photo": "photos/000794_曾黎.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "曾沛慈",
+  "photo": "photos/000795_曾沛慈.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "曾国藩",
+  "photo": "photos/000796_曾国藩.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "曾志伟",
+  "photo": "photos/000797_曾志伟.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "曾毓群",
+  "photo": "photos/000798_曾毓群.jpg",
+  "gender": 1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "曾毅",
+  "photo": "photos/000799_曾毅.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
  }
 ]

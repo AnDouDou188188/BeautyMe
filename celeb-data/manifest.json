@@ -12332,5 +12332,75 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "钱小豪",
+  "photo": "photos/001762_钱小豪.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱天一",
+  "photo": "photos/001763_钱天一.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱心安",
+  "photo": "photos/001764_钱心安.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱雨润",
+  "photo": "photos/001765_钱雨润.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱嘉韵",
+  "photo": "photos/001766_钱嘉韵.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱佳楠",
+  "photo": "photos/001767_钱佳楠.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱佳乐",
+  "photo": "photos/001768_钱佳乐.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱佳睿",
+  "photo": "photos/001769_钱佳睿.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱佳怡",
+  "photo": "photos/001770_钱佳怡.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "钱晓蕴",
+  "photo": "photos/001771_钱晓蕴.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

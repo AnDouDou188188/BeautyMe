@@ -285,10 +285,11 @@ bool ComputeFeature(const float *landmarks, int pointCount, std::vector<float> &
 }
 
 std::string MatchEx(const float *emb, int embDim, const float *geo, int geoDim,
-                    int gender, int topK) {
+                    int gender, int topK, int mode) {
     if (!emb || embDim <= 0) return "{\"ok\":0,\"count\":0,\"results\":[]}";
     if (topK <= 0) topK = 1;
     if (topK > 20) topK = 20;
+    if (mode != 1) mode = 0;
     if (geo && geoDim != kFeatureDim) geo = nullptr;
 
     struct Hit {
@@ -337,32 +338,47 @@ std::string MatchEx(const float *emb, int embDim, const float *geo, int geoDim,
         for (size_t i = 0; i < gRecords.size(); ++i) {
             const Record &rec = gRecords[i];
             if (rec.samples.empty()) continue;
-            // ② 多样本匹配：同一明星的不同角度/年龄样本各算一次，取最像的那个。
-            //   这样用户换个角度/戴帽子/不同年龄段，也能命中更贴近的样本。
+            // ② 多样本匹配：同一明星的不同角度/年龄样本各算一次。
+            //   mode=0 造型：取最像的单个样本 + 几何修正（更贴近当前发型/妆造）；
+            //   mode=1 身份：只用 SFace，并对多样本做鲁棒融合（top1 + top3 均值），
+            //   避免"某张姿势碰巧很像"造成的误判。
             double bestScore = -2.0;
             int bestSample = -1;
+            std::vector<double> sampleCos;
+            sampleCos.reserve(rec.samples.size());
             for (size_t s = 0; s < rec.samples.size(); ++s) {
                 const Sample &sample = rec.samples[s];
                 if (sample.feat.size() != static_cast<size_t>(embDim)) continue;
                 double dot = 0.0;
                 for (int k = 0; k < embDim; ++k) dot += (double) emb[k] * sample.feat[k];
+                sampleCos.push_back(dot);
                 double score = dot;
-                const double gw = geoWeighted(sample.geo);
-                if (gw > -1.0) {
-                    // 几何相似度高度集中（~0.99），归一化后作为 10% 的稳定修正项：
-                    // 同一个人不会因单张照片差异被压分，同时让脸型/鼻子/嘴型更接近者优先
-                    double gnorm = (gw - 0.95) / 0.05;
-                    gnorm = std::max(0.0, std::min(1.2, gnorm));
-                    score = 0.90 * dot + 0.10 * gnorm;
+                if (mode == 0) {
+                    const double gw = geoWeighted(sample.geo);
+                    if (gw > -1.0) {
+                        // 几何相似度高度集中（~0.99），归一化后作为 10% 的稳定修正项
+                        double gnorm = (gw - 0.95) / 0.05;
+                        gnorm = std::max(0.0, std::min(1.2, gnorm));
+                        score = 0.90 * dot + 0.10 * gnorm;
+                    }
                 }
                 if (score > bestScore) {
                     bestScore = score;
                     bestSample = static_cast<int>(s);
                 }
             }
-            if (bestSample >= 0) {
-                all.push_back({static_cast<float>(bestScore), (int) i, bestSample});
+            if (bestSample < 0 || sampleCos.empty()) continue;
+            if (mode == 1) {
+                std::sort(sampleCos.begin(), sampleCos.end(),
+                          [](double a, double b) { return a > b; });
+                const size_t k = std::min<size_t>(3, sampleCos.size());
+                double meanK = 0.0;
+                for (size_t t = 0; t < k; ++t) meanK += sampleCos[t];
+                meanK /= (double) k;
+                // 0.7 多张样本平均（稳定性）+ 0.3 最佳样本（保留个体差异）
+                bestScore = 0.70 * meanK + 0.30 * sampleCos[0];
             }
+            all.push_back({static_cast<float>(bestScore), (int) i, bestSample});
         }
         if (all.empty()) return "{\"ok\":0,\"count\":0,\"results\":[]}";
 
@@ -418,7 +434,11 @@ std::string MatchEx(const float *emb, int embDim, const float *geo, int geoDim,
             const Record &r = gRecords[(size_t) hits[i].idx];
             const std::vector<float> &rg = r.samples[(size_t) hits[i].sample].geo;
             const float cos = std::max(-1.0f, std::min(1.0f, hits[i].cos));
-            double sim = 100.0 / (1.0 + std::exp(-((double) cos - 0.90) / 0.016));
+            // 校准：网格 SFace 余弦同人约 0.45~0.65、异人 0.15~0.40；
+            //   造型模式叠加了几何项，中心更高一些
+            const double center = (mode == 1) ? 0.40 : 0.46;
+            const double scale = (mode == 1) ? 0.045 : 0.050;
+            double sim = 100.0 / (1.0 + std::exp(-((double) cos - center) / scale));
             sim = std::max(5.0, std::min(99.5, sim));
             if (i > 0) json += ",";
             json += "{\"name\":\"" + EscapeJson(r.name) + "\"";
@@ -447,13 +467,13 @@ std::string Match(const float *feat, int dim, int topK) {
     return MatchEx(feat, dim, nullptr, 0, -1, topK);
 }
 
-std::string MatchJson(const float *landmarks, int pointCount, int topK) {
+std::string MatchJson(const float *landmarks, int pointCount, int topK, int mode) {
     std::vector<float> feat;
     if (!ComputeFeature(landmarks, pointCount, feat)) {
         return "{\"ok\":0,\"count\":0,\"results\":[]}";
     }
     return MatchEx(feat.data(), static_cast<int>(feat.size()), feat.data(),
-                   static_cast<int>(feat.size()), -1, topK);
+                   static_cast<int>(feat.size()), -1, topK, mode);
 }
 
 } // namespace celeb_db

@@ -233,6 +233,14 @@ struct Index {
   @State starFromPhoto: boolean = false;   // 从相册详情进入：返回时回详情卡
   @State starFaceGender: number = -1;
   @State starFaceAge: number = -1;
+  // ★ 双结果：0=当前造型（最佳样本+几何），1=人脸相似（多样本身份融合）
+  @State starTab: number = 1;
+  @State starPageDx: number = 0;
+  @State starPageOpacity: number = 1;
+  @State starStyleHits: StarHit[] = [];
+  @State starFaceHits: StarHit[] = [];
+  @State starStyleSel: number = 0;
+  @State starFaceSel: number = 0;
   // 最近一次比对输入（更新明星库后原地重算，不返回详情页）
   private starQBuf: ArrayBuffer | null = null;
   private starQW: number = 0;

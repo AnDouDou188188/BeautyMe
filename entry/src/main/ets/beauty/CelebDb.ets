@@ -1,4 +1,4 @@
-// ★ CelebDb：明星人脸库的 ArkTS 封装。
+﻿// ★ CelebDb：明星人脸库的 ArkTS 封装。
 //   ① 启动时加载明星库（优先沙箱中"更新"过的文件，回退 rawfile 内置库）
 //   ② 从 GitHub 下载更新明星库（RC4 加密二进制，解密/解析在 C++ celeb_db.cpp）
 //   ③ 106 点关键点 → native 相似度检索（TopN）
@@ -352,11 +352,11 @@ export class CelebDb {
   }
 
   // ★ match：106 点关键点扁平数组（[x0,y0,...]）→ 相似明星 TopN
-  match(points: number[], topK: number): StarHit[] {
+  match(points: number[], topK: number, mode: number = 0): StarHit[] {
     const list: StarHit[] = [];
     if (this.count <= 0 || !points || points.length < 212) return list;
     try {
-      const json = entry.celebMatchPoints(points, topK);
+      const json = entry.celebMatchPoints(points, topK, mode);
       const raw = JSON.parse(json) as StarMatchRaw;
       if (!raw || raw.ok !== 1 || !raw.results) return list;
       for (let i = 0; i < raw.results.length; i++) {
@@ -384,11 +384,11 @@ export class CelebDb {
   // ★ matchFrame：SFace 特征检索（推荐路径）。帧 + 106 点 + 性别 →
   //   native 算 128 维特征并匹配；同性别优先，异性明显更像时才参与。
   matchFrame(buf: ArrayBuffer, w: number, h: number, points: number[],
-    gender: number, topK: number): StarHit[] {
+    gender: number, topK: number, mode: number = 0): StarHit[] {
     const list: StarHit[] = [];
     if (this.count <= 0 || !points || points.length < 212 || w < 8 || h < 8) return list;
     try {
-      const json = entry.celebMatchFrame(buf, w, h, points, gender, topK);
+      const json = entry.celebMatchFrame(buf, w, h, points, gender, topK, mode);
       const raw = JSON.parse(json) as StarMatchRaw;
       if (!raw || raw.ok !== 1 || !raw.results) return list;
       for (let i = 0; i < raw.results.length; i++) {
@@ -625,3 +625,4 @@ export class CelebDb {
     }
   }
 }
+

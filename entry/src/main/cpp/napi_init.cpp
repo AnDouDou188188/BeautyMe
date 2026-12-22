@@ -1417,10 +1417,11 @@ static napi_value CelebCount(napi_env env, napi_callback_info) {
 // ★ CelebMatchPoints（celebMatchPoints）：106 点关键点扁平数组 →
 //   特征计算 + TopK 检索，返回 JSON（celeb_db::Match 输出结构）
 static napi_value CelebMatchPoints(napi_env env, napi_callback_info info) {
-    size_t argc = 3; napi_value args[3];
+    size_t argc = 4; napi_value args[4];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
     std::vector<float> pts;
     int32_t topK = 1;
+    int32_t mode = 0;
     if (argc > 0) {
         uint32_t n = 0;
         if (napi_get_array_length(env, args[0], &n) == napi_ok && n >= 212) {
@@ -1436,8 +1437,9 @@ static napi_value CelebMatchPoints(napi_env env, napi_callback_info info) {
         }
     }
     if (argc > 1) napi_get_value_int32(env, args[1], &topK);
+    if (argc > 2) napi_get_value_int32(env, args[2], &mode);
     std::string json = pts.size() >= 212
-        ? celeb_db::MatchJson(pts.data(), static_cast<int>(pts.size() / 2), topK)
+        ? celeb_db::MatchJson(pts.data(), static_cast<int>(pts.size() / 2), topK, mode)
         : std::string("{\"ok\":0,\"count\":0,\"results\":[]}");
     napi_value r; napi_create_string_utf8(env, json.c_str(), json.size(), &r); return r;
 }
@@ -1447,15 +1449,16 @@ static napi_value CelebMatchPoints(napi_env env, napi_callback_info info) {
 //   流程：帧 + 关键点 → libface SFace 128 维特征 → 与库内 128 维特征比对，
 //   同性别优先（异性只有在明显更相似时才参与），再按 106 点几何给出分项。
 static napi_value CelebMatchFrame(napi_env env, napi_callback_info info) {
-    size_t argc = 6; napi_value args[6];
+    size_t argc = 7; napi_value args[7];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
-    int32_t w = 0, h = 0, gender = -1, topK = 5;
+    int32_t w = 0, h = 0, gender = -1, topK = 5, mode = 0;
     void *data = nullptr;
     size_t len = 0;
     if (argc > 1) napi_get_value_int32(env, args[1], &w);
     if (argc > 2) napi_get_value_int32(env, args[2], &h);
     if (argc > 4) napi_get_value_int32(env, args[4], &gender);
     if (argc > 5) napi_get_value_int32(env, args[5], &topK);
+    if (argc > 6) napi_get_value_int32(env, args[6], &mode);
     std::vector<float> pts;
     if (argc > 3) {
         uint32_t n = 0;
@@ -1484,7 +1487,7 @@ static napi_value CelebMatchFrame(napi_env env, napi_callback_info info) {
             json = celeb_db::MatchEx(emb.data(), 128,
                                      hasGeo ? geo.data() : nullptr,
                                      hasGeo ? (int) geo.size() : 0,
-                                     (int) gender, (int) topK);
+                                     (int) gender, (int) topK, (int) mode);
         }
     }
     napi_value r; napi_create_string_utf8(env, json.c_str(), json.size(), &r); return r;

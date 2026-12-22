@@ -81,7 +81,8 @@ export const celebUnload: () => void;
 export const celebCount: () => number;
 // 106 点关键点扁平数组 [x0,y0,...] + TopK → JSON：
 // {"ok":1,"count":N,"results":[{"name","gender","country","era","photo","sim","cos"}]}
-export const celebMatchPoints: (points: number[], topK: number) => string;
+export const celebMatchPoints: (points: number[], topK: number, mode?: number) => string;
 // SFace 明星相似度：帧 + 106 点 + 性别 → 同性别优先的 TopK JSON
-export const celebMatchFrame: (buf: ArrayBuffer, w: number, h: number, points: number[], gender: number, topK: number) => string;
+export const celebMatchFrame: (buf: ArrayBuffer, w: number, h: number, points: number[], gender: number, topK: number, mode?: number) => string;
+
 

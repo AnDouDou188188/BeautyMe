@@ -67,11 +67,12 @@ std::string Match(const float *feat, int dim, int topK);
 // ★ MatchEx：SFace 特征检索 + 性别优先 + 106 点几何分项。
 //   emb = 128 维 SFace 特征；geo = 212 维几何特征（可为空，为空则分项返回 -1）；
 //   gender = 0 女 1 男 -1 未知：同性别优先，异性只有在"明显更像"时才参与排序。
+//   mode = 0 当前造型（最佳样本 + 几何修正）；1 人脸身份（多样本鲁棒融合，仅 SFace）。
 std::string MatchEx(const float *emb, int embDim, const float *geo, int geoDim,
-                    int gender, int topK);
+                    int gender, int topK, int mode = 0);
 
 // ★ MatchJson：ComputeFeature + Match 组合（ArkTS 只传关键点）
-std::string MatchJson(const float *landmarks, int pointCount, int topK);
+std::string MatchJson(const float *landmarks, int pointCount, int topK, int mode = 0);
 
 // RC4（供 Python 侧对齐的同一实现）
 void Rc4(const uint8_t *key, size_t keyLen, const uint8_t *in, size_t len, uint8_t *out);

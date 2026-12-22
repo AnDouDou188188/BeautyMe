@@ -233,12 +233,12 @@ class FaceKit:
         aligned = cv2.warpAffine(bgr, M, (112, 112), flags=cv2.INTER_LINEAR,
                                  borderMode=cv2.BORDER_CONSTANT,
                                  borderValue=(0, 0, 0))
-        rgb = cv2.cvtColor(aligned, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+        rgb = cv2.cvtColor(aligned, cv2.COLOR_BGR2RGB).astype(np.float32)
         blob = rgb.transpose(2, 0, 1)[None]
         v1 = np.asarray(self.sface.run([self.sface_out], {self.sface_in: blob})[0],
                         dtype=np.float64).reshape(-1)[:128]
         flip = cv2.flip(aligned, 1)
-        rgb2 = cv2.cvtColor(flip, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+        rgb2 = cv2.cvtColor(flip, cv2.COLOR_BGR2RGB).astype(np.float32)
         v2 = np.asarray(self.sface.run([self.sface_out],
                                        {self.sface_in: rgb2.transpose(2, 0, 1)[None]})[0],
                         dtype=np.float64).reshape(-1)[:128]

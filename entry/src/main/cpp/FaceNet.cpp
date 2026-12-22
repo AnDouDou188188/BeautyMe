@@ -745,9 +745,11 @@ int face_embed_points(const uint8_t *rgba, int w, int h, const float *pts, float
             float *gp = rp + kS * kS;
             float *bp = gp + kS * kS;
             for (int i = 0; i < kS * kS; ++i, p += 3) {
-                rp[i] = (float) p[0] / 255.0f;
-                gp[i] = (float) p[1] / 255.0f;
-                bp[i] = (float) p[2] / 255.0f;
+                // ★ SFace 输入为 RGB 0~255 原值（模型图内自带归一化）；
+                //   之前 /255 会让所有特征高度相似，导致"像谁"完全不准
+                rp[i] = (float) p[0];
+                gp[i] = (float) p[1];
+                bp[i] = (float) p[2];
             }
             Ort::Value inTensor = Ort::Value::CreateTensor<float>(
                 Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault),

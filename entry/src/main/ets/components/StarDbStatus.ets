@@ -32,7 +32,7 @@ export struct StarDbStatus {
     }
   }
 
-  // 光点划过留下实体波浪线，循环时清空重新画
+  // 光点划过留下实体细波浪线；头部带渐隐尾迹，循环时清空重画
   private draw(): void {
     const w = this.ctx.width;
     const h = this.ctx.height;
@@ -41,18 +41,33 @@ export struct StarDbStatus {
     const cy = h * 0.55;
     const t = (this.frame * 0.011) % 1;
     const hx = t * w;
-    const wave = (x: number): number => cy - Math.sin(x / w * Math.PI * 3) * 1.4;
+    // 更密集的小幅正弦波
+    const wave = (x: number): number => cy - Math.sin(x / w * Math.PI * 6) * 1.2;
 
     if (hx > 1) {
-      this.ctx.strokeStyle = 'rgba(255,143,177,0.85)';
-      this.ctx.lineWidth = 1.1;
+      this.ctx.strokeStyle = 'rgba(255,143,177,0.80)';
+      this.ctx.lineWidth = 0.9;
       this.ctx.lineCap = 'round';
       this.ctx.beginPath();
       this.ctx.moveTo(0, wave(0));
-      for (let x = 1.2; x < hx; x += 1.2) {
+      for (let x = 1.0; x < hx; x += 1.0) {
         this.ctx.lineTo(x, wave(x));
       }
       this.ctx.lineTo(hx, wave(hx));
+      this.ctx.stroke();
+    }
+
+    // 头部后方渐隐尾迹（叠加在实体线上，形成彗尾）
+    for (let k = 0; k < 7; k++) {
+      const x1 = hx - (k + 1) * 2.0;
+      const x2 = hx - k * 2.0;
+      if (x1 < 0) break;
+      const a = 0.50 * (1 - k / 7);
+      this.ctx.strokeStyle = `rgba(255,160,190,${a.toFixed(3)})`;
+      this.ctx.lineWidth = 1.5 - k * 0.12;
+      this.ctx.beginPath();
+      this.ctx.moveTo(x1, wave(x1));
+      this.ctx.lineTo(x2, wave(x2));
       this.ctx.stroke();
     }
 
@@ -67,7 +82,7 @@ export struct StarDbStatus {
     this.ctx.fill();
     this.ctx.fillStyle = '#FFFFFF';
     this.ctx.beginPath();
-    this.ctx.arc(hx, wave(hx), 1.2, 0, Math.PI * 2);
+    this.ctx.arc(hx, wave(hx), 1.1, 0, Math.PI * 2);
     this.ctx.fill();
   }
 

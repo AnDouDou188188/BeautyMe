@@ -21,7 +21,9 @@ import { BeautyEngine } from '../beauty/BeautyEngine';
 import { CelebDb, StarHit, StarPart } from '../beauty/CelebDb';
 import { StarFxSpec, StarTransitionFx } from '../components/StarTransitionFx';
 import { LoadingOverlay } from '../components/LoadingOverlay';
-import { BeautyProgressEffect } from '../components/BeautyProgressEffect';
+import { ModeBar } from '../components/ModeBar';
+import { ProcessingView } from '../components/ProcessingView';
+import { GalleryButton, CameraSwitchButton } from '../components/CameraButtons';
 import { ShutterButton } from '../components/ShutterButton';
 import { StarDbStatus } from '../components/StarDbStatus';
 import { BeautyScore, COMP_LABELS, FACE_PALETTE, FaceHudRaw, LiveFace, PhotoFaceInfo, emptyBeautyScore } from '../common/Types';
@@ -2516,7 +2518,7 @@ struct Index {
           .width('100%')
           .height('100%')
           .objectFit(ImageFit.Contain)
-          .borderRadius(16)
+          .borderRadius(10)
         Text('AI生成')
           .fontSize(13)
           .fontColor('#FFFFFF')
@@ -2633,7 +2635,7 @@ struct Index {
               .width('100%')
               .height('100%')
               .objectFit(ImageFit.Contain)
-              .borderRadius(20)
+              .borderRadius(10)
             Text('AI生成')
               .fontSize(14)
               .fontColor('#FFFFFF')
@@ -2678,7 +2680,7 @@ struct Index {
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
           .padding({ top: 12, bottom: 12 })
-          .borderRadius(24)
+          .borderRadius(10)
           .backgroundColor('#FFFFFF')
           .onClick(() => { this.closeResult(); })
         Text('重拍')
@@ -2687,7 +2689,7 @@ struct Index {
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
           .padding({ top: 11, bottom: 11 })
-          .borderRadius(24)
+          .borderRadius(10)
           .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
           .onClick(() => { this.closeResult(); })
       }
@@ -2772,20 +2774,20 @@ struct Index {
               Stack({ alignContent: Alignment.Center }) {
                 Column()
                   .width('100%').height('100%')
-                  .borderRadius(16)
+                  .borderRadius(10)
                   .backgroundColor('rgba(255,255,255,0.10)')
                 if (this.starFacePm) {
                   Image(this.starFacePm)
                     .width('100%').height('100%')
                     .objectFit(ImageFit.Contain)
-                    .borderRadius(16)
+                    .borderRadius(10)
                     .syncLoad(true)
                     .draggable(false)
                 }
               }
               .width('100%')
               .layoutWeight(1)
-              .borderRadius(16)
+              .borderRadius(10)
               .clip(true)
               .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
               Text(this.starFaceCaption())
@@ -2800,13 +2802,13 @@ struct Index {
               Stack({ alignContent: Alignment.Center }) {
                 Column()
                   .width('100%').height('100%')
-                  .borderRadius(16)
+                  .borderRadius(10)
                   .backgroundColor('rgba(255,255,255,0.10)')
                 if (this.starPhotoPm) {
                   Image(this.starPhotoPm)
                     .width('100%').height('100%')
                     .objectFit(ImageFit.Cover)
-                    .borderRadius(16)
+                    .borderRadius(10)
                     .syncLoad(true)
                     .draggable(false)
                 } else if (this.starPhotoLoading) {
@@ -2829,7 +2831,7 @@ struct Index {
               }
               .width('100%')
               .layoutWeight(1)
-              .borderRadius(16)
+              .borderRadius(10)
               .clip(true)
               .border({ width: 1, color: 'rgba(242,84,125,0.55)' })
               Text(this.starTopName !== '' ? this.starTopName : '暂无匹配')
@@ -2919,7 +2921,7 @@ struct Index {
             }
             .width('100%')
             .padding(10)
-            .borderRadius(14)
+            .borderRadius(10)
             .backgroundColor('rgba(255,255,255,0.10)')
           }
 
@@ -3003,7 +3005,7 @@ struct Index {
           .layoutWeight(1)
           .height(44)
           .textAlign(TextAlign.Center)
-          .borderRadius(24)
+          .borderRadius(10)
           .backgroundColor('rgba(0,0,0,0)')
           .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
           .onClick(() => { this.closeStarResult(); })
@@ -3021,7 +3023,7 @@ struct Index {
           .layoutWeight(1)
           .height(44)
           .justifyContent(FlexAlign.Center)
-          .borderRadius(24)
+          .borderRadius(10)
           .backgroundColor('rgba(0,0,0,0)')
           .border({ width: 1, color: 'rgba(255,143,177,0.85)' })
         } else {
@@ -3032,7 +3034,7 @@ struct Index {
             .layoutWeight(1)
             .height(44)
             .textAlign(TextAlign.Center)
-            .borderRadius(24)
+            .borderRadius(10)
             .backgroundColor('rgba(0,0,0,0)')
             .border({ width: 1, color: 'rgba(255,143,177,0.85)' })
             .onClick(() => {
@@ -3132,7 +3134,7 @@ struct Index {
             .fontWeight(FontWeight.Bold)
             .fontColor('#FFFFFF')
             .padding({ left: 15, right: 15, top: 8, bottom: 8 })
-            .borderRadius(17)
+            .borderRadius(10)
             .linearGradient({ angle: 135, colors: [['#FF6B8A', 0.0], ['#9B8CFF', 1.0]] })
             .shadow({ radius: 10, color: 'rgba(242,84,125,0.5)', offsetY: 3 })
             .onClick(() => { this.runStarFromPhoto(); })
@@ -3156,7 +3158,7 @@ struct Index {
           .fontSize(12)
           .fontWeight(this.photoTab === 0 ? FontWeight.Bold : FontWeight.Regular)
           .fontColor(this.photoTab === 0 ? '#101010' : 'rgba(255,255,255,0.78)')
-          .borderRadius(13)
+          .borderRadius(10)
           .backgroundColor(this.photoTab === 0 ? '#FFFFFF' : 'rgba(255,255,255,0)')
           .onClick(() => { this.photoTab = 0; })
         Text('AI 气质')
@@ -3166,7 +3168,7 @@ struct Index {
           .fontSize(12)
           .fontWeight(this.photoTab === 1 ? FontWeight.Bold : FontWeight.Regular)
           .fontColor(this.photoTab === 1 ? '#101010' : 'rgba(255,255,255,0.78)')
-          .borderRadius(13)
+          .borderRadius(10)
           .backgroundColor(this.photoTab === 1 ? '#FFFFFF' : 'rgba(255,255,255,0)')
           .onClick(() => { this.photoTab = 1; })
         Text('AI 心情')
@@ -3176,13 +3178,13 @@ struct Index {
           .fontSize(12)
           .fontWeight(this.photoTab === 2 ? FontWeight.Bold : FontWeight.Regular)
           .fontColor(this.photoTab === 2 ? '#101010' : 'rgba(255,255,255,0.78)')
-          .borderRadius(13)
+          .borderRadius(10)
           .backgroundColor(this.photoTab === 2 ? '#FFFFFF' : 'rgba(255,255,255,0)')
           .onClick(() => { this.photoTab = 2; })
       }
       .width('100%')
       .padding(3)
-      .borderRadius(16)
+      .borderRadius(10)
       .backgroundColor('rgba(255,255,255,0.10)')
       .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
 
@@ -3345,7 +3347,7 @@ struct Index {
     }
     .width('100%')
     .padding({ left: 12, right: 12, top: 8, bottom: 10 })
-    .borderRadius(16)
+    .borderRadius(10)
     .backgroundColor('rgba(16,16,18,0.94)')
     .border({ width: 1, color: FACE_PALETTE[this.photoSelIdx >= 0 ? this.photoSelIdx % FACE_PALETTE.length : 0] })
     .hitTestBehavior(HitTestMode.Default)
@@ -3466,7 +3468,7 @@ struct Index {
           .layoutWeight(1)
           .height(44)
           .textAlign(TextAlign.Center)
-          .borderRadius(24)
+          .borderRadius(10)
           .backgroundColor('#FFFFFF')
           .onClick(() => { this.closePhoto(); })
         Text('重新选择')
@@ -3476,7 +3478,7 @@ struct Index {
           .layoutWeight(1)
           .height(44)
           .textAlign(TextAlign.Center)
-          .borderRadius(24)
+          .borderRadius(10)
           .backgroundColor('rgba(0,0,0,0)')
           .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
           .onClick(() => {
@@ -3498,7 +3500,7 @@ struct Index {
         .fontSize(13)
         .fontColor('#FFFFFF')
         .padding({ left: 18, right: 18, top: 10, bottom: 10 })
-        .borderRadius(16)
+        .borderRadius(10)
         .backgroundColor('rgba(20,22,30,0.85)')
         .border({ width: 1, color: 'rgba(120,230,255,0.28)' })
         .position({ x: '50%', y: '50%' })
@@ -3507,41 +3509,10 @@ struct Index {
   }
 
   // ★ 处理中浮层（毛玻璃卡片）
+  // ★ 处理中浮层（独立组件）
   @Builder
   ProcessingOverlay() {
-    Stack({ alignContent: Alignment.Center }) {
-      // 底色
-      Column()
-        .width('100%')
-        .height('100%')
-        .backgroundColor('rgba(0,0,0,0.66)')
-      // 科技感动效：上升光幕 + 随机特效 + 百分比 + 进度条
-      BeautyProgressEffect()
-      // 任务文案（放在百分比下方）
-      Column({ space: 6 }) {
-        Text(this.processText)
-          .fontSize(15)
-          .fontWeight(FontWeight.Medium)
-          .fontColor('#FFFFFF')
-        if (this.processDetail !== '') {
-          Text(this.processDetail)
-            .fontSize(12)
-            .fontColor('rgba(255,255,255,0.78)')
-            .textAlign(TextAlign.Center)
-            .maxLines(2)
-        }
-      }
-      .padding({ left: 28, right: 28, top: 16, bottom: 18 })
-      .borderRadius(20)
-      .backgroundColor('rgba(20,22,30,0.55)')
-      .backdropBlur(18)
-      .border({ width: 1, color: 'rgba(120,230,255,0.28)' })
-      .position({ x: '50%', y: '68%' })
-      .translate({ x: '-50%' })
-    }
-    .width('100%')
-    .height('100%')
-    .hitTestBehavior(HitTestMode.Block)
+    ProcessingView({ title: this.processText, detail: this.processDetail })
   }
 
   // ★ 人脸信息浮层：每张脸一个彩色小标签（年龄+颜值分），锚定在人脸框上方；
@@ -3557,7 +3528,7 @@ struct Index {
           .position({ x: f.boxX, y: f.boxY })
           .width(f.boxW > 0 ? f.boxW : 0)
           .height(f.boxH > 0 ? f.boxH : 0)
-          .borderRadius(14)
+          .borderRadius(10)
           // 近透明底色：保证空白热区响应触摸测试（纯空容器不保证可点）
           .backgroundColor('rgba(0,0,0,0.01)')
           .border({
@@ -3596,7 +3567,7 @@ struct Index {
             }
             .alignItems(VerticalAlign.Center)
             .padding({ left: 9, right: 11, top: 5, bottom: 5 })
-            .borderRadius(13)
+            .borderRadius(10)
             .backgroundColor('rgba(10,10,10,0.62)')
             .backdropBlur(8)
             .border({ width: 1, color: FACE_PALETTE[f.colorIdx] })
@@ -3665,7 +3636,7 @@ struct Index {
                     .fontWeight(FontWeight.Bold)
                     .fontColor('#FFFFFF')
                     .padding({ left: 13, right: 13, top: 7, bottom: 7 })
-                    .borderRadius(16)
+                    .borderRadius(10)
                     .linearGradient({ angle: 135, colors: [['#FF6B8A', 0.0], ['#9B8CFF', 1.0]] })
                     .shadow({ radius: 9, color: 'rgba(242,84,125,0.5)', offsetY: 2 })
                     .onClick(() => { this.runStarFromLive(); })
@@ -3704,7 +3675,7 @@ struct Index {
                   .fontSize(12)
                   .fontWeight(this.detailTab === 0 ? FontWeight.Bold : FontWeight.Regular)
                   .fontColor(this.detailTab === 0 ? '#101010' : 'rgba(255,255,255,0.78)')
-                  .borderRadius(14)
+                  .borderRadius(10)
                   .backgroundColor(this.detailTab === 0 ? '#FFFFFF' : 'rgba(255,255,255,0)')
                   .onClick(() => { this.switchDetailTab(0); })
                 Text('AI 气质')
@@ -3714,7 +3685,7 @@ struct Index {
                   .fontSize(12)
                   .fontWeight(this.detailTab === 1 ? FontWeight.Bold : FontWeight.Regular)
                   .fontColor(this.detailTab === 1 ? '#101010' : 'rgba(255,255,255,0.78)')
-                  .borderRadius(14)
+                  .borderRadius(10)
                   .backgroundColor(this.detailTab === 1 ? '#FFFFFF' : 'rgba(255,255,255,0)')
                   .onClick(() => { this.switchDetailTab(1); })
                 Text('AI 心情')
@@ -3724,13 +3695,13 @@ struct Index {
                   .fontSize(12)
                   .fontWeight(this.detailTab === 2 ? FontWeight.Bold : FontWeight.Regular)
                   .fontColor(this.detailTab === 2 ? '#101010' : 'rgba(255,255,255,0.78)')
-                  .borderRadius(14)
+                  .borderRadius(10)
                   .backgroundColor(this.detailTab === 2 ? '#FFFFFF' : 'rgba(255,255,255,0)')
                   .onClick(() => { this.switchDetailTab(2); })
               }
               .width('100%')
               .padding(3)
-              .borderRadius(17)
+              .borderRadius(10)
               .backgroundColor('rgba(255,255,255,0.10)')
               .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
               .margin({ top: 1 })
@@ -3896,7 +3867,7 @@ struct Index {
             }
             .width(320)
             .padding({ left: 12, right: 12, top: 8, bottom: 10 })
-            .borderRadius(16)
+            .borderRadius(10)
             .backgroundColor('rgba(10,10,10,0.72)')
             .backdropBlur(16)
             .border({ width: 1, color: FACE_PALETTE[f.colorIdx] })
@@ -4018,7 +3989,7 @@ struct Index {
         }
         .alignItems(VerticalAlign.Center)
         .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-        .borderRadius(15)
+        .borderRadius(10)
         .backgroundColor('rgba(12,14,18,0.55)')
         .backdropBlur(12)
         .border({ width: 1, color: this.shootGuideGood() ? 'rgba(91,227,139,0.55)' : 'rgba(255,200,87,0.45)' })
@@ -4040,7 +4011,7 @@ struct Index {
         }
         .alignItems(VerticalAlign.Center)
         .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-        .borderRadius(15)
+        .borderRadius(10)
         .backgroundColor('rgba(15,15,15,0.42)')
         .backdropBlur(12)
         .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
@@ -4076,7 +4047,7 @@ struct Index {
                 .fontWeight(FontWeight.Medium)
                 .fontColor('#1A1A1A')
                 .padding({ left: 26, right: 26, top: 8, bottom: 8 })
-                .borderRadius(18)
+                .borderRadius(10)
                 .backgroundColor('#FFFFFF')
                 .onClick(() => { this.beautyPanelOpen = false; })
             }
@@ -4085,7 +4056,7 @@ struct Index {
           }
           .width('84%')
           .padding({ left: 22, right: 22, top: 16, bottom: 16 })
-          .borderRadius(24)
+          .borderRadius(10)
           .backgroundColor('rgba(20,20,20,0.30)')
           .backdropBlur(24)
         }
@@ -4102,7 +4073,7 @@ struct Index {
           }
           .alignItems(VerticalAlign.Center)
           .padding({ left: 14, right: 14, top: 7, bottom: 7 })
-          .borderRadius(17)
+          .borderRadius(10)
           .backgroundColor('rgba(255,255,255,0.10)')
           .backdropBlur(12)
           .onClick(() => { this.beautyPanelOpen = true; })
@@ -4116,8 +4087,8 @@ struct Index {
               .fontColor('#FFFFFF')
               .width(34).height(34)
               .textAlign(TextAlign.Center)
+              .borderRadius(10)
               .borderRadius(17)
-              .backgroundColor('rgba(255,255,255,0.10)')
               .onClick(() => { this.stepZoom(-0.5); })
             Text(`${this.zoomRatio.toFixed(1)}×`)
               .fontSize(13)
@@ -4126,7 +4097,7 @@ struct Index {
               .constraintSize({ minWidth: 64 })
               .textAlign(TextAlign.Center)
               .padding({ top: 8, bottom: 8 })
-              .borderRadius(18)
+              .borderRadius(10)
               .backgroundColor('rgba(15,15,15,0.35)')
               .backdropBlur(10)
             Text('+')
@@ -4135,7 +4106,6 @@ struct Index {
               .width(34).height(34)
               .textAlign(TextAlign.Center)
               .borderRadius(17)
-              .backgroundColor('rgba(255,255,255,0.10)')
               .onClick(() => { this.stepZoom(0.5); })
           }
           .alignItems(VerticalAlign.Center)
@@ -4154,102 +4124,21 @@ struct Index {
           })
         }
 
-        // 模式条（相似明星 / 颜值 / 美颜 / 颜值挑战）——等宽、小圆角
-        Row({ space: 6 }) {
-          Text('相似明星')
-            .fontSize(13)
-            .fontWeight(this.mode === 3 ? FontWeight.Bold : FontWeight.Medium)
-            .fontColor(this.mode === 3 ? '#F0417B' : 'rgba(255,255,255,0.82)')
-            .layoutWeight(1)
-            .height(34)
-            .textAlign(TextAlign.Center)
-            .borderRadius(10)
-            .backgroundColor(this.mode === 3 ? '#FFFFFF' : 'rgba(255,255,255,0.10)')
-            .onClick(() => { this.switchMode(3); })
-          Text('颜值')
-            .fontSize(13)
-            .fontWeight(this.mode === 0 ? FontWeight.Bold : FontWeight.Medium)
-            .fontColor(this.mode === 0 ? '#F0417B' : 'rgba(255,255,255,0.82)')
-            .layoutWeight(1)
-            .height(34)
-            .textAlign(TextAlign.Center)
-            .borderRadius(10)
-            .backgroundColor(this.mode === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.10)')
-            .onClick(() => { this.switchMode(0); })
-          Text('美颜')
-            .fontSize(13)
-            .fontWeight(this.mode === 1 ? FontWeight.Bold : FontWeight.Medium)
-            .fontColor(this.mode === 1 ? '#F0417B' : 'rgba(255,255,255,0.82)')
-            .layoutWeight(1)
-            .height(34)
-            .textAlign(TextAlign.Center)
-            .borderRadius(10)
-            .backgroundColor(this.mode === 1 ? '#FFFFFF' : 'rgba(255,255,255,0.10)')
-            .onClick(() => { this.switchMode(1); })
-          Text('颜值挑战')
-            .fontSize(13)
-            .fontWeight(this.mode === 2 ? FontWeight.Bold : FontWeight.Medium)
-            .fontColor(this.mode === 2 ? '#F0417B' : 'rgba(255,255,255,0.82)')
-            .layoutWeight(1)
-            .height(34)
-            .textAlign(TextAlign.Center)
-            .borderRadius(10)
-            .backgroundColor(this.mode === 2 ? '#FFFFFF' : 'rgba(255,255,255,0.10)')
-            .onClick(() => { this.switchMode(2); })
-        }
-        .width('92%')
+        // 模式条（独立组件：四项等宽、小圆角）
+        ModeBar({ mode: this.mode, onSwitch: (m: number) => { this.switchMode(m); } })
 
         // 快门排：图库缩略 | 大快门 | 翻转摄像头
         Row() {
-          // 图库入口：点击拉起系统图库选择器，选中照片后本地评分（返回相机可回到实时取景）
-          Stack() {
-            if (this.thumbPm) {
-              Image(this.thumbPm)
-                .width('100%').height('100%')
-                .objectFit(ImageFit.Cover)
-                .borderRadius(26)
-            } else {
-              SymbolGlyph($r('sys.symbol.picture'))
-                .fontSize(22)
-                .fontColor(['#FF8FB1'])
-            }
-          }
-          .width(52).height(52)
-          .borderRadius(26)
-          .backgroundColor('rgba(15,15,15,0.35)')
-          .backdropBlur(10)
-          .border({ width: 1.5, color: 'rgba(255,107,138,0.65)' })
-          .onClick(() => { this.openLastPhoto(); })
+          // 相册入口（独立组件）
+          GalleryButton({ thumb: this.thumbPm, onTap: () => { this.openLastPhoto(); } })
 
-          // 大快门（独立组件：放射脉冲 + 环间流动光点 + 按压反馈）
+          // 大快门（独立组件：放射脉冲 + 环间流光 + 按压反馈）
           ShutterButton({ disabled: this.processing || this.resultVisible,
             onCapture: () => { this.onShutter(); } })
 
-          // 翻转摄像头：圆形玻璃钮；前置=人像图标+薄荷绿，后置=相机图标+天蓝
-          Column({ space: 2 }) {
-            if (this.cameraPosition === 1) {
-              SymbolGlyph($r('sys.symbol.person_fill'))
-                .fontSize(22)
-                .fontColor(['#00EBB2'])
-            } else {
-              SymbolGlyph($r('sys.symbol.camera_fill'))
-                .fontSize(22)
-                .fontColor(['#50AAFF'])
-            }
-            Text(this.cameraPosition === 1 ? '前置' : '后置')
-              .fontSize(12)
-              .fontColor(this.cameraPosition === 1 ? '#00EBB2' : '#50AAFF')
-          }
-          .width(52).height(52)
-          .borderRadius(26)
-          .justifyContent(FlexAlign.Center)
-          .backgroundColor('rgba(15,15,15,0.35)')
-          .backdropBlur(10)
-          .border({ width: 1.5, color: this.cameraPosition === 1 ?
-            'rgba(0,235,178,0.65)' : 'rgba(80,170,255,0.65)' })
-          .onClick(() => {
-            this.selectCamera(this.cameraPosition === 0 ? 1 : 0);
-          })
+          // 前后摄像头切换（独立组件）
+          CameraSwitchButton({ camPos: this.cameraPosition,
+            onTap: () => { this.selectCamera(this.cameraPosition === 0 ? 1 : 0); } })
         }
         .width('80%')
         .alignItems(VerticalAlign.Center)
@@ -4267,7 +4156,7 @@ struct Index {
           .fontSize(14)
           .fontColor('#FFFFFF')
           .padding({ left: 18, right: 18, top: 10, bottom: 10 })
-          .borderRadius(18)
+          .borderRadius(10)
           .backgroundColor('rgba(0,0,0,0.7)')
           .position({ x: '50%', y: '72%' })
           .translate({ x: '-50%' })
@@ -4307,7 +4196,7 @@ struct Index {
         }
         .width(292)
         .padding({ left: 18, right: 18, top: 16, bottom: 16 })
-        .borderRadius(16)
+        .borderRadius(10)
         .backgroundColor('rgba(28,28,30,0.95)')
         .border({ width: 1, color: 'rgba(255,178,64,0.75)' })
         .position({ x: '50%', y: '42%' })
@@ -4336,7 +4225,7 @@ struct Index {
             .backgroundColor('#FFFFFF')
             .width('100%')
             .height(42)
-            .borderRadius(21)
+            .borderRadius(10)
             .onClick(() => { this.openAppSettings(); })
           Button('重新授权')
             .fontSize(13)
@@ -4344,12 +4233,12 @@ struct Index {
             .backgroundColor('rgba(255,255,255,0.10)')
             .width('100%')
             .height(42)
-            .borderRadius(21)
+            .borderRadius(10)
             .onClick(() => { this.retryCamera(); })
         }
         .width('82%')
         .padding({ left: 22, right: 22, top: 24, bottom: 20 })
-        .borderRadius(22)
+        .borderRadius(10)
         .backgroundColor('rgba(16,18,26,0.94)')
         .border({ width: 1, color: 'rgba(76,231,255,0.45)' })
       }
@@ -4387,7 +4276,7 @@ struct Index {
                 .fontSize(15)
                 .fontColor('#8E97A3')
                 .backgroundColor('rgba(255,255,255,0.10)')
-                .borderRadius(22)
+                .borderRadius(10)
                 .height(44)
                 .layoutWeight(1)
                 .onClick((): void => { this.onPrivacyDecline(); })
@@ -4395,7 +4284,7 @@ struct Index {
                 .fontSize(15)
                 .fontColor('#FFFFFF')
                 .backgroundColor('#F2547D')
-                .borderRadius(22)
+                .borderRadius(10)
                 .height(44)
                 .layoutWeight(1)
                 .onClick((): void => { this.onPrivacyAgree(); })
@@ -4406,7 +4295,7 @@ struct Index {
           .width('86%')
           .padding({ left: 22, right: 22, top: 26, bottom: 22 })
           .backgroundColor('#16191F')
-          .borderRadius(20)
+          .borderRadius(10)
           .alignItems(HorizontalAlign.Center)
         }
         .width('100%')
@@ -4420,6 +4309,9 @@ struct Index {
     .backgroundColor('#000000')
   }
 }
+
+
+
 
 
 

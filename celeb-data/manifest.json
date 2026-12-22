@@ -8503,5 +8503,19 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "赵早儿",
+  "photo": "photos/001215_赵早儿.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "杨洋",
+  "photo": "photos/001216_杨洋.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
  }
 ]

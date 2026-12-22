@@ -3542,7 +3542,7 @@ struct Index {
       .backgroundColor('rgba(20,22,30,0.55)')
       .backdropBlur(18)
       .border({ width: 1, color: 'rgba(120,230,255,0.28)' })
-      .position({ x: '50%', y: '60%' })
+      .position({ x: '50%', y: '68%' })
       .translate({ x: '-50%' })
     }
     .width('100%')
@@ -4340,21 +4340,28 @@ struct Index {
             }
           })
 
-          // 翻转摄像头：圆形玻璃钮，统一主界面粉色风格（前后置用文案区分）
+          // 翻转摄像头：圆形玻璃钮；前置=人像图标+薄荷绿，后置=相机图标+天蓝
           Column({ space: 2 }) {
-            SymbolGlyph($r('sys.symbol.switch_camera'))
-              .fontSize(22)
-              .fontColor(['#FF8FB1'])
+            if (this.cameraPosition === 1) {
+              SymbolGlyph($r('sys.symbol.person_fill'))
+                .fontSize(22)
+                .fontColor(['#00EBB2'])
+            } else {
+              SymbolGlyph($r('sys.symbol.camera_fill'))
+                .fontSize(22)
+                .fontColor(['#50AAFF'])
+            }
             Text(this.cameraPosition === 1 ? '前置' : '后置')
               .fontSize(12)
-              .fontColor('#FF8FB1')
+              .fontColor(this.cameraPosition === 1 ? '#00EBB2' : '#50AAFF')
           }
           .width(52).height(52)
           .borderRadius(26)
           .justifyContent(FlexAlign.Center)
           .backgroundColor('rgba(15,15,15,0.35)')
           .backdropBlur(10)
-          .border({ width: 1.5, color: 'rgba(255,107,138,0.65)' })
+          .border({ width: 1.5, color: this.cameraPosition === 1 ?
+            'rgba(0,235,178,0.65)' : 'rgba(80,170,255,0.65)' })
           .onClick(() => {
             this.selectCamera(this.cameraPosition === 0 ? 1 : 0);
           })
@@ -4528,6 +4535,7 @@ struct Index {
     .backgroundColor('#000000')
   }
 }
+
 
 
 

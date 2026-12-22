@@ -92,50 +92,34 @@ export struct ShutterButton {
         .opacity(this.pressed ? 1 : 0)
         .shadow({ radius: 20, color: 'rgba(255,107,138,0.65)', offsetY: 2 })
 
-      // 环间流动光点：沿外环与内芯之间匀速绕圈
-      Stack({ alignContent: Alignment.TopStart }) {
-        Column()
-          .width(5).height(5)
-          .borderRadius(3)
-          .backgroundColor('#FFFFFF')
-          .shadow({ radius: 9, color: 'rgba(255,180,210,0.95)' })
-          .position({ x: 36, y: 2 })
-      }
-      .width(77).height(77)
-      .rotate({ angle: this.flowAngle })
-      .hitTestBehavior(HitTestMode.None)
+      // 外圈整圈过渡光带：白色亮带随角度平滑滚动
+      Column()
+        .width(86).height(86)
+        .borderRadius(43)
+        .linearGradient({ angle: 0,
+          colors: [['rgba(255,255,255,0)', 0.0],
+                   ['rgba(255,255,255,0.85)', 0.22],
+                   ['rgba(255,255,255,0)', 0.46],
+                   ['rgba(255,255,255,0)', 1.0]] })
+        .rotate({ angle: this.flowAngle })
+        .opacity(this.pressed ? 0.35 : 0.75)
+        .hitTestBehavior(HitTestMode.None)
 
-      // 内芯：iOS 风格扁平白 + 反射过渡色
+      // 内芯：中心圆点向外柔和放射的清淡渐变（不放任何其他形状）
       Column()
         .width(68).height(68)
         .borderRadius(34)
-        .linearGradient({
-          angle: 160,
+        .radialGradient({
+          center: ['50%', '50%'],
+          radius: '50%',
           colors: this.disabled ?
-            [['rgba(255,255,255,0.30)', 0.0], ['rgba(255,255,255,0.14)', 1.0]] :
+            [['rgba(255,240,246,0.55)', 0.0], ['rgba(255,255,255,0.28)', 1.0]] :
             (this.pressed ?
-              [['#FFF3F8', 0.0], ['#FFD3E2', 0.55], ['#FFB8CD', 1.0]] :
-              [['#FFFFFF', 0.0], ['#F7F9FC', 0.55], ['#E7ECF4', 1.0]])
+              [['#FFD3E2', 0.0], ['#FFF0F5', 0.55], ['#FFE3EC', 1.0]] :
+              [['#FFD9E6', 0.0], ['#FFF6FA', 0.50], ['#F5F8FD', 1.0]])
         })
         .border({ width: 0.5, color: 'rgba(255,255,255,0.85)' })
-        .shadow({ radius: 6, color: 'rgba(0,0,0,0.10)', offsetY: 1 })
-
-      // 顶部高光
-      Column()
-        .width(42).height(16)
-        .borderRadius(8)
-        .linearGradient({ angle: 180,
-          colors: [['rgba(255,255,255,0.75)', 0.0], ['rgba(255,255,255,0)', 1.0]] })
-        .translate({ y: -15 })
-        .hitTestBehavior(HitTestMode.None)
-      // 底部柔和反光
-      Column()
-        .width(34).height(10)
-        .borderRadius(5)
-        .linearGradient({ angle: 0,
-          colors: [['rgba(255,143,177,0)', 0.0], ['rgba(255,143,177,0.20)', 1.0]] })
-        .translate({ y: 18 })
-        .hitTestBehavior(HitTestMode.None)
+        .shadow({ radius: 6, color: 'rgba(0,0,0,0.08)', offsetY: 1 })
     }
     .scale({ x: this.scaleV, y: this.scaleV })
     .onTouch((event: TouchEvent) => {

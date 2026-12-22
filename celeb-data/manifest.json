@@ -8573,5 +8573,19 @@
   "gender": 1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "薛佳凝",
+  "photo": "photos/001225_薛佳凝.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "苗侨伟",
+  "photo": "photos/001226_苗侨伟.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
  }
 ]

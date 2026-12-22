@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════
-// StarDbStatus —— 明星库状态：文字 + 无框更新按钮 + 整行浅灰线（粉色光点循环）
+// StarDbStatus —— 明星库状态（居中）+ 与文字同宽的波浪光点进度线
 //   从 Index.ets 抽离，减少主页面体积。
 // ═══════════════════════════════════════════════════════════════════
 @Component
@@ -12,18 +12,17 @@ export struct StarDbStatus {
   @Prop pending: boolean = false;
   onUpdate: () => void = () => {};
 
-  @State private lineX: number = 0;
-  @State private lineW: number = 160;
+  @State private rowW: number = 160;
+  private ctx: CanvasRenderingContext2D =
+    new CanvasRenderingContext2D(new RenderingContextSettings(true));
   private timer: number = -1;
+  private frame: number = 0;
 
   aboutToAppear(): void {
     this.timer = setInterval(() => {
-      this.lineX = 0;
-      const end = Math.max(24, this.lineW - 7);
-      this.getUIContext().animateTo({ duration: 1100, curve: Curve.Linear }, () => {
-        this.lineX = end;
-      });
-    }, 1280);
+      this.frame++;
+      this.draw();
+    }, 33);
   }
 
   aboutToDisappear(): void {
@@ -33,8 +32,51 @@ export struct StarDbStatus {
     }
   }
 
+  // 小幅度波浪 + 逐渐消失的尾部光点
+  private draw(): void {
+    const w = this.ctx.width;
+    const h = this.ctx.height;
+    if (w <= 0 || h <= 0) return;
+    this.ctx.clearRect(0, 0, w, h);
+    const cy = h * 0.55;
+    // 浅灰底线
+    this.ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    this.ctx.lineWidth = 1.5;
+    this.ctx.beginPath();
+    this.ctx.moveTo(0, cy);
+    this.ctx.lineTo(w, cy);
+    this.ctx.stroke();
+
+    const t = (this.frame * 0.011) % 1;      // 头部 0→1 循环
+    const hx = t * w;
+    const wave = (x: number): number => cy - Math.sin(x / w * Math.PI * 4) * 1.6;
+    // 尾巴（长度约 26px，逐段变淡）
+    for (let k = 1; k <= 10; k++) {
+      const x = hx - k * 2.6;
+      if (x < 0) continue;
+      const a = 0.42 * (1 - k / 11);
+      this.ctx.fillStyle = `rgba(255,143,177,${a.toFixed(3)})`;
+      this.ctx.beginPath();
+      this.ctx.arc(x, wave(x), 1.8 - k * 0.08, 0, Math.PI * 2);
+      this.ctx.fill();
+    }
+    // 头部光点
+    const g = this.ctx.createRadialGradient(hx, wave(hx), 0, hx, wave(hx), 7);
+    g.addColorStop(0, 'rgba(255,255,255,0.95)');
+    g.addColorStop(0.45, 'rgba(255,143,177,0.90)');
+    g.addColorStop(1, 'rgba(255,107,138,0)');
+    this.ctx.fillStyle = g;
+    this.ctx.beginPath();
+    this.ctx.arc(hx, wave(hx), 7, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.fillStyle = '#FFFFFF';
+    this.ctx.beginPath();
+    this.ctx.arc(hx, wave(hx), 1.4, 0, Math.PI * 2);
+    this.ctx.fill();
+  }
+
   build() {
-    Column({ space: 4 }) {
+    Column({ space: 3 }) {
       Row({ space: 8 }) {
         Text(this.ready ? `明星库 ${this.count} 位` : '明星库未就绪')
           .fontSize(12)
@@ -57,66 +99,35 @@ export struct StarDbStatus {
               .fontSize(12)
               .fontColor('#FF8FB1')
           }
-          .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-          .borderRadius(14)
-          .backgroundColor('rgba(255,107,138,0.12)')
         } else {
           Text('更新明星数据库')
             .fontSize(12)
             .fontWeight(FontWeight.Medium)
             .fontColor('#FF8FB1')
-            .padding({ left: 14, right: 14, top: 6, bottom: 6 })
-            .borderRadius(14)
-            .backgroundColor('rgba(255,107,138,0.12)')
             .onClick(() => { this.onUpdate(); })
         }
       }
       .alignItems(VerticalAlign.Center)
-
-      // 整行浅灰细线 + 粉色发光点循环滑动
-      Stack({ alignContent: Alignment.Start }) {
-        Column()
-          .width('100%')
-          .height(2)
-          .borderRadius(1)
-          .backgroundColor('rgba(255,255,255,0.22)')
-        Stack({ alignContent: Alignment.Center }) {
-          Column()
-            .width(10)
-            .height(10)
-            .borderRadius(5)
-            .backgroundColor('rgba(255,107,138,0.55)')
-            .blur(4)
-          Column()
-            .width(6)
-            .height(6)
-            .borderRadius(3)
-            .backgroundColor('#FF8FB1')
-            .shadow({ radius: 8, color: 'rgba(255,107,138,0.95)' })
-          Column()
-            .width(2)
-            .height(2)
-            .borderRadius(1)
-            .backgroundColor('#FFFFFF')
-        }
-        .width(10)
-        .height(10)
-        .translate({ x: this.lineX, y: -4 })
-      }
-      .width('100%')
-      .height(10)
       .onAreaChange((_: Area, n: Area) => {
         const w = parseFloat(`${n.width}`);
-        if (isFinite(w) && w > 0) this.lineW = w;
+        if (isFinite(w) && w > 20) this.rowW = w;
       })
+
+      // 与文字同宽的波浪光点线（不超出文字宽度）
+      Canvas(this.ctx)
+        .width(this.rowW)
+        .height(12)
+        .onReady(() => { this.draw(); })
+        .hitTestBehavior(HitTestMode.None)
 
       if (this.status !== '') {
         Text(this.status)
           .fontSize(12)
           .fontColor(this.pending ? '#FFC857' : 'rgba(255,255,255,0.78)')
           .maxLines(2)
+          .textAlign(TextAlign.Center)
       }
     }
-    .alignItems(HorizontalAlign.Start)
+    .alignItems(HorizontalAlign.Center)
   }
 }

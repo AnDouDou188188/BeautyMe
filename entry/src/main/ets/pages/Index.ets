@@ -1904,7 +1904,7 @@ struct Index {
     if (!auto && !fromOverlay) {
       this.processing = true;
       this.processText = '更新明星数据库…';
-      this.processDetail = '正在从 GitHub 下载并解密（最多重试 3 次）…';
+      this.processDetail = '正在更新明星库…';
     }
     try {
       const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
@@ -1920,11 +1920,12 @@ struct Index {
         }
         if (v === 1) this.starHasNewDb = true;
       }
-      this.setStarStatus('正在下载并解密…');
+      this.setStarStatus('正在更新…');
       const n = await this.celebDb.updateFromGithub(ctx);
       this.starCount = this.celebDb.total();
       this.starReady = this.starCount > 0;
-      if (n > 0) {        this.starUpdatePending = false;
+      if (n > 0) {
+        this.starUpdatePending = false;
         this.starUpdateRetry = 0;
         this.starHasNewDb = false;
         if (this.starUpdateTimer >= 0) {
@@ -1947,12 +1948,10 @@ struct Index {
         this.setStarStatus(`已是最新版本（${this.starCount} 位）`, 4000);
         this.showToast(`已是最新版本（${this.starCount} 位明星）`);
       } else {
-        // 3 次都失败：不破坏本地库，标记待重试，稍后自动再试
+        // 失败：不破坏本地库，稍后静默再试
         this.starUpdatePending = true;
-        this.setStarStatus(this.starUpdateRetry > 0 ?
-          `更新失败，仍在后台重试（${this.starUpdateRetry}/3）` :
-          '更新失败，保留本地库，稍后自动重试', 6000);
-        this.showToast('更新失败（已重试 3 次），保留本地库，稍后自动重试');
+        this.setStarStatus('更新失败，请稍后重试', 6000);
+        this.showToast('更新失败，请稍后重试');
         this.scheduleStarUpdateRetry();
       }
     } finally {
@@ -1974,7 +1973,7 @@ struct Index {
       this.starStatusTimer = setTimeout(() => {
         this.starStatusTimer = -1;
         if (this.starUpdatePending) {
-          this.starUpdateStatus = '更新失败，稍后自动重试';
+          this.starUpdateStatus = '更新失败，请稍后重试';
         } else {
           this.starUpdateStatus = '';
         }

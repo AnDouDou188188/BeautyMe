@@ -32,7 +32,7 @@ export struct StarDbStatus {
     }
   }
 
-  // 小幅度波浪尾迹：只留滑动经过的曲线，不画整条底线
+  // 光点划过留下实体波浪线，循环时清空重新画
   private draw(): void {
     const w = this.ctx.width;
     const h = this.ctx.height;
@@ -41,23 +41,18 @@ export struct StarDbStatus {
     const cy = h * 0.55;
     const t = (this.frame * 0.011) % 1;
     const hx = t * w;
-    const phase = this.frame * 0.12;
-    const wave = (x: number): number => cy - Math.sin(x / w * Math.PI * 3 + phase) * 1.4;
+    const wave = (x: number): number => cy - Math.sin(x / w * Math.PI * 3) * 1.4;
 
-    // 头部后方 34px 的波浪曲线，越靠后越淡
-    const seg = 22;
-    const step = 1.6;
-    for (let k = 0; k < seg; k++) {
-      const x1 = hx - (k + 1) * step;
-      const x2 = hx - k * step;
-      if (x1 < 0) break;
-      const a = 0.45 * (1 - k / seg);
-      this.ctx.strokeStyle = `rgba(255,143,177,${a.toFixed(3)})`;
+    if (hx > 1) {
+      this.ctx.strokeStyle = 'rgba(255,143,177,0.85)';
       this.ctx.lineWidth = 1.1;
       this.ctx.lineCap = 'round';
       this.ctx.beginPath();
-      this.ctx.moveTo(x1, wave(x1));
-      this.ctx.lineTo(x2, wave(x2));
+      this.ctx.moveTo(0, wave(0));
+      for (let x = 1.2; x < hx; x += 1.2) {
+        this.ctx.lineTo(x, wave(x));
+      }
+      this.ctx.lineTo(hx, wave(hx));
       this.ctx.stroke();
     }
 

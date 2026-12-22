@@ -8608,5 +8608,40 @@
   "gender": -1,
   "country": 3,
   "era": 2
+ },
+ {
+  "name": "毛晓彤",
+  "photo": "photos/001230_毛晓彤.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "狄龙",
+  "photo": "photos/001231_狄龙.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "狄威",
+  "photo": "photos/001232_狄威.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "禹司凤",
+  "photo": "photos/001233_禹司凤.jpg",
+  "gender": 1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "成毅",
+  "photo": "photos/001234_成毅.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
  }
 ]

@@ -10,7 +10,7 @@
 // ║   → preview XComponent 推流上屏；captureLatestFrame 取显示帧供评分/美颜      ║
 // ╚═══════════════════════════════════════════════════════════════════════════╝
 import { common, Want, bundleManager, abilityAccessCtrl, PermissionRequestResult, Permissions } from '@kit.AbilityKit';
-import { window, display } from '@kit.ArkUI';
+import { window, display, curves } from '@kit.ArkUI';
 import { image } from '@kit.ImageKit';
 import { preferences } from '@kit.ArkData';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
@@ -2046,23 +2046,43 @@ struct Index {
     else this.starFaceSel = this.starSelIdx;
     this.starTab = next;
     this.starTabGlow = true;   // 切换时指示线亮起，滑动结束后回落
-    this.getUIContext().animateTo({ duration: 120, curve: Curve.EaseIn }, () => {
-      this.starPageDx = -34 * dir;
-      this.starPageOpacity = 0.2;
+    const spring = curves.springCurve(1.0, 1.0, 320, 30);
+    this.getUIContext().animateTo({ duration: 140, curve: Curve.EaseOut }, () => {
+      this.starPageDx = -44 * dir;
+      this.starPageOpacity = 0.25;
     });
     setTimeout(() => {
       const list = next === 0 ? this.starStyleHits : this.starFaceHits;
       const sel = next === 0 ? this.starStyleSel : this.starFaceSel;
       this.selectStarList(list, sel);
-      this.starPageDx = 34 * dir;
-      this.getUIContext().animateTo({ duration: 200, curve: Curve.Friction }, () => {
+      this.starPageDx = 44 * dir;
+      this.getUIContext().animateTo({ duration: 520, curve: spring }, () => {
         this.starPageDx = 0;
         this.starPageOpacity = 1;
       });
-    }, 120);
+    }, 140);
     setTimeout(() => {
       this.starTabGlow = false;
-    }, 300);
+    }, 420);
+  }
+
+  // ★ 顶部照片区拖动：跟随手指位移，松手按方向翻页并用弹簧回位
+  private onStarDragUpdate(offsetX: number): void {
+    const d = Math.max(-56, Math.min(56, offsetX * 0.45));
+    this.starPageDx = d;
+  }
+
+  private onStarDragEnd(offsetX: number): void {
+    if (offsetX < -46) {
+      this.switchStarTab(this.starTab + 1);
+    } else if (offsetX > 46) {
+      this.switchStarTab(this.starTab - 1);
+    } else {
+      const spring = curves.springCurve(1.0, 1.0, 340, 26);
+      this.getUIContext().animateTo({ duration: 460, curve: spring }, () => {
+        this.starPageDx = 0;
+      });
+    }
   }
 
   // ★ 失败后自动重试：每 2 分钟一次，最多 3 轮；仍失败则等下次进入相似明星再试
@@ -4087,7 +4107,6 @@ struct Index {
               .fontColor('#FFFFFF')
               .width(34).height(34)
               .textAlign(TextAlign.Center)
-              .borderRadius(10)
               .borderRadius(17)
               .onClick(() => { this.stepZoom(-0.5); })
             Text(`${this.zoomRatio.toFixed(1)}×`)
@@ -4309,6 +4328,7 @@ struct Index {
     .backgroundColor('#000000')
   }
 }
+
 
 
 

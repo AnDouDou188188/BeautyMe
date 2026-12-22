@@ -8678,5 +8678,26 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "江珊",
+  "photo": "photos/001240_江珊.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "娄敬",
+  "photo": "photos/001241_娄敬.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "贾静雯",
+  "photo": "photos/001242_贾静雯.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

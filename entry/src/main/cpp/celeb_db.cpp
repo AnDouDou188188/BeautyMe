@@ -17,9 +17,11 @@ namespace {
 const char kKey[] = "BeautyMe-Celeb-2026";
 constexpr char kMagicV1[8] = {'B', 'M', 'C', 'E', 'L', 'E', 'B', '1'};
 constexpr char kMagicV2[8] = {'B', 'M', 'C', 'E', 'L', 'E', 'B', '2'};
+constexpr char kMagicV3[8] = {'B', 'M', 'C', 'E', 'L', 'E', 'B', '3'};
 constexpr int kPointCount = 106;
 constexpr int kFeatureDim = kPointCount * 2;
 constexpr int kEmbDim = 128;
+constexpr int kMaxSamples = 16;
 
 std::mutex gMutex;
 std::vector<Record> gRecords;
@@ -38,6 +40,23 @@ float ReadF32(const uint8_t *p) {
     float v = 0.0f;
     std::memcpy(&v, &bits, sizeof(float));
     return v;
+}
+// v3 量化：SFace 特征 int8（/127），几何特征 int16（/32767）
+float ReadQ8(const uint8_t *p) {
+    return static_cast<float>(static_cast<int8_t>(p[0])) / 127.0f;
+}
+float ReadQ16(const uint8_t *p) {
+    const int16_t v = static_cast<int16_t>(static_cast<uint16_t>(p[0] | (p[1] << 8)));
+    return static_cast<float>(v) / 32767.0f;
+}
+// 量化会轻微改变模长：解码后重新 L2 归一化，保证余弦相似度可用
+bool NormalizeVec(std::vector<float> &v) {
+    float sum = 0.0f;
+    for (size_t i = 0; i < v.size(); ++i) sum += v[i] * v[i];
+    if (!(sum > 1e-12f)) return false;
+    const float inv = 1.0f / std::sqrt(sum);
+    for (size_t i = 0; i < v.size(); ++i) v[i] *= inv;
+    return true;
 }
 
 // JSON 字符串转义（明星名/路径可能含引号或反斜杠）
@@ -101,8 +120,9 @@ int Load(const uint8_t *enc, size_t len) {
     std::vector<uint8_t> plain(len);
     Rc4(reinterpret_cast<const uint8_t *>(kKey), sizeof(kKey) - 1, enc, len, plain.data());
 
+    const bool v3 = std::memcmp(plain.data(), kMagicV3, 8) == 0;
     const bool v2 = std::memcmp(plain.data(), kMagicV2, 8) == 0;
-    if (!v2 && std::memcmp(plain.data(), kMagicV1, 8) != 0) return 0;
+    if (!v2 && !v3 && std::memcmp(plain.data(), kMagicV1, 8) != 0) return 0;
     size_t off = 8;
     if (off + 8 > plain.size()) return 0;
     const uint32_t count = ReadU32(plain.data() + off);
@@ -110,17 +130,22 @@ int Load(const uint8_t *enc, size_t len) {
     const uint32_t dim = ReadU32(plain.data() + off);
     off += 4;
     uint32_t geoDim = 0;
-    if (v2) {
+    if (v2 || v3) {
         if (off + 4 > plain.size()) return 0;
         geoDim = ReadU32(plain.data() + off);
         off += 4;
     }
     if (count > 200000) return 0;
-    if (v2 ? (dim != static_cast<uint32_t>(kEmbDim) ||
-              geoDim != static_cast<uint32_t>(kFeatureDim))
-           : (dim != static_cast<uint32_t>(kFeatureDim))) {
+    if ((v2 || v3) ? (dim != static_cast<uint32_t>(kEmbDim) ||
+                      geoDim != static_cast<uint32_t>(kFeatureDim))
+                   : (dim != static_cast<uint32_t>(kFeatureDim))) {
         return 0;
     }
+    // v3 量化后的单样本字节数：SFace int8，几何 int16
+    const size_t q8Bytes = static_cast<size_t>(dim);
+    const size_t q16Bytes = static_cast<size_t>(geoDim) * 2;
+    const size_t f32Bytes = static_cast<size_t>(dim) * sizeof(float);
+    const size_t geoF32Bytes = static_cast<size_t>(geoDim) * sizeof(float);
 
     std::vector<Record> parsed;
     parsed.reserve(count);
@@ -142,23 +167,48 @@ int Load(const uint8_t *enc, size_t len) {
         if (off + photoLen > plain.size()) return 0;
         rec.photo.assign(reinterpret_cast<const char *>(plain.data() + off), photoLen);
         off += photoLen;
-        const size_t featBytes = static_cast<size_t>(dim) * sizeof(float);
-        if (off + featBytes > plain.size()) return 0;
-        rec.feat.resize(dim);
-        for (uint32_t k = 0; k < dim; ++k) {
-            rec.feat[k] = ReadF32(plain.data() + off + static_cast<size_t>(k) * 4);
+
+        uint32_t nSamples = 1;
+        if (v3) {
+            if (off + 1 > plain.size()) return 0;
+            nSamples = plain[off];
+            off += 1;
+            if (nSamples == 0 || nSamples > static_cast<uint32_t>(kMaxSamples)) return 0;
         }
-        off += featBytes;
-        if (v2) {
-            const size_t geoBytes = static_cast<size_t>(geoDim) * sizeof(float);
-            if (off + geoBytes > plain.size()) return 0;
-            rec.geo.resize(geoDim);
-            for (uint32_t k = 0; k < geoDim; ++k) {
-                rec.geo[k] = ReadF32(plain.data() + off + static_cast<size_t>(k) * 4);
+        rec.samples.resize(nSamples);
+        for (uint32_t s = 0; s < nSamples; ++s) {
+            Sample &sample = rec.samples[s];
+            if (v3) {
+                if (off + q8Bytes + q16Bytes > plain.size()) return 0;
+                sample.feat.resize(dim);
+                for (uint32_t k = 0; k < dim; ++k) {
+                    sample.feat[k] = ReadQ8(plain.data() + off + k);
+                }
+                off += q8Bytes;
+                sample.geo.resize(geoDim);
+                for (uint32_t k = 0; k < geoDim; ++k) {
+                    sample.geo[k] = ReadQ16(plain.data() + off + static_cast<size_t>(k) * 2);
+                }
+                off += q16Bytes;
+                if (!NormalizeVec(sample.feat) || !NormalizeVec(sample.geo)) return 0;
+            } else {
+                if (off + f32Bytes > plain.size()) return 0;
+                sample.feat.resize(dim);
+                for (uint32_t k = 0; k < dim; ++k) {
+                    sample.feat[k] = ReadF32(plain.data() + off + static_cast<size_t>(k) * 4);
+                }
+                off += f32Bytes;
+                if (v2) {
+                    if (off + geoF32Bytes > plain.size()) return 0;
+                    sample.geo.resize(geoDim);
+                    for (uint32_t k = 0; k < geoDim; ++k) {
+                        sample.geo[k] = ReadF32(plain.data() + off + static_cast<size_t>(k) * 4);
+                    }
+                    off += geoF32Bytes;
+                } else {
+                    sample.geo = sample.feat;   // 旧库只有几何特征：仍可用于分项展示
+                }
             }
-            off += geoBytes;
-        } else {
-            rec.geo = rec.feat;   // 旧库只有几何特征：仍可用于分项展示
         }
         parsed.push_back(std::move(rec));
     }
@@ -244,6 +294,7 @@ std::string MatchEx(const float *emb, int embDim, const float *geo, int geoDim,
     struct Hit {
         float cos;
         int idx;
+        int sample;
     };
     std::vector<Hit> hits;
     {
@@ -252,29 +303,30 @@ std::string MatchEx(const float *emb, int embDim, const float *geo, int geoDim,
             return "{\"ok\":0,\"count\":0,\"results\":[]}";
         }
         // ① 全库检索：SFace 余弦为主（身份），106 点几何分区为辅（脸型/鼻子/嘴型权重更高）
-        auto regionCosGeo = [&](const Record &r, int b1, int e1, int b2, int e2) -> double {
-            if (!geo || r.geo.size() != (size_t) kFeatureDim) return -2.0;
+        auto regionCosGeo = [&](const std::vector<float> &g,
+                                int b1, int e1, int b2, int e2) -> double {
+            if (!geo || g.size() != (size_t) kFeatureDim) return -2.0;
             double dot = 0.0, aa = 0.0, bb = 0.0;
             for (int k = 0; k < kPointCount; ++k) {
                 const bool in1 = (k >= b1 && k <= e1);
                 const bool in2 = (b2 >= 0 && k >= b2 && k <= e2);
                 if (!in1 && !in2) continue;
                 const int xi = k * 2;
-                dot += (double) geo[xi] * r.geo[xi] + (double) geo[xi + 1] * r.geo[xi + 1];
+                dot += (double) geo[xi] * g[xi] + (double) geo[xi + 1] * g[xi + 1];
                 aa += (double) geo[xi] * geo[xi] + (double) geo[xi + 1] * geo[xi + 1];
-                bb += (double) r.geo[xi] * r.geo[xi] + (double) r.geo[xi + 1] * r.geo[xi + 1];
+                bb += (double) g[xi] * g[xi] + (double) g[xi + 1] * g[xi + 1];
             }
             if (aa <= 1e-12 || bb <= 1e-12) return -2.0;
             return dot / std::sqrt(aa * bb);
         };
         // 科学权重：脸型（轮廓）最重要，其次鼻子、嘴型，再眼睛、眉毛
-        auto geoWeighted = [&](const Record &r) -> double {
-            if (!geo || r.geo.size() != (size_t) kFeatureDim) return -1.0;
-            const double sShape = regionCosGeo(r, 0, 32, -1, -1);
-            const double sNose = regionCosGeo(r, 72, 86, -1, -1);
-            const double sMouth = regionCosGeo(r, 52, 71, -1, -1);
-            const double sEyes = regionCosGeo(r, 33, 42, 87, 96);
-            const double sBrows = regionCosGeo(r, 43, 51, 97, 105);
+        auto geoWeighted = [&](const std::vector<float> &g) -> double {
+            if (!geo || g.size() != (size_t) kFeatureDim) return -1.0;
+            const double sShape = regionCosGeo(g, 0, 32, -1, -1);
+            const double sNose = regionCosGeo(g, 72, 86, -1, -1);
+            const double sMouth = regionCosGeo(g, 52, 71, -1, -1);
+            const double sEyes = regionCosGeo(g, 33, 42, 87, 96);
+            const double sBrows = regionCosGeo(g, 43, 51, 97, 105);
             if (sShape < -1.0 || sNose < -1.0 || sMouth < -1.0 ||
                 sEyes < -1.0 || sBrows < -1.0) return -1.0;
             return 0.30 * sShape + 0.22 * sNose + 0.18 * sMouth +
@@ -284,20 +336,33 @@ std::string MatchEx(const float *emb, int embDim, const float *geo, int geoDim,
         all.reserve(gRecords.size());
         for (size_t i = 0; i < gRecords.size(); ++i) {
             const Record &rec = gRecords[i];
-            const std::vector<float> &f = rec.feat;
-            if (f.size() != static_cast<size_t>(embDim)) continue;
-            double dot = 0.0;
-            for (int k = 0; k < embDim; ++k) dot += (double) emb[k] * f[k];
-            float finalCos = (float) dot;
-            const double gw = geoWeighted(rec);
-            if (gw > -1.0) {
-                // 几何相似度高度集中（~0.99），归一化后作为 10% 的稳定修正项：
-                // 同一个人不会因单张照片差异被压分，同时让脸型/鼻子/嘴型更接近者优先
-                double gnorm = (gw - 0.95) / 0.05;
-                gnorm = std::max(0.0, std::min(1.2, gnorm));
-                finalCos = (float) (0.90 * dot + 0.10 * gnorm);
+            if (rec.samples.empty()) continue;
+            // ② 多样本匹配：同一明星的不同角度/年龄样本各算一次，取最像的那个。
+            //   这样用户换个角度/戴帽子/不同年龄段，也能命中更贴近的样本。
+            double bestScore = -2.0;
+            int bestSample = -1;
+            for (size_t s = 0; s < rec.samples.size(); ++s) {
+                const Sample &sample = rec.samples[s];
+                if (sample.feat.size() != static_cast<size_t>(embDim)) continue;
+                double dot = 0.0;
+                for (int k = 0; k < embDim; ++k) dot += (double) emb[k] * sample.feat[k];
+                double score = dot;
+                const double gw = geoWeighted(sample.geo);
+                if (gw > -1.0) {
+                    // 几何相似度高度集中（~0.99），归一化后作为 10% 的稳定修正项：
+                    // 同一个人不会因单张照片差异被压分，同时让脸型/鼻子/嘴型更接近者优先
+                    double gnorm = (gw - 0.95) / 0.05;
+                    gnorm = std::max(0.0, std::min(1.2, gnorm));
+                    score = 0.90 * dot + 0.10 * gnorm;
+                }
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestSample = static_cast<int>(s);
+                }
             }
-            all.push_back({finalCos, (int) i});
+            if (bestSample >= 0) {
+                all.push_back({static_cast<float>(bestScore), (int) i, bestSample});
+            }
         }
         if (all.empty()) return "{\"ok\":0,\"count\":0,\"results\":[]}";
 
@@ -327,18 +392,18 @@ std::string MatchEx(const float *emb, int embDim, const float *geo, int geoDim,
         // ③ 相似度校准：SFace 余弦做 logistic（中心 0.90，尺度 0.022），
         //   同类人通常 0.93~0.98 → 80~99%，不同人 0.85~0.91 → 10~55%，
         //   比"全库 z-score"更稳定，也不受库里人数影响
-        auto regionScore = [&](const Record &r, int b1, int e1,
+        auto regionScore = [&](const std::vector<float> &g, int b1, int e1,
                                int b2, int e2) -> int {
-            if (!geo || r.geo.size() != (size_t) kFeatureDim) return -1;
+            if (!geo || g.size() != (size_t) kFeatureDim) return -1;
             double dot = 0.0, aa = 0.0, bb = 0.0;
             for (int k = 0; k < kPointCount; ++k) {
                 const bool in1 = (k >= b1 && k <= e1);
                 const bool in2 = (b2 >= 0 && k >= b2 && k <= e2);
                 if (!in1 && !in2) continue;
                 const int xi = k * 2;
-                dot += (double) geo[xi] * r.geo[xi] + (double) geo[xi + 1] * r.geo[xi + 1];
+                dot += (double) geo[xi] * g[xi] + (double) geo[xi + 1] * g[xi + 1];
                 aa += (double) geo[xi] * geo[xi] + (double) geo[xi + 1] * geo[xi + 1];
-                bb += (double) r.geo[xi] * r.geo[xi] + (double) r.geo[xi + 1] * r.geo[xi + 1];
+                bb += (double) g[xi] * g[xi] + (double) g[xi + 1] * g[xi + 1];
             }
             if (aa <= 1e-12 || bb <= 1e-12) return -1;
             double s = (dot / std::sqrt(aa * bb) - 0.985) / 0.0145 * 100.0;
@@ -351,6 +416,7 @@ std::string MatchEx(const float *emb, int embDim, const float *geo, int geoDim,
                            ",\"results\":[";
         for (int i = 0; i < n; ++i) {
             const Record &r = gRecords[(size_t) hits[i].idx];
+            const std::vector<float> &rg = r.samples[(size_t) hits[i].sample].geo;
             const float cos = std::max(-1.0f, std::min(1.0f, hits[i].cos));
             double sim = 100.0 / (1.0 + std::exp(-((double) cos - 0.90) / 0.016));
             sim = std::max(5.0, std::min(99.5, sim));
@@ -365,11 +431,11 @@ std::string MatchEx(const float *emb, int embDim, const float *geo, int geoDim,
             json += ",\"sim\":" + std::string(simBuf);
             json += ",\"cos\":" + std::to_string((double) cos);
             json += ",\"parts\":[";
-            json += "{\"k\":\"shape\",\"v\":" + std::to_string(regionScore(r, 0, 32, -1, -1)) + "},";
-            json += "{\"k\":\"eyes\",\"v\":" + std::to_string(regionScore(r, 33, 42, 87, 96)) + "},";
-            json += "{\"k\":\"brows\",\"v\":" + std::to_string(regionScore(r, 43, 51, 97, 105)) + "},";
-            json += "{\"k\":\"nose\",\"v\":" + std::to_string(regionScore(r, 72, 86, -1, -1)) + "},";
-            json += "{\"k\":\"mouth\",\"v\":" + std::to_string(regionScore(r, 52, 71, -1, -1)) + "}";
+            json += "{\"k\":\"shape\",\"v\":" + std::to_string(regionScore(rg, 0, 32, -1, -1)) + "},";
+            json += "{\"k\":\"eyes\",\"v\":" + std::to_string(regionScore(rg, 33, 42, 87, 96)) + "},";
+            json += "{\"k\":\"brows\",\"v\":" + std::to_string(regionScore(rg, 43, 51, 97, 105)) + "},";
+            json += "{\"k\":\"nose\",\"v\":" + std::to_string(regionScore(rg, 72, 86, -1, -1)) + "},";
+            json += "{\"k\":\"mouth\",\"v\":" + std::to_string(regionScore(rg, 52, 71, -1, -1)) + "}";
             json += "]}";
         }
         json += "]}";

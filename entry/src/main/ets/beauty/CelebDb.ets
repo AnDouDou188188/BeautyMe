@@ -18,6 +18,7 @@ import entry from 'libentry.so';
 //   ★ 国内直连 raw.githubusercontent.com 经常被重置，这里按顺序尝试多个镜像，
 //     哪个先成功就记住它，后续照片下载复用同一镜像。
 export const CELEB_REPO_BASES: string[] = [
+  'https://testingcf.jsdelivr.net/gh/AnDouDou188188/BeautyMe@main/celeb-data',
   'https://gcore.jsdelivr.net/gh/AnDouDou188188/BeautyMe@main/celeb-data',
   'https://gh-proxy.com/https://raw.githubusercontent.com/AnDouDou188188/BeautyMe/main/celeb-data',
   'https://ghproxy.net/https://raw.githubusercontent.com/AnDouDou188188/BeautyMe/main/celeb-data',
@@ -86,6 +87,7 @@ interface DbVersionRaw {
 export class CelebDb {
   private count: number = 0;
   private localVersion: number = 0;
+  private remoteCount: number = 0;
   private activeBase: string = '';
   private photoCache: Map<string, image.PixelMap> = new Map<string, image.PixelMap>();
   private photoKeys: string[] = [];
@@ -103,18 +105,64 @@ export class CelebDb {
     return this.count;
   }
 
+  // ★ readSandboxVersion：沙箱里已更新库的版本号（0=没有）
+  private static readSandboxVersion(ctx: common.UIAbilityContext): number {
+    try {
+      const p = `${ctx.filesDir}/${DB_DIR}/version.txt`;
+      if (!fs.accessSync(p)) return 0;
+      let f: fs.File | null = null;
+      try {
+        f = fs.openSync(p, fs.OpenMode.READ_ONLY);
+        const st = fs.statSync(p);
+        const b = new ArrayBuffer(st.size);
+        fs.readSync(f.fd, b);
+        const v = parseInt(new util.TextDecoder('utf-8')
+          .decode(new Uint8Array(b)).trim());
+        return v > 0 ? v : 0;
+      } finally {
+        if (f) {
+          try { fs.closeSync(f); } catch (_) {}
+        }
+      }
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  // ★ readRawfileVersion：本次安装内置库的版本号（0=读取失败）
+  private async readRawfileVersion(ctx: common.UIAbilityContext): Promise<number> {
+    try {
+      const c = await ctx.resourceManager.getRawFileContent('models/celeb_version.json');
+      const text = new util.TextDecoder('utf-8').decode(c);
+      const raw = JSON.parse(text) as DbVersionRaw;
+      return raw && typeof raw.version === 'number' ? raw.version : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   // ★ init：优先加载沙箱（更新过的库），没有则加载 rawfile 内置库。
   //   返回加载成功的明星数量（0=未加载）
   async init(ctx: common.UIAbilityContext): Promise<number> {
     try {
       const dest = `${ctx.filesDir}/${DB_DIR}/${DB_NAME}`;
       if (fs.accessSync(dest)) {
-        const buf = CelebDb.readFile(dest);
-        if (buf && buf.byteLength > 0) {
-          const n = CelebDb.loadBytes(buf);
-          if (n > 0) {
-            this.count = n;
-            return n;
+        // ★ 沙箱库可能比本次安装内置库旧（CDN 曾下发旧库）→ 内置更新时丢弃沙箱库
+        const sbV = CelebDb.readSandboxVersion(ctx);
+        const rawV = await this.readRawfileVersion(ctx);
+        if (rawV > sbV) {
+          try { fs.unlinkSync(dest); } catch (_) {}
+          try { fs.unlinkSync(`${ctx.filesDir}/${DB_DIR}/version.txt`); } catch (_) {}
+          this.localVersion = rawV;
+          console.info(`[CelebDb] drop stale sandbox db ${sbV} -> ${rawV}`);
+        } else {
+          const buf = CelebDb.readFile(dest);
+          if (buf && buf.byteLength > 0) {
+            const n = CelebDb.loadBytes(buf);
+            if (n > 0) {
+              this.count = n;
+              return n;
+            }
           }
         }
       }
@@ -127,6 +175,7 @@ export class CelebDb {
       const buf = CelebDb.copyToBuffer(content);
       const n = CelebDb.loadBytes(buf);
       this.count = n;
+      console.info(`[CelebDb] loaded rawfile db: ${n} 位`);
       return n;
     } catch (e) {
       const err = e as BusinessError;
@@ -180,43 +229,63 @@ export class CelebDb {
     return v > this.localVersion ? 1 : 0;
   }
 
-  // ★ fetchRemoteVersion：远端 version.json 的版本号（-1=拉取失败）
+  // ★ fetchRemoteVersion：向所有镜像要 version.json，取最大版本号（-1=全部失败）。
+  //   CDN 缓存新旧不一，只取第一个成功会长期读到旧库 → 表现为「一直没有更新」，
+  //   所以必须比较全部镜像，并把最新镜像记为 activeBase 供后续下载使用。
   async fetchRemoteVersion(): Promise<number> {
-    const data = await this.fetchPath('version.json', 8);
-    if (!data || data.byteLength < 2) return -1;
-    try {
-      const text = new util.TextDecoder('utf-8').decode(new Uint8Array(data));
-      const raw = JSON.parse(text) as DbVersionRaw;
-      if (!raw || typeof raw.version !== 'number') return -1;
-      return raw.version;
-    } catch (_) {
-      return -1;
+    const bases: string[] = [];
+    if (this.activeBase !== '') bases.push(this.activeBase);
+    for (let i = 0; i < CELEB_REPO_BASES.length; i++) {
+      const b = CELEB_REPO_BASES[i];
+      let dup = false;
+      for (let j = 0; j < bases.length; j++) {
+        if (bases[j] === b) { dup = true; break; }
+      }
+      if (!dup) bases.push(b);
     }
+    let best = -1;
+    let bestBase = '';
+    for (let i = 0; i < bases.length; i++) {
+      const url = `${bases[i]}/version.json?v=${Date.now()}`;
+      const data = await CelebDb.httpGet(url, 6);
+      if (!data || data.byteLength < 2) continue;
+      try {
+        const text = new util.TextDecoder('utf-8').decode(new Uint8Array(data));
+        const raw = JSON.parse(text) as DbVersionRaw;
+        if (raw && typeof raw.version === 'number' && raw.version > best) {
+          best = raw.version;
+          bestBase = bases[i];
+          this.remoteCount = typeof raw.count === 'number' ? raw.count : 0;
+        }
+      } catch (_) {}
+    }
+    if (bestBase !== '') this.activeBase = bestBase;
+    return best;
   }
 
   // ★ saveLocalVersionAfterUpdate：把远端版本号写入沙箱，避免重复提示更新
   private async saveLocalVersionAfterUpdate(ctx: common.UIAbilityContext): Promise<void> {
-    const data = await this.fetchPath('version.json', 8);
-    if (!data || data.byteLength < 2) return;
-    try {
-      const text = new util.TextDecoder('utf-8').decode(new Uint8Array(data));
-      const raw = JSON.parse(text) as DbVersionRaw;
-      if (raw && typeof raw.version === 'number') {
-        const dir = `${ctx.filesDir}/${DB_DIR}`;
-        CelebDb.ensureDir(dir);
-        let f: fs.File | null = null;
-        try {
-          f = fs.openSync(`${dir}/version.txt`,
-            fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC);
-          fs.writeSync(f.fd, `${raw.version}`);
-        } finally {
-          if (f) {
-            try { fs.closeSync(f); } catch (_) {}
-          }
+    let raw: DbVersionRaw | null = null;
+    const rv = await this.fetchRemoteVersion();
+    if (rv > 0) {
+      raw = { version: rv, count: this.count, updated: '' };
+    }
+    if (raw) {
+      const dir = `${ctx.filesDir}/${DB_DIR}`;
+      CelebDb.ensureDir(dir);
+      let f: fs.File | null = null;
+      try {
+        f = fs.openSync(`${dir}/version.txt`,
+          fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC);
+        fs.writeSync(f.fd, `${raw.version}`);
+      } catch (_) {
+      } finally {
+        if (f) {
+          try { fs.closeSync(f); } catch (_) {}
         }
-        this.localVersion = raw.version;
       }
-    } catch (_) {}
+      this.localVersion = raw.version;
+    }
   }
 
   // ★ updateFromGithub：从 GitHub 下载最新明星库 → 写入沙箱 → 重新解密加载。
@@ -234,12 +303,18 @@ export class CelebDb {
         // 先在内存中校验能解密（避免把坏文件写进沙箱、下次启动加载失败）
         const n = CelebDb.loadBytes(data);
         if (n > 0) {
-          const dir = `${ctx.filesDir}/${DB_DIR}`;
-          CelebDb.ensureDir(dir);
-          CelebDb.writeFile(`${dir}/${DB_NAME}`, data);
-          this.count = n;
-          await this.saveLocalVersionAfterUpdate(ctx);
-          return n;
+          // ★ 条数与远端声明不符 → 下到的是缓存旧库，重试（避免版本号已更新、库还是旧的）
+          if (this.remoteCount > 0 && n !== this.remoteCount && attempt < 3) {
+            console.warn(`[CelebDb] stale db ${n}/${this.remoteCount}, retry`);
+            this.activeBase = '';
+          } else {
+            const dir = `${ctx.filesDir}/${DB_DIR}`;
+            CelebDb.ensureDir(dir);
+            CelebDb.writeFile(`${dir}/${DB_NAME}`, data);
+            this.count = n;
+            await this.saveLocalVersionAfterUpdate(ctx);
+            return n;
+          }
         }
       }
       console.warn(`[CelebDb] update attempt ${attempt}/3 failed`);
@@ -474,7 +549,7 @@ export class CelebDb {
       return null;
     } catch (e) {
       const err = e as BusinessError;
-      console.warn(`[CelebDb] http failed: ${err.message}`);
+      console.warn(`[CelebDb] http failed: ${err.message} ${url}`);
       return null;
     } finally {
       try { client.destroy(); } catch (_) {}

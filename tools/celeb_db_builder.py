@@ -48,9 +48,13 @@ except Exception:  # pragma: no cover
 # ============================================================
 RC4_KEY = b"BeautyMe-Celeb-2026"
 DB_MAGIC = b"BMCELEB2"
+DB_MAGIC_V3 = b"BMCELEB3"
 DB_MAGIC_V1 = b"BMCELEB1"
 EMB_DIM = 128
 FEATURE_DIM = 212
+MAX_SAMPLES = 16          # 每人最多样本数（1 个中心样本 + 不同角度/年龄样本）
+DEFAULT_SAMPLES = 6       # 默认每人采集的样本数
+SAMPLE_DIVERSITY = 0.986  # 两个样本余弦 ≥ 该值视为重复，不再收录
 DET_INPUT = 640
 DET_STRIDES = (8, 16, 32)
 DET_THRESH = 0.45
@@ -671,6 +675,10 @@ def download_image_bytes(url: str):
 # 打包 / 解包
 # ============================================================
 def pack_db(records) -> bytes:
+    """v3：多样本（中心样本 + 不同角度/年龄），int8/int16 量化后更小；v2：单样本浮点。"""
+    use_v3 = True   # 新库统一写 v3：支持多样本，且量化后体积更小（App 兼容 v1/v2）
+    if use_v3:
+        return _pack_db_v3(records)
     """v2：每条 = 名称/属性/照片路径 + SFace 128 维特征 + 106 点几何 212 维"""
     buf = bytearray()
     buf += DB_MAGIC
@@ -697,6 +705,49 @@ def pack_db(records) -> bytes:
     return rc4_crypt(RC4_KEY, bytes(buf))
 
 
+def _l2norm(v):
+    v = np.asarray(v, dtype=np.float32).reshape(-1)
+    n = float(np.sqrt((v * v).sum()))
+    return v / n if n > 1e-6 else v
+
+
+def _q8(v) -> bytes:
+    q = np.clip(np.rint(_l2norm(v) * 127.0), -127, 127).astype(np.int8)
+    return q.tobytes()
+
+
+def _q16(v) -> bytes:
+    q = np.clip(np.rint(_l2norm(v) * 32767.0), -32767, 32767).astype("<i2")
+    return q.tobytes()
+
+
+def _pack_db_v3(records) -> bytes:
+    """v3：magic + count/embDim/geoDim，每条附样本数 + 量化样本（int8 + int16）。
+    体积约为 v2 的 1/2.5，仍足以维持余弦精度。"""
+    buf = bytearray()
+    buf += DB_MAGIC_V3
+    buf += int(len(records)).to_bytes(4, "little")
+    buf += int(EMB_DIM).to_bytes(4, "little")
+    buf += int(FEATURE_DIM).to_bytes(4, "little")
+    for r in records:
+        samples = r.get("samples") or []
+        if not samples:
+            samples = [{"feat": r["feat"], "geo": r["geo"]}]
+        samples = samples[:MAX_SAMPLES]
+        name = r["name"].encode("utf-8")[:65535]
+        photo = r["photo"].encode("utf-8")[:65535]
+        buf += len(name).to_bytes(2, "little") + name
+        buf += bytes([int(r.get("gender", -1)) & 0xFF,
+                      int(r.get("country", 3)) & 0xFF,
+                      int(r.get("era", 0)) & 0xFF])
+        buf += len(photo).to_bytes(2, "little") + photo
+        buf += bytes([len(samples)])
+        for s in samples:
+            buf += _q8(s["feat"])
+            buf += _q16(s["geo"])
+    return rc4_crypt(RC4_KEY, bytes(buf))
+
+
 def unpack_db(path: Path):
     if not path.exists():
         return []
@@ -716,8 +767,11 @@ def unpack_db(path: Path):
             feat = np.frombuffer(plain[off:off + dim * 4], dtype="<f4").copy()
             off += dim * 4
             out.append({"name": name, "photo": photo, "gender": g, "country": c,
-                        "era": e, "feat": feat, "geo": feat})
+                        "era": e, "feat": feat, "geo": feat,
+                        "samples": [{"feat": feat, "geo": feat}]})
         return out
+    if magic == DB_MAGIC_V3:
+        return _unpack_db_v3(plain)
     if magic != DB_MAGIC:
         return []
     cnt = int.from_bytes(plain[8:12], "little")
@@ -736,7 +790,36 @@ def unpack_db(path: Path):
         geo = np.frombuffer(plain[off:off + geo_dim * 4], dtype="<f4").copy()
         off += geo_dim * 4
         out.append({"name": name, "photo": photo, "gender": g, "country": c,
-                    "era": e, "feat": feat, "geo": geo})
+                    "era": e, "feat": feat, "geo": geo,
+                    "samples": [{"feat": feat, "geo": geo}]})
+    return out
+
+
+def _unpack_db_v3(plain: bytes):
+    cnt = int.from_bytes(plain[8:12], "little")
+    emb_dim = int.from_bytes(plain[12:16], "little")
+    geo_dim = int.from_bytes(plain[16:20], "little")
+    off = 20
+    out = []
+    for _ in range(cnt):
+        nl = int.from_bytes(plain[off:off + 2], "little"); off += 2
+        name = plain[off:off + nl].decode("utf-8"); off += nl
+        g, c, e = plain[off], plain[off + 1], plain[off + 2]; off += 3
+        pl = int.from_bytes(plain[off:off + 2], "little"); off += 2
+        photo = plain[off:off + pl].decode("utf-8"); off += pl
+        ns = plain[off]; off += 1
+        samples = []
+        for _s in range(ns):
+            emb = np.frombuffer(plain[off:off + emb_dim], dtype=np.int8).astype(np.float32)
+            off += emb_dim
+            geo = np.frombuffer(plain[off:off + geo_dim * 2], dtype="<i2").astype(np.float32)
+            off += geo_dim * 2
+            samples.append({"feat": _l2norm(emb / 127.0), "geo": _l2norm(geo / 32767.0)})
+        if not samples:
+            continue
+        out.append({"name": name, "photo": photo, "gender": g, "country": c,
+                    "era": e, "feat": samples[0]["feat"], "geo": samples[0]["geo"],
+                    "samples": samples})
     return out
 
 
@@ -908,6 +991,8 @@ class Builder:
             return self.dedup(repo_dir, cfg)
         if cfg.get("quality", False):
             return self.quality_check(repo_dir, cfg)
+        if cfg.get("enhance", False):
+            return self.enhance(repo_dir, cfg)
 
         db_path = repo_dir / "celebs.db"
         records = unpack_db(db_path) if cfg.get("resume", True) else []
@@ -1090,6 +1175,76 @@ class Builder:
                  f"同图剔除 {dropped_hash}，近重复特征剔除 {dropped_emb}")
         return len(kept)
 
+    # ★ enhance：多样本补采。已有记录（含旧库单样本）保留照片与特征，
+    #   只重新下载若干高质量正脸，把"不同角度/年龄段/发型"的样本人脸并入样本集，
+    #   已存在且高度相似（余弦≥0.986）的样本自动跳过，绝不重复、不覆盖经典照。
+    def _merge_samples(self, old_samples, new_samples, target):
+        merged = []
+        for s in list(old_samples) + list(new_samples):
+            if len(merged) >= target:
+                break
+            v = _l2norm(s["feat"])
+            dup = False
+            for m in merged:
+                if float(np.dot(v, m["feat"])) >= SAMPLE_DIVERSITY:
+                    dup = True
+                    break
+            if dup:
+                continue
+            merged.append({"feat": v.astype("<f4"),
+                           "geo": np.asarray(s["geo"], dtype="<f4")})
+        return merged
+
+    def enhance(self, repo_dir, cfg):
+        if self.kit.sface is None:
+            self.log("[补样本] 缺少 sface.onnx，无法提取人脸特征")
+            return 0
+        records = unpack_db(repo_dir / "celebs.db")
+        if not records:
+            self.log("[补样本] 没有可用的 celebs.db")
+            return 0
+        target = max(2, min(MAX_SAMPLES, int(cfg.get("samples_target", DEFAULT_SAMPLES))))
+        per_star = max(3, int(cfg.get("per_star", 20)))
+        photos_dir = repo_dir / "photos"
+        photos_dir.mkdir(parents=True, exist_ok=True)
+        todo = [r for r in records if len(r.get("samples") or []) < target]
+        self.log(f"[补样本] {len(records)} 位中 {len(todo)} 位样本不足 {target} 个，开始补采")
+        ok, skipped = 0, 0
+        t0 = time.time()
+        for i, r in enumerate(todo):
+            if self.should_stop():
+                self.log("[停止] 用户中止")
+                break
+            self.progress("recompute", i, len(todo), f"补样本 {r['name']}")
+            info = (r.get("gender", -1), r.get("country", 3), r.get("era", 0))
+            try:
+                cand = self._process_one(r["name"], info, per_star, photos_dir,
+                                         i, save_photo=False)
+            except Exception as e:
+                self.log(f"[补样本失败] {r['name']}: {e}")
+                cand = None
+            if not cand:
+                skipped += 1
+                continue
+            merged = self._merge_samples(r.get("samples") or [],
+                                         cand.get("samples") or [], target)
+            if len(merged) > len(r.get("samples") or []):
+                r["samples"] = merged
+                r["feat"] = merged[0]["feat"]
+                r["geo"] = merged[0]["geo"]
+                ok += 1
+                self.progress("total", ok, len(todo), f"已补样本 {ok} 位")
+                self.log(f"[补样本] {r['name']} → {len(merged)} 个样本")
+            else:
+                skipped += 1
+            if ok and ok % 25 == 0:
+                self._save(records, repo_dir, cfg)
+        self._save(records, repo_dir, cfg)
+        self.progress("recompute", len(todo), len(todo), "完成")
+        self.log(f"[补样本] 完成：补足 {ok} 位，跳过 {skipped}，"
+                 f"耗时 {(time.time() - t0) / 60:.1f} 分钟")
+        return ok
+
     # ★ recompute：用现有照片重算 SFace 128 维特征 + 106 点几何（不重新下载照片）。
     #   适用于旧版几何库升级、或换特征模型后快速迁移。
     def recompute(self, repo_dir, cfg):
@@ -1132,6 +1287,7 @@ class Builder:
                 continue
             r["feat"] = emb
             r["geo"] = geo
+            r["samples"] = [{"feat": emb, "geo": geo}]
             upgraded.append(r)
             ok += 1
         if not upgraded:
@@ -1143,7 +1299,30 @@ class Builder:
                  f"耗时 {(time.time() - t0) / 60:.1f} 分钟")
         return ok
 
-    def _process_one(self, name, info, per_star, photos_dir, idx):
+    # ★ 样本挑选：第 0 个为加权中心（稳定），其余优先高质量且"彼此不太像"的样本，
+    #   覆盖不同角度/年龄段/发型，匹配时取最像的那个，显示照片仍是质量最高的经典照。
+    def _pick_samples(self, feats, geos, scores, centroid, centroid_geo):
+        target = max(1, min(MAX_SAMPLES, int(self.cfg.get("samples_target", DEFAULT_SAMPLES))))
+        samples = [{"feat": centroid, "geo": centroid_geo}]
+        if target <= 1 or not feats:
+            return samples
+        chosen = []
+        for i in np.argsort(np.asarray(scores, dtype=np.float64))[::-1]:
+            if len(samples) >= target:
+                break
+            v = _l2norm(feats[int(i)])
+            dup = False
+            for c in chosen:
+                if float(np.dot(v, c)) >= SAMPLE_DIVERSITY:
+                    dup = True
+                    break
+            if dup:
+                continue
+            chosen.append(v)
+            samples.append({"feat": v.astype("<f4"), "geo": np.asarray(geos[int(i)], dtype="<f4")})
+        return samples
+
+    def _process_one(self, name, info, per_star, photos_dir, idx, save_photo=True):
         queries = [f"{name} 正面 高清", f"{name} 正脸 写真", f"{name} 红毯 正面"]
         urls, seen = [], set()
         for q in queries:
@@ -1255,13 +1434,17 @@ class Builder:
         if gn <= 1e-6:
             return None
         mean_geo = (mean_geo / gn).astype("<f4")
-        jpg = make_star_photo(best_photo, best_box)
-        if jpg is None:
-            return None
-        rel = f"photos/{idx:06d}_{safe_file(name)}.jpg"
-        jpg.tofile(str(photos_dir / Path(rel).name))
+        samples = self._pick_samples(feats, geos, scores, mean, mean_geo)
+        rel = ""
+        if save_photo:
+            jpg = make_star_photo(best_photo, best_box)
+            if jpg is None:
+                return None
+            rel = f"photos/{idx:06d}_{safe_file(name)}.jpg"
+            jpg.tofile(str(photos_dir / Path(rel).name))
         g, c, e = info
         return {"name": name, "photo": rel, "feat": mean, "geo": mean_geo,
+                "samples": samples,
                 "gender": g, "country": c, "era": e, "used": len(feats)}
 
     def _save(self, records, repo_dir, cfg):
@@ -1430,6 +1613,7 @@ def run_gui():
     v_per = tk.IntVar(value=20)
     v_limit = tk.IntVar(value=0)
     v_pages = tk.IntVar(value=4)
+    v_samples = tk.IntVar(value=DEFAULT_SAMPLES)
     v_expand = tk.BooleanVar(value=True)
     v_reuse = tk.BooleanVar(value=True)
     v_rawcopy = tk.BooleanVar(value=True)
@@ -1471,6 +1655,8 @@ def run_gui():
     ttk.Spinbox(opt, from_=0, to=20000, textvariable=v_limit, width=6).pack(side="left", padx=3)
     ttk.Label(opt, text="每人翻页").pack(side="left", padx=(12, 2))
     ttk.Spinbox(opt, from_=1, to=10, textvariable=v_pages, width=4).pack(side="left", padx=3)
+    ttk.Label(opt, text="每人样本").pack(side="left", padx=(12, 2))
+    ttk.Spinbox(opt, from_=1, to=MAX_SAMPLES, textvariable=v_samples, width=4).pack(side="left", padx=3)
 
     opt2 = ttk.Frame(root)
     opt2.grid(row=row, column=0, columnspan=5, sticky="we", padx=8)
@@ -1542,7 +1728,7 @@ def run_gui():
     worker = {"t": None, "builder": None}
 
     def start(quick=False, names_only=False, force_fresh=False, recompute=False,
-              fill_missing=False, dedup=False, quality=False):
+              fill_missing=False, dedup=False, quality=False, enhance=False):
         if worker["t"] and worker["t"].is_alive():
             return
         stop["flag"] = False
@@ -1553,7 +1739,7 @@ def run_gui():
             "limit": v_limit.get(), "expand": (not quick) and v_expand.get(),
             "reuse_names": (not quick) and v_reuse.get(),
             "names_only": names_only, "recompute": recompute, "dedup": dedup,
-            "quality": quality,
+            "quality": quality, "enhance": enhance, "samples_target": v_samples.get(),
             "copy_rawfile": v_rawcopy.get(), "resume": v_resume.get() and not force_fresh,
             "git_push": (not quick) and v_git.get(),
         }
@@ -1615,6 +1801,9 @@ def run_gui():
                command=lambda: start(False, False, False, False, False, False, True)).pack(side="left", padx=6)
     ttk.Button(btns, text="重算特征",
                command=lambda: start(False, False, False, True)).pack(side="left", padx=6)
+    ttk.Button(btns, text="补样本",
+               command=lambda: start(False, False, False, False, False, False, False, True)
+               ).pack(side="left", padx=6)
     ttk.Button(btns, text="快速测试",
                command=lambda: start(True)).pack(side="left", padx=6)
     ttk.Button(btns, text="停止", command=halt).pack(side="left")
@@ -1629,9 +1818,12 @@ def run_gui():
    多人合影、侧脸、模糊、脸太小、重复图都会被拒绝，日志里有统计。
 4. 每人有效图默认 20；经典照自动优选「清晰度最高 + 背景相对干净 + 肤质最好」，
    统一以人脸为中心裁成 640×640、JPEG q86（约 40~90KB），日志会打印选图评分。
+   每人样本默认 6：1 个加权中心样本 + 5 个不同角度/年龄段样本（余弦≥0.986 自动去重），
+   数据库按 int8/int16 量化加密，6 样本约 4KB/人；App 匹配时取最像的样本，仍显示最佳经典照。
 5. 输出目录默认 D:\\BeautyMe\\celeb-data：celebs.db（RC4 加密）+ photos/ + manifest.json；
    可勾选写入 rawfile 内置库。构建完成后在 D:\\BeautyMe 执行 git add/commit/push 即可。
 6. 增量续建：已入库的明星自动跳过，可多次运行逐步补到 3000 位。
+   老库升级：点「补样本」为已入库明星补采不同角度/年龄样本（保留原照片与已有样本，自动去重）。
 7. 数据源（App 已内置多镜像自动切换）：
    {DEFAULT_GH_BASE}
 8. 手机端启动时：优先用"更新明星数据库"下载的沙箱库，没有则用内置 rawfile 库。
@@ -1662,6 +1854,10 @@ def run_cli(argv):
                     help="清理同图多明星/近重复特征，保留名单")
     ap.add_argument("--quality", action="store_true",
                     help="照片质量体检：剔除模糊/背景杂乱/低清记录")
+    ap.add_argument("--enhance", action="store_true",
+                    help="多样本补采：为已入库明星补充不同角度/年龄样本人脸")
+    ap.add_argument("--samples", type=int, default=DEFAULT_SAMPLES,
+                    help="每人样本数（含中心样本，默认 6）")
     ap.add_argument("--no-resume", action="store_true")
     ap.add_argument("--rebuild-db", action="store_true",
                     help="先清空 celebs.db/照片（保留名单），再重新构建")
@@ -1681,6 +1877,7 @@ def run_cli(argv):
         "pages": cfg.pages, "limit": cfg.limit, "expand": not cfg.no_expand,
         "reuse_names": not cfg.no_reuse_names, "names_only": cfg.names_only,
         "recompute": cfg.recompute, "dedup": cfg.dedup, "quality": cfg.quality,
+        "enhance": cfg.enhance, "samples_target": cfg.samples,
         "copy_rawfile": not cfg.no_rawfile,
         "resume": not cfg.no_resume and not cfg.rebuild_db,
         "git_push": cfg.git_push,

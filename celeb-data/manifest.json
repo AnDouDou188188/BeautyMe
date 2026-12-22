@@ -12612,5 +12612,33 @@
   "gender": -1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "钱金波",
+  "photo": "photos/001802_钱金波.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱金福",
+  "photo": "photos/001803_钱金福.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 2
+ },
+ {
+  "name": "钱仁康",
+  "photo": "photos/001804_钱仁康.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "钱玉玲",
+  "photo": "photos/001805_钱玉玲.jpg",
+  "gender": 0,
+  "country": 3,
+  "era": 0
  }
 ]

@@ -22,6 +22,8 @@ import { CelebDb, StarHit, StarPart } from '../beauty/CelebDb';
 import { StarFxSpec, StarTransitionFx } from '../components/StarTransitionFx';
 import { LoadingOverlay } from '../components/LoadingOverlay';
 import { BeautyProgressEffect } from '../components/BeautyProgressEffect';
+import { ShutterButton } from '../components/ShutterButton';
+import { StarDbStatus } from '../components/StarDbStatus';
 import { BeautyScore, COMP_LABELS, FACE_PALETTE, FaceHudRaw, LiveFace, PhotoFaceInfo, emptyBeautyScore } from '../common/Types';
 
 // ★ 相似分项配色（脸型/眼睛/眉毛/鼻子/嘴型各一根不同颜色的线）
@@ -113,11 +115,6 @@ struct Index {
   @State previewH: number = 0;
   @State zoomRatio: number = 1.0;
   @State zoomIsDigital: boolean = false;   // 前置无硬件变焦 → 应用级数字变焦
-  // 快门按压/回弹动画
-  @State shutterScale: number = 1.0;
-  @State shutterRingScale: number = 1.0;
-  @State shutterRingOpacity: number = 0.0;
-  @State shutterPressed: boolean = false;
   @State camDenied: boolean = false;       // 相机权限被拒（展示授权引导卡片）
   private pinchStartZoom: number = 1.0;
   private zoomMin: number = 1.0;   // 硬/数字变焦下限（按会话能力刷新）
@@ -250,12 +247,6 @@ struct Index {
   @State starFaceHits: StarHit[] = [];
   @State starStyleSel: number = 0;
   @State starTabGlow: boolean = false;
-  @State starLineX: number = 0;          // 明星库状态条的滑动光点位置
-  @State starLineW: number = 160;        // 状态条实际宽度（vp）
-  private starLineTimer: number = -1;
-  @State shutterPulse: number = 0.96;    // 快门中心放射脉冲
-  @State shutterPulseOpacity: number = 0.50;
-  private shutterPulseTimer: number = -1;
   @State starFaceSel: number = 0;
   // 最近一次比对输入（更新明星库后原地重算，不返回详情页）
   private starQBuf: ArrayBuffer | null = null;
@@ -334,33 +325,6 @@ struct Index {
     }
     this.privacyConsentDone = true;
     this.initAiModels(ctx);
-    this.startStarLineLoop();
-    this.startShutterPulseLoop();
-  }
-
-  // ★ 快门中心放射脉冲：从白色圆形按钮中心持续扩散的圆环
-  private startShutterPulseLoop(): void {
-    if (this.shutterPulseTimer >= 0) return;
-    this.shutterPulseTimer = setInterval(() => {
-      this.shutterPulse = 0.96;
-      this.shutterPulseOpacity = 0.50;
-      this.getUIContext().animateTo({ duration: 1500, curve: Curve.EaseOut }, () => {
-        this.shutterPulse = 1.34;
-        this.shutterPulseOpacity = 0;
-      });
-    }, 1650);
-  }
-
-  // ★ 明星库状态条：粉色光点在线条上循环滑动（类似下载进度光点）
-  private startStarLineLoop(): void {
-    if (this.starLineTimer >= 0) return;
-    this.starLineTimer = setInterval(() => {
-      this.starLineX = 0;
-      const end = Math.max(24, this.starLineW - 7);
-      this.getUIContext().animateTo({ duration: 1100, curve: Curve.Linear }, () => {
-        this.starLineX = end;
-      });
-    }, 1280);
   }
 
   // ★ 同意后初始化：人脸三模型加载（异步；就绪前实时评分/拍照评分返回未就绪，不阻塞相机）
@@ -4193,89 +4157,18 @@ struct Index {
           .alignItems(VerticalAlign.Center)
         }
 
-        // 相似明星：明星库状态 + 更新按钮（从 GitHub 下载加密库，C++ 解密）
+        // 相似明星：明星库状态（独立组件，无背景框 + 粉色光点进度线）
         if (this.mode === 3 && !this.starResultVisible && !this.processing) {
-          Column({ space: 4 }) {
-            Row({ space: 8 }) {
-              Text(this.starReady ? `明星库 ${this.starCount} 位` : '明星库未就绪')
-                .fontSize(12)
-                .fontColor(this.starReady ? 'rgba(255,255,255,0.78)' : '#FFC857')
-              if (this.starHasNewDb) {
-                Text('有新版本')
-                  .fontSize(12)
-                  .fontColor('#1A1A1A')
-                  .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-                  .borderRadius(8)
-                  .backgroundColor('#FFB240')
-              }
-              if (this.starUpdating) {
-                Row({ space: 5 }) {
-                  LoadingProgress()
-                    .width(14)
-                    .height(14)
-                    .color('#FF8FB1')
-                  Text('更新中…')
-                    .fontSize(12)
-                    .fontColor('#FF8FB1')
-                }
-                .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-                .borderRadius(14)
-                .backgroundColor('rgba(255,107,138,0.12)')
-              } else {
-                Text('更新明星数据库')
-                  .fontSize(12)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor('#FF8FB1')
-                  .padding({ left: 14, right: 14, top: 6, bottom: 6 })
-                  .borderRadius(14)
-                  .backgroundColor('rgba(255,107,138,0.12)')
-                  .onClick(() => { this.updateStarDb(); })
-              }
-            }
-            .alignItems(VerticalAlign.Center)
-            // ★ 无背景框：浅灰细线覆盖整行 + 粉色发光点循环滑动
-            Stack({ alignContent: Alignment.Start }) {
-              Column()
-                .width('100%')
-                .height(2)
-                .borderRadius(1)
-                .backgroundColor('rgba(255,255,255,0.22)')
-              Stack({ alignContent: Alignment.Center }) {
-                Column()
-                  .width(10)
-                  .height(10)
-                  .borderRadius(5)
-                  .backgroundColor('rgba(255,107,138,0.55)')
-                  .blur(4)
-                Column()
-                  .width(6)
-                  .height(6)
-                  .borderRadius(3)
-                  .backgroundColor('#FF8FB1')
-                  .shadow({ radius: 8, color: 'rgba(255,107,138,0.95)' })
-                Column()
-                  .width(2)
-                  .height(2)
-                  .borderRadius(1)
-                  .backgroundColor('#FFFFFF')
-              }
-              .width(10)
-              .height(10)
-              .translate({ x: this.starLineX, y: -4 })
-            }
+          StarDbStatus({
+            ready: this.starReady,
+            count: this.starCount,
+            hasNew: this.starHasNewDb,
+            updating: this.starUpdating,
+            status: this.starUpdateStatus,
+            pending: this.starUpdatePending,
+            onUpdate: () => { this.updateStarDb(); }
+          })
             .width('100%')
-            .height(10)
-            .onAreaChange((_: Area, n: Area) => {
-              this.starLineW = this.areaLen(n.width);
-            })
-            if (this.starUpdateStatus !== '') {
-              Text(this.starUpdateStatus)
-                .fontSize(12)
-                .fontColor(this.starUpdatePending ? '#FFC857' : 'rgba(255,255,255,0.78)')
-                .maxLines(2)
-            }
-          }
-          .alignItems(HorizontalAlign.Start)
         }
 
         // 模式条（相似明星 / 颜值 / 美颜 / 颜值挑战）——默认相似明星排第一
@@ -4336,93 +4229,9 @@ struct Index {
           .border({ width: 1.5, color: 'rgba(255,107,138,0.65)' })
           .onClick(() => { this.openLastPhoto(); })
 
-          // 大快门：渐变光圈（参考 AppVideoDown 圆形图标）+ 按压/弹起双色
-          Stack() {
-            // 中心放射脉冲：从圆形快门中心持续向外扩散的细环
-            Column()
-              .width(78).height(78)
-              .borderRadius(39)
-              .border({ width: 1.5, color: 'rgba(255,143,177,0.55)' })
-              .scale({ x: this.shutterPulse, y: this.shutterPulse })
-              .opacity(this.shutterPulseOpacity)
-              .hitTestBehavior(HitTestMode.None)
-            // 松开时的扩散波纹
-            Column()
-              .width(86).height(86)
-              .borderRadius(43)
-              .border({ width: 2, color: '#FF8FB1' })
-              .scale({ x: this.shutterRingScale, y: this.shutterRingScale })
-              .opacity(this.shutterRingOpacity)
-              .hitTestBehavior(HitTestMode.None)
-            // 常态光圈：粉 → 玫粉 → 紫（统一粉色风格）
-            Column()
-              .width(86).height(86)
-              .borderRadius(43)
-              .linearGradient({ angle: 135,
-                colors: [['#FFB3C9', 0.0], ['#FF6B8A', 0.55], ['#B48DFF', 1.0]] })
-              .opacity(this.shutterPressed ? 0 : 1)
-              .shadow({ radius: 16, color: 'rgba(155,107,255,0.55)', offsetY: 2 })
-            // 按压光圈：深玫粉 → 浅粉（与常态区分）
-            Column()
-              .width(86).height(86)
-              .borderRadius(43)
-              .linearGradient({ angle: 135,
-                colors: [['#FF3F79', 0.0], ['#FF9DBB', 1.0]] })
-              .opacity(this.shutterPressed ? 1 : 0)
-              .shadow({ radius: 20, color: 'rgba(255,107,138,0.65)', offsetY: 2 })
-            // 内芯：iOS 风格扁平白 + 顶部反射过渡色（按压转为浅粉）
-            Column()
-              .width(68).height(68)
-              .borderRadius(34)
-              .linearGradient({
-                angle: 160,
-                colors: this.processing || this.resultVisible ?
-                  [['rgba(255,255,255,0.30)', 0.0], ['rgba(255,255,255,0.14)', 1.0]] :
-                  (this.shutterPressed ?
-                    [['#FFF3F8', 0.0], ['#FFD3E2', 0.55], ['#FFB8CD', 1.0]] :
-                    [['#FFFFFF', 0.0], ['#F7F9FC', 0.55], ['#E7ECF4', 1.0]])
-              })
-              .border({ width: 0.5, color: 'rgba(255,255,255,0.85)' })
-              .shadow({ radius: 6, color: 'rgba(0,0,0,0.10)', offsetY: 1 })
-            // 顶部高光，增加玻璃反射质感
-            Column()
-              .width(42).height(16)
-              .borderRadius(8)
-              .linearGradient({ angle: 180,
-                colors: [['rgba(255,255,255,0.75)', 0.0], ['rgba(255,255,255,0)', 1.0]] })
-              .translate({ y: -15 })
-              .hitTestBehavior(HitTestMode.None)
-            // 下方柔和反光，让中间有"过渡色"层次
-            Column()
-              .width(34).height(10)
-              .borderRadius(5)
-              .linearGradient({ angle: 0,
-                colors: [['rgba(255,143,177,0)', 0.0], ['rgba(255,143,177,0.20)', 1.0]] })
-              .translate({ y: 18 })
-              .hitTestBehavior(HitTestMode.None)
-          }
-          .scale({ x: this.shutterScale, y: this.shutterScale })
-          .onTouch((event: TouchEvent) => {
-            if (event.type === TouchType.Down) {
-              this.getUIContext().animateTo({ duration: 100, curve: Curve.EaseOut }, () => {
-                this.shutterPressed = true;
-                this.shutterScale = 0.86;
-                this.shutterRingOpacity = 0.45;
-                this.shutterRingScale = 0.92;
-              });
-            } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
-              this.getUIContext().animateTo({ duration: 280, curve: Curve.Friction }, () => {
-                this.shutterPressed = false;
-                this.shutterScale = 1.0;
-                this.shutterRingOpacity = 0;
-                this.shutterRingScale = 1.0;
-              });
-              if (event.type === TouchType.Up) {
-                this.playShutterPulse();
-                this.onShutter();
-              }
-            }
-          })
+          // 大快门（独立组件：放射脉冲 + 环间流动光点 + 按压反馈）
+          ShutterButton({ disabled: this.processing || this.resultVisible,
+            onCapture: () => { this.onShutter(); } })
 
           // 翻转摄像头：圆形玻璃钮；前置=人像图标+薄荷绿，后置=相机图标+天蓝
           Column({ space: 2 }) {
@@ -4619,6 +4428,8 @@ struct Index {
     .backgroundColor('#000000')
   }
 }
+
+
 
 
 

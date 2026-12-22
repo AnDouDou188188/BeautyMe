@@ -35,6 +35,10 @@ const COMP_BAR_COLORS: string[] = [
 // ★ 隐私同意标记存储（AGC 审核硬性要求：同意前不申请任何权限）
 const PRIVACY_STORE = 'beauty_privacy';
 const PRIVACY_KEY = 'privacyAgreed';
+// ★ 上次选择的照片（URI + 沙箱副本）：下次启动恢复缩略图、点缩略图直接打开评分
+const PHOTO_STORE = 'beauty_photo';
+const PHOTO_URI_KEY = 'lastPhotoUri';
+const PHOTO_PATH_KEY = 'lastPhotoPath';
 
 // ★ 拍照帧封装（captureFrame 产物）
 interface CapturedFrame {
@@ -188,6 +192,8 @@ struct Index {
   @State photoSelAge: number = -1;
   @State photoComps: number[] = [-1, -1, -1, -1, -1, -1, -1];
   private lastPhotoUri: string = '';                  // 上次选择的原图 uri（下次打开图库默认选中）
+  private photoPref: preferences.Preferences | null = null;
+  private lastPhotoPath: string = '';                  // 上次照片的沙箱副本（启动恢复缩略图/直接评分）
   private photoCleanPm: image.PixelMap | null = null; // 干净原图（不含 106 连线）：详情特写裁切用
   private resultBuf: ArrayBuffer | null = null;
   private resultW: number = 0;
@@ -317,6 +323,54 @@ struct Index {
       this.starReady = n > 0;
       if (n > 0) this.refreshStarDbVersion(ctx);
     });
+    // ★ 恢复上次选择的照片（沙箱副本）：启动即显示缩略图，点缩略图直接评分
+    this.restoreLastPhoto(ctx);
+  }
+
+  // ★ restoreLastPhoto：读取上次照片记录 → 解码 320 缩略图 → thumbPm
+  private async restoreLastPhoto(ctx: common.UIAbilityContext): Promise<void> {
+    try {
+      this.photoPref = await preferences.getPreferences(ctx, PHOTO_STORE);
+      const uri = await this.photoPref.get(PHOTO_URI_KEY, '') as string;
+      const path = await this.photoPref.get(PHOTO_PATH_KEY, '') as string;
+      if (uri !== '') this.lastPhotoUri = uri;
+      if (path === '' || !fs.accessSync(path)) return;
+      this.lastPhotoPath = path;
+      const pm = await this.loadPickedPixelMap(path, 320);
+      if (pm) this.thumbPm = pm;
+    } catch (e) {
+      const err = e as Error;
+      console.warn(`[Index] restoreLastPhoto failed: ${err.message}`);
+    }
+  }
+
+  // ★ saveLastPhoto：把最近一次选择的照片复制到沙箱并记住 URI，
+  //   下次启动/下次打开图库都用它（图库 URI 授权可能过期，副本保证可读）
+  private async saveLastPhoto(ctx: common.UIAbilityContext, src: string,
+    uri: string): Promise<void> {
+    try {
+      const dst = `${ctx.filesDir}/last_photo.jpg`;
+      let f: fs.File | null = null;
+      try {
+        f = fs.openSync(src, fs.OpenMode.READ_ONLY);
+        fs.copyFileSync(f.fd, dst);
+      } finally {
+        if (f) {
+          try { fs.closeSync(f); } catch (_) {}
+        }
+      }
+      this.lastPhotoPath = dst;
+      this.lastPhotoUri = uri;
+      if (!this.photoPref) {
+        this.photoPref = await preferences.getPreferences(ctx, PHOTO_STORE);
+      }
+      await this.photoPref.put(PHOTO_URI_KEY, uri);
+      await this.photoPref.put(PHOTO_PATH_KEY, dst);
+      await this.photoPref.flush();
+    } catch (e) {
+      const err = e as Error;
+      console.warn(`[Index] saveLastPhoto failed: ${err.message}`);
+    }
   }
 
   // ★ 读取本地版本并检查远端是否有新版（后台，不阻塞 UI）
@@ -2044,9 +2098,34 @@ struct Index {
     }
     this.photoBusy = true;
     try {
+      await this.analyzePhotoSource(uri, uri);
+    } finally {
+      this.photoBusy = false;
+    }
+  }
+
+  // ★ openLastPhoto：点击缩略图 → 直接打开上次选择的照片评分（不再弹图库）
+  private async openLastPhoto(): Promise<void> {
+    if (this.photoBusy) return;
+    if (this.lastPhotoPath === '' || !fs.accessSync(this.lastPhotoPath)) {
+      await this.pickPhotoFromGallery();
+      return;
+    }
+    this.photoBusy = true;
+    try {
+      await this.analyzePhotoSource(this.lastPhotoPath, '');
+    } finally {
+      this.photoBusy = false;
+    }
+  }
+
+  // ★ analyzePhotoSource：照片（图库 uri 或沙箱路径）→ 端侧人脸分析 → 评分浮层。
+  //   rememberUri 非空表示刚由图库选择：复制到沙箱并记住，下次启动恢复缩略图。
+  private async analyzePhotoSource(src: string, rememberUri: string): Promise<void> {
+    try {
       // ① 展示图：解码到长边 1280（与检测同分辨率：106 点连线直接画进像素，
       //   屏幕上看到的照片就是带识别框的成品，零映射误差）
-      const disp = await this.loadPickedPixelMap(uri, 1280);
+      const disp = await this.loadPickedPixelMap(src, 1280);
       if (!disp) {
         this.showToast('图片读取失败，请换一张');
         return;
@@ -2073,7 +2152,6 @@ struct Index {
         const pm = this.makePixelMap(annotated, dw, dh);
         if (pm) shown = pm;
       }
-      this.lastPhotoUri = uri;
       this.photoPm = shown;
       this.photoCleanPm = disp;
       this.photoW = dw;
@@ -2089,12 +2167,14 @@ struct Index {
       this.photoVisible = true;
       // 默认选中序号 1（面积最大的主脸）：直接展开详情，与实时相机体验一致
       this.photoSelectFace(0);
+      if (rememberUri !== '') {
+        const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+        await this.saveLastPhoto(ctx, src, rememberUri);
+      }
     } catch (e) {
       const err = e as Error;
       console.warn(`[Index] photo score failed: ${err.message}`);
       this.showToast('照片评分失败，请重试');
-    } finally {
-      this.photoBusy = false;
     }
   }
 

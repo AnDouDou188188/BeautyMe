@@ -9203,5 +9203,47 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "孙佳妮",
+  "photo": "photos/001315_孙佳妮.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "孙语晨",
+  "photo": "photos/001316_孙语晨.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "孙嘉欣",
+  "photo": "photos/001317_孙嘉欣.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "孙志明",
+  "photo": "photos/001318_孙志明.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "孙国庆",
+  "photo": "photos/001319_孙国庆.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "孙国豪",
+  "photo": "photos/001320_孙国豪.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
  }
 ]

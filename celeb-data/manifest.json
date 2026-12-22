@@ -8867,5 +8867,26 @@
   "gender": 1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "宰予",
+  "photo": "photos/001267_宰予.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "浦安修",
+  "photo": "photos/001268_浦安修.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "庄心妍",
+  "photo": "photos/001269_庄心妍.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

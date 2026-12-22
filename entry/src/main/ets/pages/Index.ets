@@ -250,6 +250,7 @@ struct Index {
   @State starStyleSel: number = 0;
   @State starTabGlow: boolean = false;
   @State starTabsW: number = 240;        // 双页签区域宽度（vp），指示线跟随拖动用
+  @State guideLineW: number = 200;       // 顶部拍摄提示文字宽度（细线对齐用）
   @State starFaceSel: number = 0;
   // 最近一次比对输入（更新明星库后原地重算，不返回详情页）
   private starQBuf: ArrayBuffer | null = null;
@@ -1095,26 +1096,70 @@ struct Index {
   }
 
   private traitSummary(ts: TraitScore[]): string {
+    if (ts.length === 0) return '';
     let best: TraitScore = ts[0];
+    let second: TraitScore = ts[0];
     let weak: TraitScore = ts[0];
     for (let i = 1; i < ts.length; i++) {
-      if (ts[i].value > best.value) best = ts[i];
+      if (ts[i].value > best.value) {
+        second = best;
+        best = ts[i];
+      } else if (ts[i].value > second.value) {
+        second = ts[i];
+      }
       if (ts[i].value < weak.value) weak = ts[i];
     }
-    const tail = weak.value < 45 ? `待提升：${weak.label}` : `相对短板：${weak.label}`;
-    return `优势：${best.label} · ${tail}`;
+    const spread = best.value - weak.value;
+    const pick = (best.value + weak.value) % 3;
+    if (spread <= 8) {
+      const a = [
+        `整体均衡：${best.label}与${second.label}较为突出`,
+        `状态自然协调，${best.label}是加分项`,
+        `各项较平均，${best.label}略占优势`
+      ];
+      return a[pick];
+    }
+    if (weak.value < 45) {
+      const b = [
+        `优势在${best.label}，${weak.label}还有提升空间`,
+        `${best.label}最突出，${weak.label}可稍加练习`,
+        `气质偏${best.label}，${weak.label}是相对短板`
+      ];
+      return b[pick];
+    }
+    const c = [
+      `气质均衡，${best.label}最突出；${second.label}也不错`,
+      `${best.label}与${second.label}表现亮眼，${weak.label}可自然强化`,
+      `整体自然，${best.label}抢眼，${weak.label}稍弱`
+    ];
+    return c[pick];
+  }
+
+  private traitTip(label: string): string {
+    if (label === '笑容感染力') return '对镜练习自然微笑，放松嘴角与苹果肌';
+    if (label === '眼神专注') return '保证睡眠，注视镜头练习眼神交流';
+    if (label === '亲和力') return '放松眉间与下颌，配合轻微微笑';
+    if (label === '自信度') return '抬头挺胸、正对镜头，肩颈放松';
+    if (label === '温柔度') return '柔和眉形与表情，语速放缓';
+    return '保持规律作息与基础护肤';
   }
 
   private traitAdvice(ts: TraitScore[]): string {
     let weak: TraitScore = ts[0];
+    let second: TraitScore = ts[0];
     for (let i = 1; i < ts.length; i++) {
-      if (ts[i].value < weak.value) weak = ts[i];
+      if (ts[i].value < weak.value) {
+        second = weak;
+        weak = ts[i];
+      } else if (ts[i].value < second.value) {
+        second = ts[i];
+      }
     }
-    if (weak.label === '笑容感染力') return '建议：对镜练习自然微笑，放松嘴角与苹果肌，拍照时保持轻微微笑。';
-    if (weak.label === '眼神专注') return '建议：保证充足睡眠，注视镜头练习眼神交流，避免频繁眨眼或向下看。';
-    if (weak.label === '亲和力') return '建议：放松眉间与下颌，配合轻微微笑，能明显减少距离感。';
-    if (weak.label === '自信度') return '建议：抬头挺胸、正对镜头，保持肩颈放松与稳定视线。';
-    return '建议：保持规律作息与皮肤护理，柔和眉形与表情能提升温和感。';
+    const tip = this.traitTip(weak.label);
+    if ((weak.value + second.value) % 2 === 0) {
+      return `建议：先${tip}，拍照时更从容自然。`;
+    }
+    return `建议：${tip}；同时注意${this.traitTip(second.label)}。`;
   }
 
   private traitLevel(v: number): string {
@@ -1168,11 +1213,25 @@ struct Index {
     const joy = ms[0].value;
     const relax = ms[1].value;
     const vitality = ms[3].value;
-    if (vitality < 42) return '预判心情：略显疲惫';
-    if (relax < 42) return '预判心情：有点紧绷';
-    if (joy >= 68) return '预判心情：轻松愉悦';
-    if (joy >= 50) return '预判心情：平和偏愉快';
-    return '预判心情：平静安稳';
+    const pick = (joy + relax + vitality) % 3;
+    if (vitality < 42) {
+      const a = ['预判心情：略显疲惫', '预判心情：精力偏低', '预判心情：有点倦意'];
+      return a[pick];
+    }
+    if (relax < 42) {
+      const a = ['预判心情：有点紧绷', '预判心情：略显紧张', '预判心情：还没完全放松'];
+      return a[pick];
+    }
+    if (joy >= 68) {
+      const a = ['预判心情：轻松愉悦', '预判心情：心情不错', '预判心情：明快开朗'];
+      return a[pick];
+    }
+    if (joy >= 50) {
+      const a = ['预判心情：平和偏愉快', '预判心情：安稳里带点轻松', '预判心情：整体偏积极'];
+      return a[pick];
+    }
+    const a = ['预判心情：平静安稳', '预判心情：安静内敛', '预判心情：从容平和'];
+    return a[pick];
   }
 
   private moodAdvice(ms: TraitScore[]): string {
@@ -3300,7 +3359,8 @@ struct Index {
               Text(this.traitLevel(t.value))
                 .fontSize(12)
                 .fontColor(this.traitColor(t.value))
-                .width(34)
+                .width(44)
+                .maxLines(1)
               Text(`${t.value}`)
                 .fontSize(12)
                 .fontWeight(FontWeight.Medium)
@@ -3356,7 +3416,8 @@ struct Index {
               Text(this.traitLevel(m.value))
                 .fontSize(12)
                 .fontColor(this.traitColor(m.value))
-                .width(34)
+                .width(44)
+                .maxLines(1)
               Text(`${m.value}`)
                 .fontSize(12)
                 .fontWeight(FontWeight.Medium)
@@ -3578,10 +3639,9 @@ struct Index {
           .borderRadius(10)
           // 近透明底色：保证空白热区响应触摸测试（纯空容器不保证可点）
           .backgroundColor('rgba(0,0,0,0.01)')
-          .border({
-            width: 1.5,
-            color: this.selectedTid === f.tid ? FACE_PALETTE[f.colorIdx] : 'rgba(255,255,255,0)'
-          })
+          // ★ 选中框由 native 已绘制的彩色人脸框承担，这里不再叠加第二个边框，
+          //   避免同一张脸出现两个框；选中状态通过彩色标签与详情卡体现
+          .border({ width: 0, color: 'rgba(0,0,0,0)' })
           .onClick(() => {
             this.selectFace(f.tid);
           })
@@ -3820,7 +3880,8 @@ struct Index {
                       Text(this.traitLevel(t.value))
                         .fontSize(12)
                         .fontColor(this.traitColor(t.value))
-                        .width(34)
+                .width(44)
+                .maxLines(1)
                       Text(`${t.value}`)
                         .fontSize(12)
                         .fontWeight(FontWeight.Medium)
@@ -3876,7 +3937,8 @@ struct Index {
                       Text(this.traitLevel(m.value))
                         .fontSize(12)
                         .fontColor(this.traitColor(m.value))
-                        .width(34)
+                .width(44)
+                .maxLines(1)
                       Text(`${m.value}`)
                         .fontSize(12)
                         .fontWeight(FontWeight.Medium)
@@ -4024,25 +4086,34 @@ struct Index {
       // ③.4 拍摄建议条：常驻显示"建议距离 45–70cm + 光线/完整性"明确提示，
       //     满足条件变绿，否则琥珀色提醒（按主体脸实时计算）
       if (!this.resultVisible && !this.processing && !this.camDenied) {
-        Row({ space: 7 }) {
-          SymbolGlyph(this.shootGuideGood() ? $r('sys.symbol.checkmark') :
-            $r('sys.symbol.camera'))
-            .fontSize(13)
-            .fontColor([this.shootGuideGood() ? '#5BE38B' : '#FFC857'])
-          Text(this.shootGuideText())
-            .fontSize(12)
-            .fontColor('rgba(255,255,255,0.94)')
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
+        // 无背景：图标 + 文案 + 与文字同宽的彩色细线
+        Column({ space: 4 }) {
+          Row({ space: 7 }) {
+            SymbolGlyph(this.shootGuideGood() ? $r('sys.symbol.checkmark') :
+              $r('sys.symbol.camera'))
+              .fontSize(13)
+              .fontColor([this.shootGuideGood() ? '#5BE38B' : '#FFC857'])
+            Text(this.shootGuideText())
+              .fontSize(12)
+              .fontColor('rgba(255,255,255,0.94)')
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .constraintSize({ maxWidth: this.screenW - 80 })
+          }
+          .alignItems(VerticalAlign.Center)
+          .onAreaChange((_: Area, n: Area) => {
+            const w = parseFloat(`${n.width}`);
+            if (isFinite(w) && w > 20) this.guideLineW = w;
+          })
+
+          Column()
+            .width(this.guideLineW)
+            .height(2)
+            .borderRadius(1)
+            .backgroundColor(this.shootGuideGood() ?
+              'rgba(91,227,139,0.85)' : 'rgba(255,200,87,0.90)')
         }
-        .alignItems(VerticalAlign.Center)
         .constraintSize({ maxWidth: this.screenW - 36 })
-        .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-        .borderRadius(10)
-        .backgroundColor('rgba(12,14,18,0.55)')
-        .backdropBlur(12)
-        .border({ width: 1, color: this.shootGuideGood() ? 'rgba(91,227,139,0.55)' : 'rgba(255,200,87,0.45)' })
         .position({ x: '50%', y: this.topInset + 12 })
         .translate({ x: '-50%' })
         .hitTestBehavior(HitTestMode.None)
@@ -4361,6 +4432,7 @@ struct Index {
     .backgroundColor('#000000')
   }
 }
+
 
 
 

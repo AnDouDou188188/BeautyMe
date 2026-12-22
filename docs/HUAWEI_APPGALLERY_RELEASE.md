@@ -182,12 +182,13 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 - [ ] 介绍视频：按 v3.1.0 重录或补录「相似明星」流程（1080×1920，9:16，MP4/H.264），替换 `docs/store/video/app_demo_real.mp4`
 - [x] AI 生成合成内容标识：结果页图片左下角显示「AI生成」显式标识；应用不导出 AI 图片，无需隐式元数据与说明函
 - [x] 应用内显式标识截图已生成 docs/store/aigc_explicit_label.jpg，上传至「开发者管理 → 分发 → 版本信息 → 版权信息」
-- [x] 发布包 `.app` 已构建：`build/outputs/default/BeautyMe-default-signed.app`（release 签名，`com.beauty.ayf` / 3.1.0 / 3000100，约 85 MB，2026-12-22 20:36）
+- [x] 发布包 `.app` 已构建：`build/outputs/default/BeautyMe-default-signed.app`（release 签名，`com.beauty.ayf` / 3.1.0 / 3000100，约 86 MB，2026-12-22 21:18）
 - [ ] 发布包 `.app` 已上传 AGC
 - [ ] 隐私政策已推送 GitHub 并开启 Pages，提审前核验 URL 可访问（HTTP 200）
 - [ ] 真机验证：首启隐私弹窗（同意前无权限/无相机）→ 同意 → 允许相机 → 实时评分 → 详情卡 → 相似明星 → 美颜滑杆 → 颜值挑战 → 明星库更新
 - [x] 首启隐私政策同意弹窗已实现（`Index.ets` 隐私同意门 + `beauty_privacy` 持久化；拒绝退出应用）
 - [x] 相似明星与多样本明星库已实现（C++ 端 RC4 解密 + SFace 多样本匹配，含离线内置库与在线更新）
+
 
 
 

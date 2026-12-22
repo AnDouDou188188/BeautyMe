@@ -1,4 +1,4 @@
-// ═══════════════════════════════════════════════════════════════════
+﻿// ═══════════════════════════════════════════════════════════════════
 // ShutterButton —— 大快门：渐变光圈 + 中心放射脉冲 + 环间流动光点 + 按压反馈
 //   从 Index.ets 抽离，减少主页面体积。
 // ═══════════════════════════════════════════════════════════════════
@@ -74,12 +74,12 @@ export struct ShutterButton {
         .opacity(this.ringOpacity)
         .hitTestBehavior(HitTestMode.None)
 
-      // 常态光圈：粉 → 玫粉 → 紫
+      // 常态光圈：蓝 → 紫 → 玫粉（参考 AppVideoDown 图标圆环配色）
       Column()
         .width(86).height(86)
         .borderRadius(43)
         .linearGradient({ angle: 135,
-          colors: [['#FFB3C9', 0.0], ['#FF6B8A', 0.55], ['#B48DFF', 1.0]] })
+          colors: [['#4D7CFE', 0.0], ['#9B6BFF', 0.52], ['#FF6B8A', 1.0]] })
         .opacity(this.pressed ? 0 : 1)
         .shadow({ radius: 16, color: 'rgba(155,107,255,0.55)', offsetY: 2 })
 
@@ -145,3 +145,4 @@ export struct ShutterButton {
     })
   }
 }
+

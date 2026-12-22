@@ -1,4 +1,4 @@
-// ═══════════════════════════════════════════════════════════════════
+﻿// ═══════════════════════════════════════════════════════════════════
 // BeautyProgressEffect —— 处理中动效：渐变圆环进度 + 光点指示 + 柔和氛围光
 //   去掉了上升横条/底部进度条，只保留中央圆环与呼吸光晕，更时尚克制。
 // ═══════════════════════════════════════════════════════════════════
@@ -28,9 +28,11 @@ export struct BeautyProgressEffect {
   private tick(): void {
     this.frame++;
     // 渐近逼近 92%：前期快、后期慢，观感贴合真实耗时
-    if (this.pct < 92) {
-      this.pct = this.pct + (92 - this.pct) * 0.022 + 0.12;
-      if (this.pct > 92) this.pct = 92;
+    // 接近完成时也保持缓慢前进，避免长时间卡在固定百分比
+    if (this.pct < 98) {
+      const gap = 98 - this.pct;
+      this.pct = this.pct + gap * 0.018 + (gap < 6 ? 0.03 : 0.10);
+      if (this.pct > 98) this.pct = 98;
     }
     this.draw();
   }
@@ -151,3 +153,4 @@ export struct BeautyProgressEffect {
       .hitTestBehavior(HitTestMode.None)
   }
 }
+

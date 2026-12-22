@@ -229,7 +229,7 @@ https://andoudou188188.github.io/BeautyMe/privacy.html
 
 ## 四、提审前自查清单
 
-- [x] `BeautyMe-default-signed.app` 已构建（release 签名，`build/outputs/default/`，约 85 MB，2026-12-22）；待上传 AGC
+- [x] `BeautyMe-default-signed.app` 已构建（release 签名，`build/outputs/default/`，约 86 MB，2026-12-22 21:18）；待上传 AGC
 - [x] **release 发布 Profile `.p7b` 已安装**（`D:\beautyRelease.p7b` → `..._release=.p7b`，`bundle-name` 为 `com.beauty.ayf`，构建验证通过）
 - [ ] 应用图标 `docs/store/icon_216.png`（216×216 PNG）已上传
 - [ ] 应用截图按 v3.1.0 重新截取并上传（建议：相似明星·人脸相似 / 当前造型 / Top10、明星库更新、主界面快门与模式条、相册跳选、7 维详情、美颜、挑战前后对比；1080×1920，9:16）
@@ -262,6 +262,7 @@ docs/store/
 └── video/
     └── app_demo_real.mp4       # 介绍视频（1080×1920，9:16，约 38s，19.5MB）
 ```
+
 
 
 

@@ -7348,5 +7348,355 @@
   "gender": -1,
   "country": 0,
   "era": 2
+ },
+ {
+  "name": "钱飞龙",
+  "photo": "photos/001050_钱飞龙.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱飞宇",
+  "photo": "photos/001051_钱飞宇.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱浩宇",
+  "photo": "photos/001052_钱浩宇.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱雪颖",
+  "photo": "photos/001053_钱雪颖.jpg",
+  "gender": 0,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "钱雪夷",
+  "photo": "photos/001054_钱雪夷.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱海燕",
+  "photo": "photos/001055_钱海燕.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱秀莲",
+  "photo": "photos/001056_钱秀莲.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱宇平",
+  "photo": "photos/001057_钱宇平.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱俊瑞",
+  "photo": "photos/001058_钱俊瑞.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "钱永刚",
+  "photo": "photos/001059_钱永刚.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱永昌",
+  "photo": "photos/001060_钱永昌.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "钱永健",
+  "photo": "photos/001061_钱永健.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱永佑",
+  "photo": "photos/001062_钱永佑.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱玉婷",
+  "photo": "photos/001063_钱玉婷.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱金波",
+  "photo": "photos/001064_钱金波.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱金福",
+  "photo": "photos/001065_钱金福.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 2
+ },
+ {
+  "name": "钱德沛",
+  "photo": "photos/001066_钱德沛.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 2
+ },
+ {
+  "name": "钱德拉塞卡极限",
+  "photo": "photos/001067_钱德拉塞卡极限.jpg",
+  "gender": -1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "钱德洪",
+  "photo": "photos/001068_钱德洪.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 2
+ },
+ {
+  "name": "钱德苍",
+  "photo": "photos/001069_钱德苍.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "钱德拉",
+  "photo": "photos/001070_钱德拉.jpg",
+  "gender": -1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "钱世豪",
+  "photo": "photos/001071_钱世豪.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱仁康",
+  "photo": "photos/001072_钱仁康.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "钱安",
+  "photo": "photos/001073_钱安.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "钱安琪",
+  "photo": "photos/001074_钱安琪.jpg",
+  "gender": -1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "钱军",
+  "photo": "photos/001075_钱军.jpg",
+  "gender": 1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "钱兴东",
+  "photo": "photos/001076_钱兴东.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "钱兴坤",
+  "photo": "photos/001077_钱兴坤.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱民协",
+  "photo": "photos/001078_钱民协.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱智民",
+  "photo": "photos/001079_钱智民.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱民军",
+  "photo": "photos/001080_钱民军.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱紫筠",
+  "photo": "photos/001081_钱紫筠.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 2
+ },
+ {
+  "name": "钱紫华",
+  "photo": "photos/001082_钱紫华.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱正昊",
+  "photo": "photos/001083_钱正昊.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱梅",
+  "photo": "photos/001084_钱梅.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱梅洁",
+  "photo": "photos/001085_钱梅洁.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "钱红",
+  "photo": "photos/001086_钱红.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱红艳",
+  "photo": "photos/001087_钱红艳.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱竹林",
+  "photo": "photos/001088_钱竹林.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱钧",
+  "photo": "photos/001089_钱钧.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "孙一文",
+  "photo": "photos/001090_孙一文.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "孙一峰",
+  "photo": "photos/001091_孙一峰.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "孙一明",
+  "photo": "photos/001092_孙一明.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "孙天宇",
+  "photo": "photos/001093_孙天宇.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "孙天骄",
+  "photo": "photos/001094_孙天骄.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "孙雨晨",
+  "photo": "photos/001095_孙雨晨.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "孙雨欣",
+  "photo": "photos/001096_孙雨欣.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "孙雨朦",
+  "photo": "photos/001097_孙雨朦.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "孙小宝",
+  "photo": "photos/001098_孙小宝.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "孙大伟",
+  "photo": "photos/001099_孙大伟.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
  }
 ]

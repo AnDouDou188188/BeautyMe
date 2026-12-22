@@ -8748,5 +8748,12 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "莫妮卡·贝鲁奇",
+  "photo": "photos/001250_莫妮卡_贝鲁奇.jpg",
+  "gender": 0,
+  "country": 2,
+  "era": 0
  }
 ]

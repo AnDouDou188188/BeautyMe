@@ -8951,5 +8951,40 @@
   "gender": 1,
   "country": 2,
   "era": 0
+ },
+ {
+  "name": "皇甫龙斗",
+  "photo": "photos/001279_皇甫龙斗.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "长孙顺德",
+  "photo": "photos/001280_长孙顺德.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "宇文阐",
+  "photo": "photos/001281_宇文阐.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "夏侯渊",
+  "photo": "photos/001282_夏侯渊.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "端木云",
+  "photo": "photos/001283_端木云.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

@@ -4153,7 +4153,6 @@ struct Index {
             pending: this.starUpdatePending,
             onUpdate: () => { this.updateStarDb(); }
           })
-            .width('100%')
         }
 
         // 模式条（相似明星 / 颜值 / 美颜 / 颜值挑战）——默认相似明星排第一

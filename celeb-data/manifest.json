@@ -12192,5 +12192,75 @@
   "gender": 1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "赵中华",
+  "photo": "photos/001742_赵中华.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "赵白山",
+  "photo": "photos/001743_赵白山.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "赵正洪",
+  "photo": "photos/001744_赵正洪.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "赵正平",
+  "photo": "photos/001745_赵正平.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "赵正阳",
+  "photo": "photos/001746_赵正阳.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "赵红岩",
+  "photo": "photos/001747_赵红岩.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "赵红艳",
+  "photo": "photos/001748_赵红艳.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "赵红兵",
+  "photo": "photos/001749_赵红兵.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "赵红鹰",
+  "photo": "photos/001750_赵红鹰.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "赵清源",
+  "photo": "photos/001751_赵清源.jpg",
+  "gender": 0,
+  "country": 3,
+  "era": 0
  }
 ]

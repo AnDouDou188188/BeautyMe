@@ -9098,5 +9098,12 @@
   "gender": 255,
   "country": 3,
   "era": 1
+ },
+ {
+  "name": "卞之琳",
+  "photo": "photos/001300_卞之琳.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
  }
 ]

@@ -8811,5 +8811,26 @@
   "gender": -1,
   "country": 3,
   "era": 2
+ },
+ {
+  "name": "甄珍",
+  "photo": "photos/001259_甄珍.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "巫哲",
+  "photo": "photos/001260_巫哲.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "巴图",
+  "photo": "photos/001261_巴图.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
  }
 ]

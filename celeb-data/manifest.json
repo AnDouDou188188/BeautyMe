@@ -2,7 +2,7 @@
  {
   "name": "杨振宁",
   "photo": "photos/000000_杨振宁.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -16,7 +16,7 @@
  {
   "name": "钱学森",
   "photo": "photos/000002_钱学森.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -30,7 +30,7 @@
  {
   "name": "华罗庚",
   "photo": "photos/000004_华罗庚.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -44,7 +44,7 @@
  {
   "name": "比尔·盖茨",
   "photo": "photos/000006_比尔_盖茨.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -58,7 +58,7 @@
  {
   "name": "任正非",
   "photo": "photos/000008_任正非.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -93,7 +93,7 @@
  {
   "name": "科比",
   "photo": "photos/000013_科比.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 2,
   "era": 0
  },
@@ -121,7 +121,7 @@
  {
   "name": "张若昀",
   "photo": "photos/000017_张若昀.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -275,7 +275,7 @@
  {
   "name": "吕蒙",
   "photo": "photos/000039_吕蒙.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -394,7 +394,7 @@
  {
   "name": "褚遂良",
   "photo": "photos/000056_褚遂良.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -436,7 +436,7 @@
  {
   "name": "尤尼斯",
   "photo": "photos/000062_尤尼斯.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 1,
   "era": 0
  },
@@ -485,14 +485,14 @@
  {
   "name": "秦始皇",
   "photo": "photos/000069_秦始皇.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "钱三强",
   "photo": "photos/000070_钱三强.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -562,7 +562,7 @@
  {
   "name": "施耐庵",
   "photo": "photos/000080_施耐庵.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 2
  },
@@ -625,7 +625,7 @@
  {
   "name": "卫青",
   "photo": "photos/000089_卫青.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -639,7 +639,7 @@
  {
   "name": "朱元璋",
   "photo": "photos/000091_朱元璋.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -674,7 +674,7 @@
  {
   "name": "朱棣",
   "photo": "photos/000096_朱棣.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -716,7 +716,7 @@
  {
   "name": "周素园",
   "photo": "photos/000102_周素园.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -793,7 +793,7 @@
  {
   "name": "吴宜泽",
   "photo": "photos/000113_吴宜泽.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -835,7 +835,7 @@
  {
   "name": "李嘉诚",
   "photo": "photos/000119_李嘉诚.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -905,7 +905,7 @@
  {
   "name": "冯玉祥",
   "photo": "photos/000129_冯玉祥.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -926,21 +926,21 @@
  {
   "name": "冯小刚",
   "photo": "photos/000132_冯小刚.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "冯道",
   "photo": "photos/000133_冯道.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
  {
   "name": "曹植",
   "photo": "photos/000134_曹植.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -954,7 +954,7 @@
  {
   "name": "谢贤",
   "photo": "photos/000136_谢贤.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -1010,7 +1010,7 @@
  {
   "name": "孔子",
   "photo": "photos/000144_孔子.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -1115,7 +1115,7 @@
  {
   "name": "姜理潇",
   "photo": "photos/000159_姜理潇.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -1143,7 +1143,7 @@
  {
   "name": "严世蕃",
   "photo": "photos/000163_严世蕃.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -1234,7 +1234,7 @@
  {
   "name": "陶渊明",
   "photo": "photos/000176_陶渊明.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -1255,7 +1255,7 @@
  {
   "name": "陶哲轩",
   "photo": "photos/000179_陶哲轩.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 2,
   "era": 0
  },
@@ -1269,7 +1269,7 @@
  {
   "name": "魏源",
   "photo": "photos/000181_魏源.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -1290,7 +1290,7 @@
  {
   "name": "窦性心律",
   "photo": "photos/000184_窦性心律.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -1311,21 +1311,21 @@
  {
   "name": "苏轼",
   "photo": "photos/000187_苏轼.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "苏畅",
   "photo": "photos/000188_苏畅.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "魏延",
   "photo": "photos/000189_魏延.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -1367,14 +1367,14 @@
  {
   "name": "奚姓",
   "photo": "photos/000195_奚姓.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "苏格兰公开赛",
   "photo": "photos/000196_苏格兰公开赛.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -1395,7 +1395,7 @@
  {
   "name": "范蠡",
   "photo": "photos/000199_范蠡.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -1416,7 +1416,7 @@
  {
   "name": "范雎",
   "photo": "photos/000202_范雎.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -1451,14 +1451,14 @@
  {
   "name": "范仲淹",
   "photo": "photos/000207_范仲淹.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "郎咸平",
   "photo": "photos/000208_郎咸平.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -1542,7 +1542,7 @@
  {
   "name": "韦达定理",
   "photo": "photos/000220_韦达定理.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 2,
   "era": 0
  },
@@ -1563,7 +1563,7 @@
  {
   "name": "韦杰",
   "photo": "photos/000223_韦杰.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -1605,21 +1605,21 @@
  {
   "name": "花瓣网",
   "photo": "photos/000229_花瓣网.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "鲍蕾",
   "photo": "photos/000230_鲍蕾.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "鲍国安",
   "photo": "photos/000231_鲍国安.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -1675,7 +1675,7 @@
  {
   "name": "方孝孺",
   "photo": "photos/000239_方孝孺.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -1759,7 +1759,7 @@
  {
   "name": "岑参",
   "photo": "photos/000251_岑参.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -1787,7 +1787,7 @@
  {
   "name": "岑彭",
   "photo": "photos/000255_岑彭.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -1878,7 +1878,7 @@
  {
   "name": "雷速体育",
   "photo": "photos/000268_雷速体育.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -1948,7 +1948,7 @@
  {
   "name": "苗阜",
   "photo": "photos/000278_苗阜.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -2074,7 +2074,7 @@
  {
   "name": "康辉",
   "photo": "photos/000296_康辉.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -2123,7 +2123,7 @@
  {
   "name": "傅钟",
   "photo": "photos/000303_傅钟.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -2179,7 +2179,7 @@
  {
   "name": "伍廷芳",
   "photo": "photos/000311_伍廷芳.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -2228,7 +2228,7 @@
  {
   "name": "齐齐哈尔",
   "photo": "photos/000318_齐齐哈尔.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -2249,7 +2249,7 @@
  {
   "name": "顾维钧",
   "photo": "photos/000321_顾维钧.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -2340,7 +2340,7 @@
  {
   "name": "汪曾祺",
   "photo": "photos/000334_汪曾祺.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -2403,7 +2403,7 @@
  {
   "name": "姚广孝",
   "photo": "photos/000343_姚广孝.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
@@ -2431,7 +2431,7 @@
  {
   "name": "尹锡悦",
   "photo": "photos/000347_尹锡悦.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 1,
   "era": 0
  },
@@ -2452,7 +2452,7 @@
  {
   "name": "邵雍",
   "photo": "photos/000350_邵雍.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -2536,7 +2536,7 @@
  {
   "name": "狄仁杰",
   "photo": "photos/000362_狄仁杰.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -2550,14 +2550,14 @@
  {
   "name": "狄威",
   "photo": "photos/000364_狄威.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "戴森",
   "photo": "photos/000365_戴森.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -2571,7 +2571,7 @@
  {
   "name": "臧克家",
   "photo": "photos/000367_臧克家.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -2599,7 +2599,7 @@
  {
   "name": "茅盾",
   "photo": "photos/000371_茅盾.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -2627,7 +2627,7 @@
  {
   "name": "庞颖",
   "photo": "photos/000375_庞颖.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 1,
   "era": 0
  },
@@ -2648,7 +2648,7 @@
  {
   "name": "庞德",
   "photo": "photos/000378_庞德.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -2711,7 +2711,7 @@
  {
   "name": "纪倩儿",
   "photo": "photos/000387_纪倩儿.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -2739,7 +2739,7 @@
  {
   "name": "杜甫",
   "photo": "photos/000391_杜甫.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -2788,7 +2788,7 @@
  {
   "name": "阮籍",
   "photo": "photos/000398_阮籍.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -2802,14 +2802,14 @@
  {
   "name": "项羽",
   "photo": "photos/000400_项羽.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "项燕",
   "photo": "photos/000401_项燕.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -2872,7 +2872,7 @@
  {
   "name": "董宇辉",
   "photo": "photos/000410_董宇辉.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -2893,7 +2893,7 @@
  {
   "name": "席绢",
   "photo": "photos/000413_席绢.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -2907,7 +2907,7 @@
  {
   "name": "季札",
   "photo": "photos/000415_季札.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
@@ -2942,7 +2942,7 @@
  {
   "name": "童锦程",
   "photo": "photos/000420_童锦程.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -2977,7 +2977,7 @@
  {
   "name": "危笑",
   "photo": "photos/000425_危笑.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -2998,7 +2998,7 @@
  {
   "name": "娄敬",
   "photo": "photos/000428_娄敬.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -3040,7 +3040,7 @@
  {
   "name": "贾跃亭",
   "photo": "photos/000434_贾跃亭.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -3054,7 +3054,7 @@
  {
   "name": "贾平凹",
   "photo": "photos/000436_贾平凹.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -3089,7 +3089,7 @@
  {
   "name": "路易吉",
   "photo": "photos/000441_路易吉.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 2,
   "era": 0
  },
@@ -3145,7 +3145,7 @@
  {
   "name": "郭德纲",
   "photo": "photos/000449_郭德纲.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -3236,7 +3236,7 @@
  {
   "name": "盛宣怀",
   "photo": "photos/000462_盛宣怀.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -3397,7 +3397,7 @@
  {
   "name": "骆宾王",
   "photo": "photos/000485_骆宾王.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -3439,7 +3439,7 @@
  {
   "name": "蔡锷",
   "photo": "photos/000491_蔡锷.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -3453,7 +3453,7 @@
  {
   "name": "蔡澜",
   "photo": "photos/000493_蔡澜.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -3474,7 +3474,7 @@
  {
   "name": "夏侯惇",
   "photo": "photos/000496_夏侯惇.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -3502,7 +3502,7 @@
  {
   "name": "樊哙",
   "photo": "photos/000500_樊哙.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -3523,7 +3523,7 @@
  {
   "name": "樊忠",
   "photo": "photos/000503_樊忠.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -3537,7 +3537,7 @@
  {
   "name": "凌烟阁二十四功臣",
   "photo": "photos/000505_凌烟阁二十四功臣.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -3635,7 +3635,7 @@
  {
   "name": "管仲",
   "photo": "photos/000519_管仲.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -3649,7 +3649,7 @@
  {
   "name": "胡适",
   "photo": "photos/000521_胡适.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -3740,7 +3740,7 @@
  {
   "name": "房玄龄",
   "photo": "photos/000534_房玄龄.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -3768,7 +3768,7 @@
  {
   "name": "裘法祖",
   "photo": "photos/000538_裘法祖.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -3796,7 +3796,7 @@
  {
   "name": "解缙",
   "photo": "photos/000542_解缙.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -3817,7 +3817,7 @@
  {
   "name": "丁俊晖",
   "photo": "photos/000545_丁俊晖.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -3845,7 +3845,7 @@
  {
   "name": "宗泽",
   "photo": "photos/000549_宗泽.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -3873,7 +3873,7 @@
  {
   "name": "邓帅",
   "photo": "photos/000553_邓帅.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -3936,7 +3936,7 @@
  {
   "name": "洪晃",
   "photo": "photos/000562_洪晃.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -4020,7 +4020,7 @@
  {
   "name": "龚自珍",
   "photo": "photos/000574_龚自珍.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -4034,7 +4034,7 @@
  {
   "name": "程潜",
   "photo": "photos/000576_程潜.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -4076,7 +4076,7 @@
  {
   "name": "包拯",
   "photo": "photos/000582_包拯.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -4090,7 +4090,7 @@
  {
   "name": "诸葛亮",
   "photo": "photos/000584_诸葛亮.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -4111,7 +4111,7 @@
  {
   "name": "吉林",
   "photo": "photos/000587_吉林.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -4125,7 +4125,7 @@
  {
   "name": "裴钢",
   "photo": "photos/000589_裴钢.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -4181,7 +4181,7 @@
  {
   "name": "陆游",
   "photo": "photos/000597_陆游.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -4223,21 +4223,21 @@
  {
   "name": "荀彧",
   "photo": "photos/000603_荀彧.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
  {
   "name": "荀子",
   "photo": "photos/000604_荀子.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "荀勖",
   "photo": "photos/000605_荀勖.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
@@ -4279,7 +4279,7 @@
  {
   "name": "芮成钢",
   "photo": "photos/000611_芮成钢.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -4300,7 +4300,7 @@
  {
   "name": "巫刚",
   "photo": "photos/000614_巫刚.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -4314,7 +4314,7 @@
  {
   "name": "靳东",
   "photo": "photos/000616_靳东.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -4468,7 +4468,7 @@
  {
   "name": "宫崎骏",
   "photo": "photos/000638_宫崎骏.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 1,
   "era": 0
  },
@@ -4566,7 +4566,7 @@
  {
   "name": "厉以宁",
   "photo": "photos/000652_厉以宁.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -4580,21 +4580,21 @@
  {
   "name": "祖冲之",
   "photo": "photos/000654_祖冲之.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "祖逖",
   "photo": "photos/000655_祖逖.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "祖国人",
   "photo": "photos/000656_祖国人.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 2,
   "era": 0
  },
@@ -4608,7 +4608,7 @@
  {
   "name": "祖大寿",
   "photo": "photos/000658_祖大寿.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -4671,7 +4671,7 @@
  {
   "name": "司马光",
   "photo": "photos/000667_司马光.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -4706,7 +4706,7 @@
  {
   "name": "黎曼猜想",
   "photo": "photos/000672_黎曼猜想.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -4720,7 +4720,7 @@
  {
   "name": "蒲松龄",
   "photo": "photos/000674_蒲松龄.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -4923,14 +4923,14 @@
  {
   "name": "谭延闿",
   "photo": "photos/000703_谭延闿.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
  {
   "name": "谭嗣同",
   "photo": "photos/000704_谭嗣同.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -4979,21 +4979,21 @@
  {
   "name": "宰予",
   "photo": "photos/000711_宰予.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "郦道元",
   "photo": "photos/000712_郦道元.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "郦琼",
   "photo": "photos/000713_郦琼.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
@@ -5049,7 +5049,7 @@
  {
   "name": "柴荣",
   "photo": "photos/000721_柴荣.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -5077,14 +5077,14 @@
  {
   "name": "晏殊",
   "photo": "photos/000725_晏殊.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
  {
   "name": "晏婴",
   "photo": "photos/000726_晏婴.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -5133,7 +5133,7 @@
  {
   "name": "宦官",
   "photo": "photos/000733_宦官.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -5245,7 +5245,7 @@
  {
   "name": "易中天",
   "photo": "photos/000749_易中天.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -5259,7 +5259,7 @@
  {
   "name": "廖承志",
   "photo": "photos/000751_廖承志.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -5301,7 +5301,7 @@
  {
   "name": "庾园",
   "photo": "photos/000757_庾园.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -5343,7 +5343,7 @@
  {
   "name": "广场舞",
   "photo": "photos/000763_广场舞.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -5385,14 +5385,14 @@
  {
   "name": "利物浦",
   "photo": "photos/000769_利物浦.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "利雅得胜利",
   "photo": "photos/000770_利雅得胜利.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -5406,14 +5406,14 @@
  {
   "name": "晁错",
   "photo": "photos/000772_晁错.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "晁补之",
   "photo": "photos/000773_晁补之.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
@@ -5427,7 +5427,7 @@
  {
   "name": "巩晓彬",
   "photo": "photos/000775_巩晓彬.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -5455,7 +5455,7 @@
  {
   "name": "聂曦",
   "photo": "photos/000779_聂曦.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -5476,14 +5476,14 @@
  {
   "name": "师尊",
   "photo": "photos/000782_师尊.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "越剧",
   "photo": "photos/000783_越剧.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -5511,7 +5511,7 @@
  {
   "name": "辛尤里",
   "photo": "photos/000787_辛尤里.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -5532,7 +5532,7 @@
  {
   "name": "辛弃疾",
   "photo": "photos/000790_辛弃疾.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -5546,7 +5546,7 @@
  {
   "name": "辛亥革命",
   "photo": "photos/000792_辛亥革命.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -5574,7 +5574,7 @@
  {
   "name": "曾国藩",
   "photo": "photos/000796_曾国藩.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -5602,7 +5602,7 @@
  {
   "name": "曾希圣",
   "photo": "photos/000800_曾希圣.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
@@ -5679,7 +5679,7 @@
  {
   "name": "丰臣秀吉",
   "photo": "photos/000811_丰臣秀吉.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 1,
   "era": 0
  },
@@ -5721,7 +5721,7 @@
  {
   "name": "相册",
   "photo": "photos/000817_相册.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -5735,7 +5735,7 @@
  {
   "name": "竺可桢",
   "photo": "photos/000819_竺可桢.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -5756,28 +5756,28 @@
  {
   "name": "桓玄",
   "photo": "photos/000822_桓玄.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "桓齮",
   "photo": "photos/000823_桓齮.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "司马懿",
   "photo": "photos/000824_司马懿.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "司马昭",
   "photo": "photos/000825_司马昭.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
@@ -5791,14 +5791,14 @@
  {
   "name": "司马炎",
   "photo": "photos/000827_司马炎.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "司马迁",
   "photo": "photos/000828_司马迁.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -5868,7 +5868,7 @@
  {
   "name": "欧阳修",
   "photo": "photos/000838_欧阳修.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
@@ -5882,56 +5882,56 @@
  {
   "name": "诸葛恪",
   "photo": "photos/000840_诸葛恪.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
  {
   "name": "诸葛诞",
   "photo": "photos/000841_诸葛诞.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "诸葛瞻",
   "photo": "photos/000842_诸葛瞻.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
  {
   "name": "诸葛瑾",
   "photo": "photos/000843_诸葛瑾.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
  {
   "name": "公孙瓒",
   "photo": "photos/000844_公孙瓒.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "公孙敖",
   "photo": "photos/000845_公孙敖.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "尉迟迥",
   "photo": "photos/000846_尉迟迥.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
  {
   "name": "尉迟琳嘉",
   "photo": "photos/000847_尉迟琳嘉.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -5945,63 +5945,63 @@
  {
   "name": "慕容垂",
   "photo": "photos/000849_慕容垂.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "慕容儁",
   "photo": "photos/000850_慕容儁.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
  {
   "name": "慕容冲",
   "photo": "photos/000851_慕容冲.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "慕容复",
   "photo": "photos/000852_慕容复.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "慕容德",
   "photo": "photos/000853_慕容德.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "长孙无忌",
   "photo": "photos/000854_长孙无忌.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "长孙安业",
   "photo": "photos/000855_长孙安业.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "皇甫嵩",
   "photo": "photos/000856_皇甫嵩.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
  {
   "name": "皇甫龙斗",
   "photo": "photos/000857_皇甫龙斗.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -6015,21 +6015,21 @@
  {
   "name": "宇文赟",
   "photo": "photos/000859_宇文赟.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "司徒雷登",
   "photo": "photos/000860_司徒雷登.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 2,
   "era": 0
  },
  {
   "name": "宇文泰",
   "photo": "photos/000861_宇文泰.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -6050,14 +6050,14 @@
  {
   "name": "夏侯渊",
   "photo": "photos/000864_夏侯渊.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "夏侯霸",
   "photo": "photos/000865_夏侯霸.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -6071,14 +6071,14 @@
  {
   "name": "夏侯尚",
   "photo": "photos/000867_夏侯尚.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "夏侯玄",
   "photo": "photos/000868_夏侯玄.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -6120,7 +6120,7 @@
  {
   "name": "百里奚",
   "photo": "photos/000874_百里奚.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -6141,7 +6141,7 @@
  {
   "name": "令狐楚",
   "photo": "photos/000877_令狐楚.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
@@ -6155,28 +6155,28 @@
  {
   "name": "赫连勃勃",
   "photo": "photos/000879_赫连勃勃.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "赫连定",
   "photo": "photos/000880_赫连定.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
  {
   "name": "澹台灭明",
   "photo": "photos/000881_澹台灭明.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "申屠嘉",
   "photo": "photos/000882_申屠嘉.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -6204,7 +6204,7 @@
  {
   "name": "赵建成",
   "photo": "photos/000886_赵建成.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -6225,7 +6225,7 @@
  {
   "name": "赵晓棠",
   "photo": "photos/000889_赵晓棠.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -6239,21 +6239,21 @@
  {
   "name": "赵欣培",
   "photo": "photos/000891_赵欣培.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "赵欣瑜",
   "photo": "photos/000892_赵欣瑜.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "赵晓阳",
   "photo": "photos/000893_赵晓阳.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -6323,7 +6323,7 @@
  {
   "name": "赵嘉仁",
   "photo": "photos/000903_赵嘉仁.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -6337,7 +6337,7 @@
  {
   "name": "赵嘉音",
   "photo": "photos/000905_赵嘉音.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -6351,35 +6351,35 @@
  {
   "name": "赵华",
   "photo": "photos/000907_赵华.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "赵华东",
   "photo": "photos/000908_赵华东.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "赵丽娜",
   "photo": "photos/000909_赵丽娜.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "赵语嫣",
   "photo": "photos/000910_赵语嫣.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "赵国生",
   "photo": "photos/000911_赵国生.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -6400,7 +6400,7 @@
  {
   "name": "赵国良",
   "photo": "photos/000914_赵国良.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -6463,21 +6463,21 @@
  {
   "name": "赵明爱",
   "photo": "photos/000923_赵明爱.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 1,
   "era": 0
  },
  {
   "name": "赵心童",
   "photo": "photos/000924_赵心童.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "赵心敏",
   "photo": "photos/000925_赵心敏.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -6505,7 +6505,7 @@
  {
   "name": "赵天从",
   "photo": "photos/000929_赵天从.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 2
  },
@@ -6596,7 +6596,7 @@
  {
   "name": "赵冬安",
   "photo": "photos/000942_赵冬安.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -6631,14 +6631,14 @@
  {
   "name": "赵海林",
   "photo": "photos/000947_赵海林.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "赵海伦",
   "photo": "photos/000948_赵海伦.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 2,
   "era": 0
  },
@@ -6666,7 +6666,7 @@
  {
   "name": "赵海龙",
   "photo": "photos/000952_赵海龙.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 1,
   "era": 0
  },
@@ -6687,7 +6687,7 @@
  {
   "name": "赵秀峰",
   "photo": "photos/000955_赵秀峰.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -6708,7 +6708,7 @@
  {
   "name": "赵云",
   "photo": "photos/000958_赵云.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -6722,14 +6722,14 @@
  {
   "name": "赵飞燕",
   "photo": "photos/000960_赵飞燕.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "赵飞扬",
   "photo": "photos/000961_赵飞扬.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -6757,7 +6757,7 @@
  {
   "name": "赵浩伟",
   "photo": "photos/000965_赵浩伟.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -6778,7 +6778,7 @@
  {
   "name": "赵德发",
   "photo": "photos/000968_赵德发.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -6799,28 +6799,28 @@
  {
   "name": "赵宝煦",
   "photo": "photos/000971_赵宝煦.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "赵宝海",
   "photo": "photos/000972_赵宝海.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "赵世曾",
   "photo": "photos/000973_赵世曾.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "赵世子",
   "photo": "photos/000974_赵世子.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -6834,7 +6834,7 @@
  {
   "name": "赵世忠",
   "photo": "photos/000976_赵世忠.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -6869,14 +6869,14 @@
  {
   "name": "赵仁恺",
   "photo": "photos/000981_赵仁恺.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
  {
   "name": "赵仁年",
   "photo": "photos/000982_赵仁年.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -6897,14 +6897,14 @@
  {
   "name": "赵安",
   "photo": "photos/000985_赵安.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "赵安南",
   "photo": "photos/000986_赵安南.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -6967,7 +6967,7 @@
  {
   "name": "赵紫宸",
   "photo": "photos/000995_赵紫宸.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -6995,7 +6995,7 @@
  {
   "name": "赵正红",
   "photo": "photos/000999_赵正红.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -7009,7 +7009,7 @@
  {
   "name": "赵正洪",
   "photo": "photos/001001_赵正洪.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -7030,21 +7030,21 @@
  {
   "name": "赵红兵",
   "photo": "photos/001004_赵红兵.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "赵红鹰",
   "photo": "photos/001005_赵红鹰.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "赵红艳",
   "photo": "photos/001006_赵红艳.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -7072,21 +7072,21 @@
  {
   "name": "赵兰田",
   "photo": "photos/001010_赵兰田.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
  {
   "name": "赵白山",
   "photo": "photos/001011_赵白山.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
  {
   "name": "钱雨润",
   "photo": "photos/001012_钱雨润.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -7100,7 +7100,7 @@
  {
   "name": "赵竹光",
   "photo": "photos/001014_赵竹光.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 2
  },
@@ -7114,14 +7114,14 @@
  {
   "name": "钱大昕",
   "photo": "photos/001016_钱大昕.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
  {
   "name": "钱嘉韵",
   "photo": "photos/001017_钱嘉韵.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -7142,7 +7142,7 @@
  {
   "name": "钱谦益",
   "photo": "photos/001020_钱谦益.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -7191,7 +7191,7 @@
  {
   "name": "钱佳怡",
   "photo": "photos/001027_钱佳怡.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -7219,7 +7219,7 @@
  {
   "name": "钱美君",
   "photo": "photos/001031_钱美君.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -7233,7 +7233,7 @@
  {
   "name": "钱晓钧",
   "photo": "photos/001033_钱晓钧.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -7261,21 +7261,21 @@
  {
   "name": "钱文青",
   "photo": "photos/001037_钱文青.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "钱文军",
   "photo": "photos/001038_钱文军.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
  {
   "name": "钱国良",
   "photo": "photos/001039_钱国良.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -7289,7 +7289,7 @@
  {
   "name": "钱志明",
   "photo": "photos/001041_钱志明.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -7310,7 +7310,7 @@
  {
   "name": "钱建辉",
   "photo": "photos/001044_钱建辉.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -7324,7 +7324,7 @@
  {
   "name": "钱冬梅",
   "photo": "photos/001046_钱冬梅.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -7338,21 +7338,21 @@
  {
   "name": "钱冬生",
   "photo": "photos/001048_钱冬生.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
  {
   "name": "钱春华",
   "photo": "photos/001049_钱春华.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 2
  },
  {
   "name": "钱飞龙",
   "photo": "photos/001050_钱飞龙.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -7394,7 +7394,7 @@
  {
   "name": "钱秀莲",
   "photo": "photos/001056_钱秀莲.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -7408,35 +7408,35 @@
  {
   "name": "钱俊瑞",
   "photo": "photos/001058_钱俊瑞.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
  {
   "name": "钱永刚",
   "photo": "photos/001059_钱永刚.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "钱永昌",
   "photo": "photos/001060_钱永昌.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
  {
   "name": "钱永健",
   "photo": "photos/001061_钱永健.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "钱永佑",
   "photo": "photos/001062_钱永佑.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -7457,42 +7457,42 @@
  {
   "name": "钱金福",
   "photo": "photos/001065_钱金福.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
  {
   "name": "钱德沛",
   "photo": "photos/001066_钱德沛.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 2
  },
  {
   "name": "钱德拉塞卡极限",
   "photo": "photos/001067_钱德拉塞卡极限.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 1,
   "era": 0
  },
  {
   "name": "钱德洪",
   "photo": "photos/001068_钱德洪.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
  {
   "name": "钱德苍",
   "photo": "photos/001069_钱德苍.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "钱德拉",
   "photo": "photos/001070_钱德拉.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 1,
   "era": 0
  },
@@ -7506,21 +7506,21 @@
  {
   "name": "钱仁康",
   "photo": "photos/001072_钱仁康.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
  {
   "name": "钱安",
   "photo": "photos/001073_钱安.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "钱安琪",
   "photo": "photos/001074_钱安琪.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 1,
   "era": 0
  },
@@ -7534,14 +7534,14 @@
  {
   "name": "钱兴东",
   "photo": "photos/001076_钱兴东.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "钱兴坤",
   "photo": "photos/001077_钱兴坤.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -7569,7 +7569,7 @@
  {
   "name": "钱紫筠",
   "photo": "photos/001081_钱紫筠.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
@@ -7590,14 +7590,14 @@
  {
   "name": "钱梅",
   "photo": "photos/001084_钱梅.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "钱梅洁",
   "photo": "photos/001085_钱梅洁.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -7618,14 +7618,14 @@
  {
   "name": "钱竹林",
   "photo": "photos/001088_钱竹林.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "钱钧",
   "photo": "photos/001089_钱钧.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -7639,7 +7639,7 @@
  {
   "name": "孙一峰",
   "photo": "photos/001091_孙一峰.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -7660,7 +7660,7 @@
  {
   "name": "孙天骄",
   "photo": "photos/001094_孙天骄.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -7681,7 +7681,7 @@
  {
   "name": "孙雨朦",
   "photo": "photos/001097_孙雨朦.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -7821,7 +7821,7 @@
  {
   "name": "孙语鸿",
   "photo": "photos/001117_孙语鸿.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -7842,7 +7842,7 @@
  {
   "name": "孙欣伟",
   "photo": "photos/001120_孙欣伟.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -7898,14 +7898,14 @@
  {
   "name": "孙建魁",
   "photo": "photos/001128_孙建魁.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "孙建江",
   "photo": "photos/001129_孙建江.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -7961,7 +7961,7 @@
  {
   "name": "孙永刚",
   "photo": "photos/001137_孙永刚.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -8010,14 +8010,14 @@
  {
   "name": "孙华明",
   "photo": "photos/001144_孙华明.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "孙飞鹏",
   "photo": "photos/001145_孙飞鹏.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -8073,7 +8073,7 @@
  {
   "name": "孙海蛟",
   "photo": "photos/001153_孙海蛟.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -8101,21 +8101,21 @@
  {
   "name": "孙浩杰",
   "photo": "photos/001157_孙浩杰.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "孙宇晨",
   "photo": "photos/001158_孙宇晨.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "孙宇辰",
   "photo": "photos/001159_孙宇辰.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -8129,7 +8129,7 @@
  {
   "name": "孙玉婷",
   "photo": "photos/001161_孙玉婷.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -8143,21 +8143,21 @@
  {
   "name": "孙云铸",
   "photo": "photos/001163_孙云铸.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
  {
   "name": "孙世睿",
   "photo": "photos/001164_孙世睿.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "孙德林",
   "photo": "photos/001165_孙德林.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 2,
   "era": 0
  },
@@ -8171,7 +8171,7 @@
  {
   "name": "孙康博",
   "photo": "photos/001167_孙康博.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -8185,7 +8185,7 @@
  {
   "name": "孙军文",
   "photo": "photos/001169_孙军文.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -8206,7 +8206,7 @@
  {
   "name": "孙光远",
   "photo": "photos/001172_孙光远.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -8227,21 +8227,21 @@
  {
   "name": "孙兴慜",
   "photo": "photos/001175_孙兴慜.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 1,
   "era": 0
  },
  {
   "name": "孙正义",
   "photo": "photos/001176_孙正义.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 1,
   "era": 0
  },
  {
   "name": "孙竹",
   "photo": "photos/001177_孙竹.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -8276,7 +8276,7 @@
  {
   "name": "孙皓",
   "photo": "photos/001182_孙皓.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -8360,7 +8360,7 @@
  {
   "name": "李天希",
   "photo": "photos/001194_李天希.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -8402,7 +8402,7 @@
  {
   "name": "李大霄",
   "photo": "photos/001200_李大霄.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -8479,7 +8479,7 @@
  {
   "name": "李佳琦",
   "photo": "photos/001211_李佳琦.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -8500,7 +8500,7 @@
  {
   "name": "李佳明",
   "photo": "photos/001214_李佳明.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -8549,7 +8549,7 @@
  {
   "name": "李梦阳",
   "photo": "photos/001221_李梦阳.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 2
  },
@@ -8577,7 +8577,7 @@
  {
   "name": "李欣普拉提",
   "photo": "photos/001225_李欣普拉提.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -8626,7 +8626,7 @@
  {
   "name": "李晓璐",
   "photo": "photos/001232_李晓璐.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -8647,7 +8647,7 @@
  {
   "name": "李建复",
   "photo": "photos/001235_李建复.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -8675,14 +8675,14 @@
  {
   "name": "李秋林",
   "photo": "photos/001239_李秋林.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "李明博",
   "photo": "photos/001240_李明博.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 1,
   "era": 0
  },
@@ -8703,14 +8703,14 @@
  {
   "name": "李冬学",
   "photo": "photos/001243_李冬学.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "李冬雪",
   "photo": "photos/001244_李冬雪.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -8731,28 +8731,28 @@
  {
   "name": "李永乐",
   "photo": "photos/001247_李永乐.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "李云霄",
   "photo": "photos/001248_李云霄.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "李云睿",
   "photo": "photos/001249_李云睿.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
  {
   "name": "李云峰",
   "photo": "photos/001250_李云峰.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 1,
   "era": 0
  },
@@ -8780,7 +8780,7 @@
  {
   "name": "李浩宇",
   "photo": "photos/001254_李浩宇.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -8794,7 +8794,7 @@
  {
   "name": "李宇轩",
   "photo": "photos/001256_李宇轩.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 0
  },
@@ -8850,7 +8850,7 @@
  {
   "name": "李俊毅",
   "photo": "photos/001264_李俊毅.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
@@ -8878,7 +8878,7 @@
  {
   "name": "李玉堂",
   "photo": "photos/001268_李玉堂.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 1
  },
@@ -8920,14 +8920,14 @@
  {
   "name": "李雪健",
   "photo": "photos/001274_李雪健.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "李秀成",
   "photo": "photos/001275_李秀成.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 2
  },
@@ -8990,7 +8990,7 @@
  {
   "name": "李德裕",
   "photo": "photos/001284_李德裕.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -9018,7 +9018,7 @@
  {
   "name": "李世民",
   "photo": "photos/001288_李世民.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  },
@@ -9053,14 +9053,14 @@
  {
   "name": "李家洋",
   "photo": "photos/001293_李家洋.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 0,
   "era": 0
  },
  {
   "name": "李民勇",
   "photo": "photos/001294_李民勇.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 1,
   "era": 0
  },
@@ -9095,7 +9095,7 @@
  {
   "name": "李光弼",
   "photo": "photos/001299_李光弼.jpg",
-  "gender": -1,
+  "gender": 255,
   "country": 3,
   "era": 1
  }

@@ -1043,7 +1043,15 @@ class Builder:
 
         per_star = max(3, int(cfg.get("per_star", 20)))
         total = len(people)
+        # ★ 自动补样本：默认开启。构建时遇到"已入库但样本不足"的明星，
+        #   不再直接跳过，而是继续下载高质量正脸并把新样本并入（保留原照片与已有样本）。
+        samples_target = max(1, min(MAX_SAMPLES,
+                                    int(cfg.get("samples_target", DEFAULT_SAMPLES))))
+        auto_enhance = bool(cfg.get("auto_enhance", True)) and samples_target > 1
+        per_star_enh = max(6, min(per_star, int(cfg.get("enhance_per_star", 10))))
+        rec_by_name = {r["name"]: r for r in records}
         ok_count = 0
+        ok_enh = 0
         failures = []
         t0 = time.time()
         for idx, (name, info) in enumerate(people):
@@ -1051,7 +1059,38 @@ class Builder:
                 self.log("[停止] 用户中止")
                 break
             if name in existing:
-                self.progress("star", idx + 1, total, f"跳过（已入库）{name}")
+                rec = rec_by_name.get(name)
+                if (auto_enhance and rec is not None and
+                        len(rec.get("samples") or []) < samples_target):
+                    if self._enhance_recently_tried(repo_dir, name):
+                        self.progress("star", idx + 1, total,
+                                      f"跳过（样本已尝试补采）{name}")
+                        continue
+                    self.progress("star", idx + 1, total, f"补样本 {name}")
+                    try:
+                        cand = self._process_one(name, info, per_star_enh, photos_dir,
+                                                 idx, save_photo=False)
+                    except Exception as e:
+                        self.log(f"[补样本失败] {name}: {e}")
+                        cand = None
+                    if cand:
+                        merged = self._merge_samples(rec.get("samples") or [],
+                                                     cand.get("samples") or [],
+                                                     samples_target)
+                        if len(merged) > len(rec.get("samples") or []):
+                            rec["samples"] = merged
+                            rec["feat"] = merged[0]["feat"]
+                            rec["geo"] = merged[0]["geo"]
+                            ok_enh += 1
+                            self.log(f"[补样本] {name} → {len(merged)} 个样本")
+                        else:
+                            self._mark_enhance_tried(repo_dir, name)
+                    else:
+                        self._mark_enhance_tried(repo_dir, name)
+                    if ok_enh and ok_enh % 25 == 0:
+                        self._save(records, repo_dir, cfg)
+                else:
+                    self.progress("star", idx + 1, total, f"跳过（已入库）{name}")
                 continue
             self.progress("star", idx + 1, total, name)
             try:
@@ -1061,6 +1100,7 @@ class Builder:
                     self.log(f"[跳过] {name}：有效正脸不足")
                     continue
                 records.append(rec)
+                rec_by_name[name] = rec
                 existing.add(name)
                 ok_count += 1
                 self.progress("total", len(records), target, f"已入库 {len(records)} 位")
@@ -1073,7 +1113,7 @@ class Builder:
                 self._save(records, repo_dir, cfg)
         self._save(records, repo_dir, cfg)
         dt = time.time() - t0
-        self.log(f"[完成] 明星 {len(records)} 位（本次新增 {ok_count}），"
+        self.log(f"[完成] 明星 {len(records)} 位（本次新增 {ok_count}，补样本 {ok_enh}），"
                  f"失败 {len(failures)}，耗时 {dt / 60:.1f} 分钟")
         if failures:
             (repo_dir / "failures.txt").write_text("\n".join(failures), encoding="utf-8")
@@ -1195,6 +1235,36 @@ class Builder:
                            "geo": np.asarray(s["geo"], dtype="<f4")})
         return merged
 
+    # ★ 补采尝试记录：同一个明星反复补不到目标样本时，14 天内不再重复下载，
+    #   避免"每次点开始构建都把已尝试失败的明星重下一遍"。
+    @staticmethod
+    def _enhance_attempt_path(repo_dir):
+        return Path(repo_dir) / ".enhance_attempts.json"
+
+    def _enhance_recently_tried(self, repo_dir, name):
+        days = float(self.cfg.get("enhance_retry_days", 14))
+        if days <= 0:
+            return False
+        p = self._enhance_attempt_path(repo_dir)
+        try:
+            data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+        except Exception:
+            data = {}
+        ts = data.get(name)
+        return isinstance(ts, (int, float)) and (time.time() - ts) < days * 86400
+
+    def _mark_enhance_tried(self, repo_dir, name):
+        p = self._enhance_attempt_path(repo_dir)
+        try:
+            data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+        except Exception:
+            data = {}
+        data[name] = time.time()
+        try:
+            p.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+
     def enhance(self, repo_dir, cfg):
         if self.kit.sface is None:
             self.log("[补样本] 缺少 sface.onnx，无法提取人脸特征")
@@ -1205,6 +1275,7 @@ class Builder:
             return 0
         target = max(2, min(MAX_SAMPLES, int(cfg.get("samples_target", DEFAULT_SAMPLES))))
         per_star = max(3, int(cfg.get("per_star", 20)))
+        per_star_enh = max(6, min(per_star, int(cfg.get("enhance_per_star", 10))))
         photos_dir = repo_dir / "photos"
         photos_dir.mkdir(parents=True, exist_ok=True)
         todo = [r for r in records if len(r.get("samples") or []) < target]
@@ -1218,13 +1289,14 @@ class Builder:
             self.progress("recompute", i, len(todo), f"补样本 {r['name']}")
             info = (r.get("gender", -1), r.get("country", 3), r.get("era", 0))
             try:
-                cand = self._process_one(r["name"], info, per_star, photos_dir,
+                cand = self._process_one(r["name"], info, per_star_enh, photos_dir,
                                          i, save_photo=False)
             except Exception as e:
                 self.log(f"[补样本失败] {r['name']}: {e}")
                 cand = None
             if not cand:
                 skipped += 1
+                self._mark_enhance_tried(repo_dir, r["name"])
                 continue
             merged = self._merge_samples(r.get("samples") or [],
                                          cand.get("samples") or [], target)
@@ -1237,6 +1309,7 @@ class Builder:
                 self.log(f"[补样本] {r['name']} → {len(merged)} 个样本")
             else:
                 skipped += 1
+                self._mark_enhance_tried(repo_dir, r["name"])
             if ok and ok % 25 == 0:
                 self._save(records, repo_dir, cfg)
         self._save(records, repo_dir, cfg)
@@ -1549,26 +1622,25 @@ class Builder:
                 # 大仓库/弱网：HTTP/1.1 + 大 postBuffer，减少 push 被重置
                 git_base = ["git", "-c", "http.version=HTTP/1.1",
                             "-c", "http.postBuffer=524288000"]
-                subprocess.run(git_base + ["add", "-A"], cwd=repo_dir, env=env,
-                               capture_output=True, text=True, timeout=120)
-                r = subprocess.run(git_base + ["commit", "-m",
-                                    f"update celeb db {time.strftime('%Y-%m-%d %H:%M')}"],
-                                   cwd=repo_dir, env=env, capture_output=True,
-                                   text=True, timeout=120)
-                if r.returncode not in (0, 1):
-                    self.log(f"[git] commit → {r.returncode} {(r.stderr or '')[-200:]}")
+                run_hidden(git_base + ["add", "-A"], cwd=repo_dir, env=env, timeout=120)
+                rc, _, err = run_hidden(
+                    git_base + ["commit", "-m",
+                                f"update celeb db {time.strftime('%Y-%m-%d %H:%M')}"],
+                    cwd=repo_dir, env=env, timeout=120)
+                if rc not in (0, 1):
+                    self.log(f"[git] commit → {rc} {err[-200:]}")
                 ok = False
                 for attempt in range(1, 4):
                     try:
-                        r = subprocess.run(git_base + ["push", "origin", "HEAD"],
-                                           cwd=repo_dir, env=env, capture_output=True,
-                                           text=True, timeout=180)
-                        if r.returncode == 0:
+                        rc, out, err = run_hidden(
+                            git_base + ["push", "origin", "HEAD"],
+                            cwd=repo_dir, env=env, timeout=180)
+                        if rc == 0:
                             self.log(f"[git] 后台推送成功（第 {attempt} 次）")
                             ok = True
                             break
-                        err = (r.stderr or r.stdout or "")[-180:]
-                        self.log(f"[git] 后台推送失败（第 {attempt}/3 次）：{err}")
+                        self.log(f"[git] 后台推送失败（第 {attempt}/3 次）："
+                                 f"{(err or out)[-180:]}")
                     except subprocess.TimeoutExpired:
                         self.log(f"[git] 后台推送超时（第 {attempt}/3 次）")
                     time.sleep(4 * attempt)
@@ -1590,6 +1662,59 @@ class Builder:
 
 
 # ============================================================
+# ★ 隐藏窗口运行子进程：避免 GUI 下 git 不断弹出黑框/终端，
+#   超时后连子进程树一起结束，避免残留 git-remote-https 卡住不退出。
+# ============================================================
+def run_hidden(args, cwd=None, env=None, timeout=120):
+    flags = 0
+    if os.name == "nt":
+        flags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
+    p = subprocess.Popen(args, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                         text=True, creationflags=flags)
+    try:
+        out, err = p.communicate(timeout=timeout)
+        return p.returncode, out or "", err or ""
+    except subprocess.TimeoutExpired:
+        if os.name == "nt":
+            try:
+                subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)],
+                               capture_output=True,
+                               creationflags=subprocess.CREATE_NO_WINDOW)
+            except Exception:
+                pass
+        else:
+            try:
+                p.kill()
+            except Exception:
+                pass
+        try:
+            p.communicate(timeout=5)
+        except Exception:
+            pass
+        raise
+
+
+# ★ 单实例保护：同一时间只允许一个构建/补样本进程，避免多个实例
+#   互相覆盖 celebs.db、反复推送；重复启动直接提示并退出。
+_single_instance_handle = None
+
+
+def acquire_single_instance():
+    global _single_instance_handle
+    if os.name != "nt":
+        return True
+    try:
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        _single_instance_handle = kernel32.CreateMutexW(None, False,
+                                                        "Local\\BeautyMeCelebBuilder")
+        return kernel32.GetLastError() != 183  # ERROR_ALREADY_EXISTS
+    except Exception:
+        return True
+
+
+# ============================================================
 # GUI
 # ============================================================
 def run_gui():
@@ -1600,6 +1725,17 @@ def run_gui():
         sys.stdout.reconfigure(errors="replace")
     except Exception:
         pass
+
+    if not acquire_single_instance():
+        root0 = tk.Tk()
+        root0.withdraw()
+        messagebox.showwarning(
+            "已有一个实例在运行",
+            "明星库构建工具已经打开并在运行。\n"
+            "同一时间只允许一个实例，避免多个进程同时写 celebs.db。\n"
+            "请切换到已打开的窗口，本次启动将退出。")
+        root0.destroy()
+        return
 
     root = tk.Tk()
     root.title("BeautyMe 明星人脸库构建工具（百度下载 + 严格正脸校验 + RC4 加密）")
@@ -1619,6 +1755,7 @@ def run_gui():
     v_rawcopy = tk.BooleanVar(value=True)
     v_resume = tk.BooleanVar(value=True)
     v_git = tk.BooleanVar(value=True)
+    v_autoenhance = tk.BooleanVar(value=True)
     stop = {"flag": False}
 
     def pick_dir(var):
@@ -1665,6 +1802,7 @@ def run_gui():
     ttk.Checkbutton(opt2, text="复用已有名单", variable=v_reuse).pack(side="left", padx=10)
     ttk.Checkbutton(opt2, text="写入 rawfile 内置库", variable=v_rawcopy).pack(side="left", padx=10)
     ttk.Checkbutton(opt2, text="增量续建（跳过已入库）", variable=v_resume).pack(side="left", padx=10)
+    ttk.Checkbutton(opt2, text="已入库自动补样本", variable=v_autoenhance).pack(side="left", padx=10)
     ttk.Checkbutton(opt2, text="完成后 git push", variable=v_git).pack(side="left", padx=10)
 
     btns = ttk.Frame(root)
@@ -1740,6 +1878,7 @@ def run_gui():
             "reuse_names": (not quick) and v_reuse.get(),
             "names_only": names_only, "recompute": recompute, "dedup": dedup,
             "quality": quality, "enhance": enhance, "samples_target": v_samples.get(),
+            "auto_enhance": v_autoenhance.get(),
             "copy_rawfile": v_rawcopy.get(), "resume": v_resume.get() and not force_fresh,
             "git_push": (not quick) and v_git.get(),
         }
@@ -1823,12 +1962,23 @@ def run_gui():
 5. 输出目录默认 D:\\BeautyMe\\celeb-data：celebs.db（RC4 加密）+ photos/ + manifest.json；
    可勾选写入 rawfile 内置库。构建完成后在 D:\\BeautyMe 执行 git add/commit/push 即可。
 6. 增量续建：已入库的明星自动跳过，可多次运行逐步补到 3000 位。
-   老库升级：点「补样本」为已入库明星补采不同角度/年龄样本（保留原照片与已有样本，自动去重）。
-7. 数据源（App 已内置多镜像自动切换）：
+   默认勾选「已入库自动补样本」：开始构建时会顺带把样本不足的老明星补齐（保留原照片与已有样本，自动去重）；
+   若某位明星实在补不到目标样本，14 天内不再重复下载；点「补样本」按钮可立即强制重试。
+7. 单实例保护：同一时间只允许打开一个构建工具，重复启动会提示并自动退出，避免多个进程互相覆盖 celebs.db。
+   关闭窗口即通知任务停止；git 推送在隐藏窗口后台执行，不再弹出终端黑框，超时会连同子进程一起结束。
+8. 数据源（App 已内置多镜像自动切换）：
    {DEFAULT_GH_BASE}
-8. 手机端启动时：优先用"更新明星数据库"下载的沙箱库，没有则用内置 rawfile 库。
+9. 手机端启动时：优先用"更新明星数据库"下载的沙箱库，没有则用内置 rawfile 库。
 """)
 
+    def on_close():
+        stop["flag"] = True          # 通知工作线程尽快退出
+        try:
+            root.destroy()
+        except Exception:
+            pass
+
+    root.protocol("WM_DELETE_WINDOW", on_close)
     root.mainloop()
 
 
@@ -1858,6 +2008,12 @@ def run_cli(argv):
                     help="多样本补采：为已入库明星补充不同角度/年龄样本人脸")
     ap.add_argument("--samples", type=int, default=DEFAULT_SAMPLES,
                     help="每人样本数（含中心样本，默认 6）")
+    ap.add_argument("--no-auto-enhance", action="store_true",
+                    help="构建时不自动为已入库明星补样本")
+    ap.add_argument("--enhance-retry-days", type=float, default=14,
+                    help="同一明星补样本失败后多少天内不再重试（0=每次都试）")
+    ap.add_argument("--enhance-per-star", type=int, default=10,
+                    help="补样本时每人最多采集的有效图数量（默认 10，降低重复下载）")
     ap.add_argument("--no-resume", action="store_true")
     ap.add_argument("--rebuild-db", action="store_true",
                     help="先清空 celebs.db/照片（保留名单），再重新构建")
@@ -1868,6 +2024,9 @@ def run_cli(argv):
         sys.stdout.reconfigure(errors="replace")
     except Exception:
         pass
+    if not acquire_single_instance():
+        print("[退出] 已有一个构建实例在运行，请先关闭它再启动。")
+        return
     if cfg.rebuild_db:
         clear_build_outputs(cfg.repo_dir,
                             None if cfg.no_rawfile else cfg.rawfile, print)
@@ -1878,6 +2037,9 @@ def run_cli(argv):
         "reuse_names": not cfg.no_reuse_names, "names_only": cfg.names_only,
         "recompute": cfg.recompute, "dedup": cfg.dedup, "quality": cfg.quality,
         "enhance": cfg.enhance, "samples_target": cfg.samples,
+        "auto_enhance": not cfg.no_auto_enhance,
+        "enhance_retry_days": cfg.enhance_retry_days,
+        "enhance_per_star": cfg.enhance_per_star,
         "copy_rawfile": not cfg.no_rawfile,
         "resume": not cfg.no_resume and not cfg.rebuild_db,
         "git_push": cfg.git_push,

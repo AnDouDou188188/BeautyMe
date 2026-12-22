@@ -38,3 +38,7 @@ dfx-reports/
 
 # UI ��֤��ʱ����
 _uiverify/
+
+# 补样本尝试记录（本地缓存，不入库）
+celeb-data/.enhance_attempts.json
+tools/__pycache__/

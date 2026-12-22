@@ -435,14 +435,6 @@ struct Index {
   aboutToDisappear(): void {
     this.stopFacePolling();
     this.stopDetailLoop();
-    if (this.starLineTimer >= 0) {
-      clearInterval(this.starLineTimer);
-      this.starLineTimer = -1;
-    }
-    if (this.shutterPulseTimer >= 0) {
-      clearInterval(this.shutterPulseTimer);
-      this.shutterPulseTimer = -1;
-    }
     if (this.starUpdateTimer >= 0) {
       clearTimeout(this.starUpdateTimer);
       this.starUpdateTimer = -1;
@@ -1485,27 +1477,20 @@ struct Index {
   // ═══════════════ 快门流程（三模式分派） ═══════════════
 
   // ★ 快门回弹波纹：松开时外环扩散淡出，模拟"咔嚓"压缩感
-  private playShutterPulse(): void {
-    this.shutterRingScale = 1.0;
-    this.shutterRingOpacity = 0.65;
-    this.getUIContext().animateTo({ duration: 340, curve: Curve.EaseOut }, () => {
-      this.shutterRingScale = 1.45;
-      this.shutterRingOpacity = 0.0;
-    });
-  }
 
 
 
   private onShutter(): void {
     if (this.processing || this.resultVisible || this.starResultVisible ||
-      this.switching || this.loading) return;    if (this.mode === 0) {
+      this.switching || this.loading) return;
+    if (this.mode === 0) {
       this.runScoreMode();
     } else if (this.mode === 1) {
       this.runBeautyMode();
     } else if (this.mode === 2) {
       this.runChallengeMode();
     } else {
-    this.runStarMode(true);
+      this.runStarMode(false);
     }
   }
 
@@ -1799,7 +1784,7 @@ struct Index {
       return;
     }
     if (this.processing || this.starUpdating) return;
-    this.runStarMode();
+    this.runStarMode(true);
   }
 
   // ★ playStarFx：随机 10 种入场过渡动画之一（StarTransitionFx 提供参数）

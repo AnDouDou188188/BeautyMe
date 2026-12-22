@@ -9049,5 +9049,19 @@
   "gender": -1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "赵仁恺",
+  "photo": "photos/001293_赵仁恺.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "赵清源",
+  "photo": "photos/001294_赵清源.jpg",
+  "gender": 0,
+  "country": 3,
+  "era": 0
  }
 ]

@@ -1485,7 +1485,7 @@ struct Index {
     } else if (this.mode === 2) {
       this.runChallengeMode();
     } else {
-      this.runStarMode();
+    this.runStarMode(true);
     }
   }
 
@@ -1661,7 +1661,7 @@ struct Index {
 
   // ★ runStarMode：拍照 → 静图 106 点 → native 明星库检索 → 当前人脸 vs
   //   最相似明星经典照 + 相似度。明星库未更新时仍展示当前人脸并引导更新。
-  private async runStarMode(): Promise<void> {
+  private async runStarMode(fromDetail: boolean = false): Promise<void> {
     this.processing = true;
     this.processText = '明星比对中…';
     this.processDetail = this.starReady ? `已加载 ${this.starCount} 位明星` : '明星库未就绪';
@@ -1684,7 +1684,8 @@ struct Index {
           Math.round(f.w * sw), Math.round(f.h * sh));
         if (crop && crop.w > 0) facePm = this.makePixelMap(crop.buf, crop.w, crop.h);
       } catch (_) {}
-      this.starFacePm = facePm;
+      // 从实时详情卡进入时，直接用详情卡那张特写，保证两页缩略图一致
+      this.starFacePm = (fromDetail && this.detailPm) ? this.detailPm : facePm;
 
       // ★ SFace 相似度：关键点换算到拍摄帧坐标，帧 + 点一起交给 native
       const ptsFrame: number[] = [];
@@ -1760,13 +1761,18 @@ struct Index {
         ptsFrame.push(f.points[pi] * sx);
         ptsFrame.push(f.points[pi + 1] * sy);
       }
-      let facePm: image.PixelMap | null = null;
-      try {
-        const crop = entry.cropFaceFrame(buf, this.photoW, this.photoH,
-          Math.round(f.x * sx), Math.round(f.y * sy),
-          Math.round(f.w * sx), Math.round(f.h * sy));
-        if (crop && crop.w > 0) facePm = this.makePixelMap(crop.buf, crop.w, crop.h);
-      } catch (_) {}
+      // ★ 缩略图必须与上一页详情卡的人脸特写完全一致：直接复用 photoSelPm，
+      //   只有它缺失时才退回 native 裁切（避免两边裁切比例不同导致"不是同一张脸"）
+      let facePm: image.PixelMap | null = this.photoSelPm;
+      if (!facePm) {
+        try {
+          const crop = entry.cropFaceFrame(buf, this.photoW, this.photoH,
+            Math.round(f.x * sx), Math.round(f.y * sy),
+            Math.round(f.w * sx), Math.round(f.h * sy));
+          if (crop && crop.w > 0) facePm = this.makePixelMap(crop.buf, crop.w, crop.h);
+        } catch (_) {}
+      }
+      // 相册路径：photoSelPm 已是详情卡那张特写，直接使用
       this.starFacePm = facePm;
       let hits: StarHit[] = this.celebDb.matchFrame(buf, this.photoW, this.photoH,
         ptsFrame, f.gender, 10);
@@ -2087,7 +2093,14 @@ struct Index {
       if (this.lastPhotoUri !== '') {
         opts.preselectedUris = [this.lastPhotoUri];
       }
-      const res = await picker.select(opts);
+      let res: photoAccessHelper.PhotoSelectResult;
+      try {
+        res = await picker.select(opts);
+      } catch (_) {
+        // 上次的 URI 授权可能已失效：去掉预选再打开一次，避免直接失败
+        opts.preselectedUris = [];
+        res = await picker.select(opts);
+      }
       if (!res.photoUris || res.photoUris.length === 0) return;
       uri = res.photoUris[0];
     } catch (e) {
@@ -2869,46 +2882,43 @@ struct Index {
       }
 
       Row({ space: 10 }) {
-        Text(this.starFromPhoto ? '重新选择' : '重拍')
+        // 相册路径：返回照片详情页（不重开图库）；相机路径：关闭结果回到取景
+        Text(this.starFromPhoto ? '返回照片' : '重拍')
           .fontSize(15)
+          .fontWeight(FontWeight.Medium)
           .fontColor('#FFFFFF')
           .layoutWeight(1)
+          .height(44)
           .textAlign(TextAlign.Center)
-          .padding({ top: 11, bottom: 11 })
           .borderRadius(24)
+          .backgroundColor('rgba(0,0,0,0)')
           .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
-          .onClick(() => {
-            if (this.starFromPhoto) {
-              this.closePhoto();
-              setTimeout(() => { this.pickPhotoFromGallery(); }, 120);
-            } else {
-              this.closeStarResult();
-            }
-          })
+          .onClick(() => { this.closeStarResult(); })
         if (this.starUpdating) {
           Row({ space: 8 }) {
             LoadingProgress()
-              .width(20)
-              .height(20)
+              .width(18)
+              .height(18)
               .color('#FF8FB1')
-            Text('更新明星库中…')
-              .fontSize(14)
+            Text('更新中…')
+              .fontSize(15)
+              .fontWeight(FontWeight.Medium)
               .fontColor('#FF8FB1')
           }
-          .layoutWeight(1.4)
+          .layoutWeight(1)
+          .height(44)
           .justifyContent(FlexAlign.Center)
-          .padding({ top: 12, bottom: 12 })
           .borderRadius(24)
           .backgroundColor('rgba(0,0,0,0)')
           .border({ width: 1, color: 'rgba(255,143,177,0.85)' })
         } else {
-          Text('更新明星数据库')
+          Text('更新明星库')
             .fontSize(15)
             .fontWeight(FontWeight.Medium)
             .fontColor('#FF8FB1')
-            .layoutWeight(1.4)
+            .layoutWeight(1)
+            .height(44)
             .textAlign(TextAlign.Center)
-            .padding({ top: 12, bottom: 12 })
             .borderRadius(24)
             .backgroundColor('rgba(0,0,0,0)')
             .border({ width: 1, color: 'rgba(255,143,177,0.85)' })
@@ -3341,18 +3351,20 @@ struct Index {
           .fontWeight(FontWeight.Medium)
           .fontColor('#1A1A1A')
           .layoutWeight(1)
+          .height(44)
           .textAlign(TextAlign.Center)
-          .padding({ top: 12, bottom: 12 })
           .borderRadius(24)
           .backgroundColor('#FFFFFF')
           .onClick(() => { this.closePhoto(); })
         Text('重新选择')
           .fontSize(15)
+          .fontWeight(FontWeight.Medium)
           .fontColor('#FFFFFF')
           .layoutWeight(1)
+          .height(44)
           .textAlign(TextAlign.Center)
-          .padding({ top: 11, bottom: 11 })
           .borderRadius(24)
+          .backgroundColor('rgba(0,0,0,0)')
           .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
           .onClick(() => {
             this.closePhoto();
@@ -4130,7 +4142,7 @@ struct Index {
           .width(50).height(50)
           .borderRadius(12)
           .backgroundColor('rgba(255,255,255,0.10)')
-          .onClick(() => { this.pickPhotoFromGallery(); })
+          .onClick(() => { this.openLastPhoto(); })
 
           // 大快门：渐变光圈（参考 AppVideoDown 圆形图标）+ 按压/弹起双色
           Stack() {

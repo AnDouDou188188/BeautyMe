@@ -251,6 +251,7 @@ struct Index {
   @State starStyleSel: number = 0;
   @State starTabGlow: boolean = false;
   @State starLineX: number = 0;          // 明星库状态条的滑动光点位置
+  @State starLineW: number = 160;        // 状态条实际宽度（vp）
   private starLineTimer: number = -1;
   @State shutterPulse: number = 0.96;    // 快门中心放射脉冲
   @State shutterPulseOpacity: number = 0.50;
@@ -355,8 +356,9 @@ struct Index {
     if (this.starLineTimer >= 0) return;
     this.starLineTimer = setInterval(() => {
       this.starLineX = 0;
+      const end = Math.max(24, this.starLineW - 7);
       this.getUIContext().animateTo({ duration: 1100, curve: Curve.Linear }, () => {
-        this.starLineX = 104;
+        this.starLineX = end;
       });
     }, 1280);
   }
@@ -2186,15 +2188,20 @@ struct Index {
         isPhotoTakingSupported: false,
         isEditSupported: false
       };
-      // 默认选中上次选择过的原图（preselectedUris）：再次打开图库时直接标记选中
+      // 默认选中上次选择过的原图（preselectedUris）：打开图库时直接跳转并选中该照片。
+      // ★ 先校验 URI 是否仍可读：不存在/授权过期则不带预选，正常打开图库（不退出）。
+      let preselectOk = false;
       if (this.lastPhotoUri !== '') {
+        try { preselectOk = fs.accessSync(this.lastPhotoUri); } catch (_) { preselectOk = false; }
+      }
+      if (preselectOk) {
         opts.preselectedUris = [this.lastPhotoUri];
       }
       let res: photoAccessHelper.PhotoSelectResult;
       try {
         res = await picker.select(opts);
       } catch (_) {
-        // 上次的 URI 授权可能已失效：去掉预选再打开一次，避免直接失败
+        // 预选 URI 失效等异常：去掉预选再打开一次，保证图库仍能正常使用
         opts.preselectedUris = [];
         res = await picker.select(opts);
       }
@@ -4226,24 +4233,41 @@ struct Index {
               }
             }
             .alignItems(VerticalAlign.Center)
-            // ★ 无背景框：纯浅灰细线 + 粉色光点循环滑动（下载进度光点感）
+            // ★ 无背景框：浅灰细线覆盖整行 + 粉色发光点循环滑动
             Stack({ alignContent: Alignment.Start }) {
               Column()
-                .width(120)
+                .width('100%')
                 .height(2)
                 .borderRadius(1)
                 .backgroundColor('rgba(255,255,255,0.22)')
-              Column()
-                .width(6)
-                .height(6)
-                .borderRadius(3)
-                .backgroundColor('#FF6B8A')
-                .shadow({ radius: 6, color: 'rgba(255,107,138,0.90)' })
-                .translate({ x: this.starLineX, y: -2 })
+              Stack({ alignContent: Alignment.Center }) {
+                Column()
+                  .width(10)
+                  .height(10)
+                  .borderRadius(5)
+                  .backgroundColor('rgba(255,107,138,0.55)')
+                  .blur(4)
+                Column()
+                  .width(6)
+                  .height(6)
+                  .borderRadius(3)
+                  .backgroundColor('#FF8FB1')
+                  .shadow({ radius: 8, color: 'rgba(255,107,138,0.95)' })
+                Column()
+                  .width(2)
+                  .height(2)
+                  .borderRadius(1)
+                  .backgroundColor('#FFFFFF')
+              }
+              .width(10)
+              .height(10)
+              .translate({ x: this.starLineX, y: -4 })
             }
-            .width(120)
-            .height(6)
-            .margin({ top: 1, bottom: 1 })
+            .width('100%')
+            .height(10)
+            .onAreaChange((_: Area, n: Area) => {
+              this.starLineW = this.areaLen(n.width);
+            })
             if (this.starUpdateStatus !== '') {
               Text(this.starUpdateStatus)
                 .fontSize(12)
@@ -4595,6 +4619,7 @@ struct Index {
     .backgroundColor('#000000')
   }
 }
+
 
 
 

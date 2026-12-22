@@ -8909,5 +8909,26 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "曾舜晞",
+  "photo": "photos/001273_曾舜晞.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "丰臣秀吉",
+  "photo": "photos/001274_丰臣秀吉.jpg",
+  "gender": -1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "关婷娜",
+  "photo": "photos/001275_关婷娜.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

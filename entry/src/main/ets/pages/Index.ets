@@ -2894,6 +2894,12 @@ struct Index {
           }
       }
       .width('100%')
+      .translate({ x: this.starPageDx })
+      .gesture(
+        PanGesture({ direction: PanDirection.Horizontal, distance: 8 })
+          .onActionUpdate((e: GestureEvent) => { this.onStarDragUpdate(e.offsetX); })
+          .onActionEnd((e: GestureEvent) => { this.onStarDragEnd(e.offsetX); })
+      )
 
       // ★ 滚动区：分项详情 + 排行榜（上方两张照片保持不动）
       Scroll() {
@@ -4149,7 +4155,7 @@ struct Index {
         // 快门排：图库缩略 | 大快门 | 翻转摄像头
         Row() {
           // 相册入口（独立组件）
-          GalleryButton({ thumb: this.thumbPm, onTap: () => { this.openLastPhoto(); } })
+          GalleryButton({ thumb: $thumbPm, onTap: () => { this.pickPhotoFromGallery(); } })
 
           // 大快门（独立组件：放射脉冲 + 环间流光 + 按压反馈）
           ShutterButton({ disabled: this.processing || this.resultVisible,
@@ -4328,6 +4334,7 @@ struct Index {
     .backgroundColor('#000000')
   }
 }
+
 
 
 

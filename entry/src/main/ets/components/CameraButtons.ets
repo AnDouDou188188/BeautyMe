@@ -3,7 +3,7 @@
 // 相册入口：圆形粉色描边缩略图
 @Component
 export struct GalleryButton {
-  @Prop thumb: image.PixelMap | null = null;
+  @Link thumb: image.PixelMap | null;
   onTap: () => void = () => {};
 
   build() {
@@ -59,4 +59,5 @@ export struct CameraSwitchButton {
     .onClick(() => { this.onTap(); })
   }
 }
+
 

@@ -8699,5 +8699,19 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "林智妍",
+  "photo": "photos/001243_林智妍.jpg",
+  "gender": 0,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "林允",
+  "photo": "photos/001244_林允.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

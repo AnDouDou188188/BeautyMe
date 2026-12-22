@@ -137,6 +137,8 @@ export struct StarDbStatus {
           .fontColor(this.pending ? '#FFC857' : 'rgba(255,255,255,0.78)')
           .maxLines(2)
           .textAlign(TextAlign.Center)
+          .width(this.rowW)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
       }
     }
     .alignItems(HorizontalAlign.Center)

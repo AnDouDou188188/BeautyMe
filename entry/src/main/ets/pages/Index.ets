@@ -249,6 +249,7 @@ struct Index {
   @State starFaceHits: StarHit[] = [];
   @State starStyleSel: number = 0;
   @State starTabGlow: boolean = false;
+  @State starTabsW: number = 240;        // 双页签区域宽度（vp），指示线跟随拖动用
   @State starFaceSel: number = 0;
   // 最近一次比对输入（更新明星库后原地重算，不返回详情页）
   private starQBuf: ArrayBuffer | null = null;
@@ -2066,6 +2067,13 @@ struct Index {
     }, 420);
   }
 
+  // ★ 指示线位置：基础页签位置 + 拖动位移，最大不超过半个页签宽度
+  private starBarX(): number {
+    const base = this.starTab === 0 ? 0 : this.starTabsW * 0.5;
+    const x = base + this.starPageDx;
+    return Math.max(0, Math.min(this.starTabsW * 0.5, x));
+  }
+
   // ★ 顶部照片区拖动：跟随手指位移，松手按方向翻页并用弹簧回位
   private onStarDragUpdate(offsetX: number): void {
     const d = Math.max(-56, Math.min(56, offsetX * 0.45));
@@ -2763,6 +2771,10 @@ struct Index {
             .onClick(() => { this.switchStarTab(1); })
         }
         .width('100%')
+        .onAreaChange((_: Area, n: Area) => {
+          const w = parseFloat(`${n.width}`);
+          if (isFinite(w) && w > 40) this.starTabsW = w;
+        })
 
         Stack({ alignContent: Alignment.Start }) {
           Row() {
@@ -2778,8 +2790,8 @@ struct Index {
           }
           .width('50%')
           .justifyContent(FlexAlign.Center)
-          .translate({ x: this.starTab === 0 ? '0%' : '100%' })
-          .animation({ duration: 240, curve: Curve.Friction })
+          .translate({ x: this.starBarX() })
+          .animation({ duration: 90, curve: Curve.Linear })
         }
         .width('100%')
         .height(2)
@@ -4012,8 +4024,11 @@ struct Index {
             .fontSize(12)
             .fontColor('rgba(255,255,255,0.94)')
             .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .layoutWeight(1)
         }
         .alignItems(VerticalAlign.Center)
+        .constraintSize({ maxWidth: this.screenW - 36 })
         .padding({ left: 12, right: 12, top: 6, bottom: 6 })
         .borderRadius(10)
         .backgroundColor('rgba(12,14,18,0.55)')
@@ -4180,6 +4195,9 @@ struct Index {
         Text(this.toastMsg)
           .fontSize(14)
           .fontColor('#FFFFFF')
+          .textAlign(TextAlign.Center)
+          .maxLines(2)
+          .constraintSize({ maxWidth: this.screenW - 64 })
           .padding({ left: 18, right: 18, top: 10, bottom: 10 })
           .borderRadius(10)
           .backgroundColor('rgba(0,0,0,0.7)')
@@ -4334,6 +4352,7 @@ struct Index {
     .backgroundColor('#000000')
   }
 }
+
 
 
 

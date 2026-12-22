@@ -9434,5 +9434,82 @@
   "gender": -1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "李秀景",
+  "photo": "photos/001348_李秀景.jpg",
+  "gender": 0,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "李雪健",
+  "photo": "photos/001349_李雪健.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "李金铭",
+  "photo": "photos/001350_李金铭.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "李德生",
+  "photo": "photos/001351_李德生.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "李仁港",
+  "photo": "photos/001352_李仁港.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "李世鑫",
+  "photo": "photos/001353_李世鑫.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "李安东",
+  "photo": "photos/001354_李安东.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "李民勇",
+  "photo": "photos/001355_李民勇.jpg",
+  "gender": -1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "李光复",
+  "photo": "photos/001356_李光复.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "李光洁",
+  "photo": "photos/001357_李光洁.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "李中宁",
+  "photo": "photos/001358_李中宁.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
  }
 ]

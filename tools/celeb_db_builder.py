@@ -23,6 +23,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -90,43 +91,13 @@ GIVEN_CHARS = "一小大天心雨语佳嘉欣梦雅晓美丽文志建国明华�
 # ★ 分类种子：科学家 / 企业家 / 政治家 / 文学艺术 / 体育等，
 #   保证名单不是清一色演员歌手（真实人物，会走同样的照片/人脸校验）
 CATEGORY_SEEDS = [
-    # 科学家 / 学者
-    "钱学森", "袁隆平", "屠呦呦", "杨振宁", "李政道", "丁肇中", "邓稼先", "华罗庚",
-    "陈景润", "苏步青", "竺可桢", "李四光", "茅以升", "钱伟长", "钱三强", "郭永怀",
-    "王淦昌", "赵九章", "爱因斯坦", "牛顿", "达尔文", "居里夫人", "霍金", "图灵",
-    "特斯拉", "爱迪生", "诺贝尔", "伽利略", "哥白尼", "开普勒", "法拉第", "麦克斯韦",
-    "玻尔", "海森堡", "薛定谔", "费曼", "门捷列夫", "巴斯德", "弗莱明", "南丁格尔",
-    "吴健雄", "高锟", "朱光亚", "吴孟超", "钟南山", "张伯礼", "陈薇", "黄旭华",
-    # 企业家
-    "马云", "马化腾", "任正非", "雷军", "李彦宏", "张一鸣", "刘强东", "王健林",
-    "董明珠", "曹德旺", "宗庆后", "柳传志", "段永平", "黄峥", "王兴", "丁磊",
-    "张朝阳", "周鸿祎", "马斯克", "比尔·盖茨", "史蒂夫·乔布斯", "杰夫·贝索斯",
-    "马克·扎克伯格", "沃伦·巴菲特", "洛克菲勒", "稻盛和夫", "松下幸之助",
-    "拉里·佩奇", "蒂姆·库克", "孙正义", "李嘉诚", "何鸿燊", "霍英东", "邵逸夫",
-    "包玉刚", "王永庆", "郭台铭", "张瑞敏", "李书福", "王传福", "魏建军",
-    # 政治家 / 历史人物
-    "孙中山", "毛泽东", "周恩来", "邓小平", "朱德", "刘少奇", "陈毅", "彭德怀",
-    "蒋介石", "宋庆龄", "宋美龄", "张学良", "溥仪", "林则徐", "曾国藩", "李鸿章",
-    "左宗棠", "张之洞", "康有为", "梁启超", "谭嗣同", "蔡元培", "丘吉尔", "罗斯福",
-    "林肯", "华盛顿", "拿破仑", "甘地", "曼德拉", "马丁·路德·金", "肯尼迪",
-    "撒切尔夫人", "默克尔", "普京", "伊丽莎白一世", "维多利亚女王", "戴安娜王妃",
-    "秦始皇", "汉武帝", "唐太宗", "康熙", "乾隆", "武则天", "成吉思汗", "岳飞",
-    "文天祥", "戚继光", "郑成功", "诸葛亮", "曹操", "刘备", "孙权", "项羽", "韩信",
-    # 文学 / 艺术
-    "鲁迅", "胡适", "老舍", "巴金", "茅盾", "沈从文", "张爱玲", "钱钟书", "杨绛",
-    "冰心", "徐志摩", "林徽因", "朱自清", "郭沫若", "曹禺", "莫言", "余华",
-    "贾平凹", "路遥", "三毛", "琼瑶", "金庸", "古龙", "梁羽生", "齐白石",
-    "徐悲鸿", "张大千", "吴冠中", "傅抱石", "黄宾虹", "李可染", "梵高", "毕加索",
-    "达芬奇", "米开朗基罗", "拉斐尔", "莫奈", "雷诺阿", "塞尚", "高更", "达利",
-    "莫扎特", "贝多芬", "巴赫", "肖邦", "李斯特", "舒伯特", "柴可夫斯基",
-    "聂耳", "冼星海", "梅兰芳", "程砚秋", "常香玉", "濮存昕", "陈道明", "葛优",
-    # 体育
-    "姚明", "刘翔", "李娜", "孙杨", "林丹", "马龙", "张怡宁", "邓亚萍", "郎平",
-    "许海峰", "苏炳添", "全红婵", "谷爱凌", "武大靖", "乔丹", "科比", "詹姆斯",
-    "库里", "梅西", "C罗", "内马尔", "费德勒", "纳达尔", "德约科维奇", "博尔特",
-    "菲尔普斯", "舒马赫", "汉密尔顿", "贝克汉姆",
-    # 主持 / 传媒
-    "董卿", "撒贝宁", "何炅", "汪涵", "谢娜", "白岩松", "鲁豫", "杨澜",
+    # 世界顶尖科学家（只保留真正出名、且适合人脸照片检索的）
+    "爱因斯坦", "牛顿", "达尔文", "居里夫人", "霍金", "图灵", "特斯拉", "爱迪生",
+    "诺贝尔", "麦克斯韦", "玻尔", "费曼", "杨振宁", "屠呦呦", "袁隆平", "钱学森",
+    "邓稼先", "华罗庚", "陈景润", "钟南山",
+    # 当代有全球知名度的企业家 / 运动员
+    "马斯克", "比尔·盖茨", "史蒂夫·乔布斯", "沃伦·巴菲特", "马云", "任正非", "雷军",
+    "姚明", "刘翔", "李娜", "谷爱凌", "乔丹", "科比", "梅西", "C罗", "贝克汉姆",
 ]
 
 PERSON_KW = ["演员", "歌手", "导演", "模特", "主持人", "艺人", "明星", "运动员",
@@ -1012,8 +983,8 @@ class Builder:
             except Exception as e:
                 failures.append(name)
                 self.log(f"[失败] {name}: {e}")
-            # ★ 每新增 10 条：写库 + 同步 rawfile 内置库 + 推送 GitHub
-            if ok_count % 10 == 0:
+            # ★ 每新增 50 条：写库 + 同步 rawfile 内置库 + 推送 GitHub
+            if ok_count % 50 == 0:
                 self._save(records, repo_dir, cfg)
         self._save(records, repo_dir, cfg)
         dt = time.time() - t0
@@ -1185,7 +1156,7 @@ class Builder:
         if not urls:
             return None
         max_try = min(len(urls), per_star * 15)
-        feats, geos, best_photo = [], [], None
+        feats, geos, scores, best_photo = [], [], [], None
         best_box = None
         best_score = -1e9
         best_meta = {}
@@ -1246,6 +1217,7 @@ class Builder:
             feats.append(emb)
             self.used_hashes.add(md5)
             geos.append(f)
+            scores.append(qscore)
             # ★ 经典照优选：清晰度 + 背景干净度 + 肤质 综合打分，取全程最佳
             if qscore > best_score:
                 best_score = qscore
@@ -1260,12 +1232,25 @@ class Builder:
             self.log(f"[选图] {name} 最佳照片 {best_meta}")
         if len(feats) < min(per_star, max(5, per_star // 2)) or best_photo is None:
             return None
-        mean = np.mean(np.stack(feats), axis=0).astype(np.float64)
+        # ★ 多照片特征加权平均：经典照（质量最高那张）权重 40%，
+        #   其余 60% 按画质分配，兼顾"最佳照片"与多角度稳定性
+        cnt = len(feats)
+        w = np.zeros(cnt, dtype=np.float64)
+        if cnt == 1:
+            w[0] = 1.0
+        else:
+            best_i = int(np.argmax(scores))
+            w[best_i] = 0.40
+            rest = [i for i in range(cnt) if i != best_i]
+            base = np.array([max(0.05, scores[i]) for i in rest], dtype=np.float64)
+            w[rest] = 0.60 * base / base.sum()
+        w /= w.sum()
+        mean = np.sum(np.stack(feats) * w[:, None], axis=0).astype(np.float64)
         n = float(np.sqrt((mean * mean).sum()))
         if n <= 1e-6:
             return None
         mean = (mean / n).astype("<f4")
-        mean_geo = np.mean(np.stack(geos), axis=0).astype(np.float64)
+        mean_geo = np.sum(np.stack(geos) * w[:, None], axis=0).astype(np.float64)
         gn = float(np.sqrt((mean_geo * mean_geo).sum()))
         if gn <= 1e-6:
             return None
@@ -1375,25 +1360,39 @@ class Builder:
                     return
                 self._git_pending = False
             try:
-                subprocess.run(["git", "add", "-A"], cwd=repo_dir,
-                               capture_output=True, text=True)
-                r = subprocess.run(["git", "commit", "-m",
+                env = dict(os.environ)
+                env["GIT_TERMINAL_PROMPT"] = "0"   # 认证失败立即返回，不挂起等输入
+                env["GIT_ASKPASS"] = "echo"
+                # 大仓库/弱网：HTTP/1.1 + 大 postBuffer，减少 push 被重置
+                git_base = ["git", "-c", "http.version=HTTP/1.1",
+                            "-c", "http.postBuffer=524288000"]
+                subprocess.run(git_base + ["add", "-A"], cwd=repo_dir, env=env,
+                               capture_output=True, text=True, timeout=120)
+                r = subprocess.run(git_base + ["commit", "-m",
                                     f"update celeb db {time.strftime('%Y-%m-%d %H:%M')}"],
-                                   cwd=repo_dir, capture_output=True, text=True)
+                                   cwd=repo_dir, env=env, capture_output=True,
+                                   text=True, timeout=120)
                 if r.returncode not in (0, 1):
                     self.log(f"[git] commit → {r.returncode} {(r.stderr or '')[-200:]}")
                 ok = False
                 for attempt in range(1, 4):
-                    r = subprocess.run(["git", "push"], cwd=repo_dir,
-                                       capture_output=True, text=True)
-                    if r.returncode == 0:
-                        self.log(f"[git] 后台推送成功（第 {attempt} 次）")
-                        ok = True
-                        break
-                    self.log(f"[git] 后台推送失败（第 {attempt}/3 次），稍后重试")
+                    try:
+                        r = subprocess.run(git_base + ["push", "origin", "HEAD"],
+                                           cwd=repo_dir, env=env, capture_output=True,
+                                           text=True, timeout=180)
+                        if r.returncode == 0:
+                            self.log(f"[git] 后台推送成功（第 {attempt} 次）")
+                            ok = True
+                            break
+                        err = (r.stderr or r.stdout or "")[-180:]
+                        self.log(f"[git] 后台推送失败（第 {attempt}/3 次）：{err}")
+                    except subprocess.TimeoutExpired:
+                        self.log(f"[git] 后台推送超时（第 {attempt}/3 次）")
                     time.sleep(4 * attempt)
                 if not ok:
                     self.log("[git] 本次推送失败，已保留本地提交；下次保存继续推送")
+            except subprocess.TimeoutExpired:
+                self.log("[git] git 命令超时（网络不通），已跳过本次推送")
             except Exception as e:
                 self.log(f"[git] 后台推送异常：{e}")
 

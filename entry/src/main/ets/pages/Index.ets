@@ -100,6 +100,11 @@ struct Index {
   @State previewH: number = 0;
   @State zoomRatio: number = 1.0;
   @State zoomIsDigital: boolean = false;   // 前置无硬件变焦 → 应用级数字变焦
+  // 快门按压/回弹动画
+  @State shutterScale: number = 1.0;
+  @State shutterRingScale: number = 1.0;
+  @State shutterRingOpacity: number = 0.0;
+  @State shutterPressed: boolean = false;
   @State camDenied: boolean = false;       // 相机权限被拒（展示授权引导卡片）
   private pinchStartZoom: number = 1.0;
   private zoomMin: number = 1.0;   // 硬/数字变焦下限（按会话能力刷新）
@@ -1402,10 +1407,24 @@ struct Index {
 
   // ═══════════════ 快门流程（三模式分派） ═══════════════
 
+  // ★ 快门回弹波纹：松开时外环扩散淡出，模拟"咔嚓"压缩感
+  private playShutterPulse(): void {
+    this.shutterRingScale = 1.0;
+    this.shutterRingOpacity = 0.65;
+    this.getUIContext().animateTo({ duration: 340, curve: Curve.EaseOut }, () => {
+      this.shutterRingScale = 1.45;
+      this.shutterRingOpacity = 0.0;
+    });
+  }
+
+  // ★ 前后摄像头主题色：前置薄荷绿、后置天蓝，用于切换按钮
+  private cameraAccent(): string {
+    return this.cameraPosition === 1 ? '#00EBB2' : '#50AAFF';
+  }
+
   private onShutter(): void {
     if (this.processing || this.resultVisible || this.starResultVisible ||
-      this.switching || this.loading) return;
-    if (this.mode === 0) {
+      this.switching || this.loading) return;    if (this.mode === 0) {
       this.runScoreMode();
     } else if (this.mode === 1) {
       this.runBeautyMode();
@@ -2786,26 +2805,28 @@ struct Index {
             LoadingProgress()
               .width(20)
               .height(20)
-              .color('#1A1A1A')
+              .color('#FF8FB1')
             Text('更新明星库中…')
               .fontSize(14)
-              .fontColor('#1A1A1A')
+              .fontColor('#FF8FB1')
           }
           .layoutWeight(1.4)
           .justifyContent(FlexAlign.Center)
           .padding({ top: 12, bottom: 12 })
           .borderRadius(24)
-          .backgroundColor('rgba(255,255,255,0.88)')
+          .backgroundColor('rgba(0,0,0,0)')
+          .border({ width: 1, color: 'rgba(255,143,177,0.85)' })
         } else {
           Text('更新明星数据库')
             .fontSize(15)
             .fontWeight(FontWeight.Medium)
-            .fontColor('#1A1A1A')
+            .fontColor('#FF8FB1')
             .layoutWeight(1.4)
             .textAlign(TextAlign.Center)
             .padding({ top: 12, bottom: 12 })
             .borderRadius(24)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor('rgba(0,0,0,0)')
+            .border({ width: 1, color: 'rgba(255,143,177,0.85)' })
             .onClick(() => {
               this.updateStarDb(false, true);
             })
@@ -3930,22 +3951,24 @@ struct Index {
                   LoadingProgress()
                     .width(14)
                     .height(14)
-                    .color('#1A1A1A')
+                    .color('#FF8FB1')
                   Text('更新中…')
                     .fontSize(12)
-                    .fontColor('#1A1A1A')
+                    .fontColor('#FF8FB1')
                 }
                 .padding({ left: 12, right: 12, top: 6, bottom: 6 })
                 .borderRadius(14)
-                .backgroundColor('rgba(255,255,255,0.88)')
+                .backgroundColor('rgba(0,0,0,0)')
+                .border({ width: 1, color: 'rgba(255,143,177,0.85)' })
               } else {
                 Text('更新明星数据库')
                   .fontSize(12)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#1A1A1A')
+                  .fontColor('#FF8FB1')
                   .padding({ left: 14, right: 14, top: 6, bottom: 6 })
                   .borderRadius(14)
-                  .backgroundColor('#FFFFFF')
+                  .backgroundColor('rgba(0,0,0,0)')
+                  .border({ width: 1, color: 'rgba(255,143,177,0.85)' })
                   .onClick(() => { this.updateStarDb(); })
               }
             }
@@ -4024,28 +4047,88 @@ struct Index {
           .backgroundColor('rgba(255,255,255,0.10)')
           .onClick(() => { this.pickPhotoFromGallery(); })
 
-          // 大快门（外环 + 内芯；Column+borderRadius 实现，兼容低版本 SDK）
+          // 大快门：渐变光圈（参考 AppVideoDown 圆形图标）+ 按压/弹起双色
           Stack() {
+            // 松开时的扩散波纹
             Column()
-              .width(78).height(78)
-              .borderRadius(39)
-              .border({ width: 4, color: '#FFFFFF' })
+              .width(86).height(86)
+              .borderRadius(43)
+              .border({ width: 2, color: '#FFB86B' })
+              .scale({ x: this.shutterRingScale, y: this.shutterRingScale })
+              .opacity(this.shutterRingOpacity)
+              .hitTestBehavior(HitTestMode.None)
+            // 常态光圈：蓝 → 紫 → 玫粉
             Column()
-              .width(60).height(60)
-              .borderRadius(30)
-              .backgroundColor(this.processing || this.resultVisible ? 'rgba(255,255,255,0.10)' : '#FFFFFF')
+              .width(86).height(86)
+              .borderRadius(43)
+              .linearGradient({ angle: 135,
+                colors: [['#4D7CFE', 0.0], ['#9B6BFF', 0.5], ['#FF6B8A', 1.0]] })
+              .opacity(this.shutterPressed ? 0 : 1)
+              .shadow({ radius: 16, color: 'rgba(155,107,255,0.55)', offsetY: 2 })
+            // 按压光圈：玫粉 → 琥珀
+            Column()
+              .width(86).height(86)
+              .borderRadius(43)
+              .linearGradient({ angle: 135,
+                colors: [['#FF6B8A', 0.0], ['#FFB86B', 1.0]] })
+              .opacity(this.shutterPressed ? 1 : 0)
+              .shadow({ radius: 20, color: 'rgba(255,107,138,0.65)', offsetY: 2 })
+            // 内芯：玻璃白 / 按压浅粉
+            Column()
+              .width(68).height(68)
+              .borderRadius(34)
+              .backgroundColor(this.processing || this.resultVisible ?
+                'rgba(255,255,255,0.22)' :
+                (this.shutterPressed ? '#FFE3EC' : '#FFFFFF'))
+              .border({ width: 1, color: 'rgba(0,0,0,0.06)' })
+            // 顶部高光，增加玻璃质感
+            Column()
+              .width(40).height(18)
+              .borderRadius(9)
+              .linearGradient({ angle: 180,
+                colors: [['rgba(255,255,255,0.55)', 0.0], ['rgba(255,255,255,0)', 1.0]] })
+              .translate({ y: -14 })
+              .hitTestBehavior(HitTestMode.None)
           }
-          .onClick(() => { this.onShutter(); })
+          .scale({ x: this.shutterScale, y: this.shutterScale })
+          .onTouch((event: TouchEvent) => {
+            if (event.type === TouchType.Down) {
+              this.getUIContext().animateTo({ duration: 100, curve: Curve.EaseOut }, () => {
+                this.shutterPressed = true;
+                this.shutterScale = 0.86;
+                this.shutterRingOpacity = 0.45;
+                this.shutterRingScale = 0.92;
+              });
+            } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
+              this.getUIContext().animateTo({ duration: 280, curve: Curve.Friction }, () => {
+                this.shutterPressed = false;
+                this.shutterScale = 1.0;
+                this.shutterRingOpacity = 0;
+                this.shutterRingScale = 1.0;
+              });
+              if (event.type === TouchType.Up) {
+                this.playShutterPulse();
+                this.onShutter();
+              }
+            }
+          })
 
-          // 翻转摄像头（华为相机同款：白色圆形按钮 + 翻转相机符号图标）
-          Stack() {
+          // 翻转摄像头：玻璃圆钮 + 前后置专属色/文字标记
+          Column({ space: 2 }) {
             SymbolGlyph($r('sys.symbol.switch_camera'))
-              .fontSize(24)
-              .fontColor(['#FFFFFF'])
+              .fontSize(22)
+              .fontColor([this.cameraAccent()])
+            Text(this.cameraPosition === 1 ? '前置' : '后置')
+              .fontSize(12)
+              .fontColor(this.cameraAccent())
           }
-          .width(50).height(50)
-          .borderRadius(25)
+          .width(58).height(58)
+          .borderRadius(29)
+          .justifyContent(FlexAlign.Center)
           .backgroundColor('rgba(255,255,255,0.10)')
+          .backdropBlur(10)
+          .border({ width: 1, color: this.cameraPosition === 1 ?
+            'rgba(0,235,178,0.55)' : 'rgba(80,170,255,0.55)' })
           .onClick(() => {
             this.selectCamera(this.cameraPosition === 0 ? 1 : 0);
           })

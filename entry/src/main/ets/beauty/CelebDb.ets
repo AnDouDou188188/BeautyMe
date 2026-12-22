@@ -175,13 +175,20 @@ export class CelebDb {
 
   // ★ checkRemoteVersion：1=有新版本，0=已最新，-1=网络失败
   async checkRemoteVersion(): Promise<number> {
+    const v = await this.fetchRemoteVersion();
+    if (v < 0) return -1;
+    return v > this.localVersion ? 1 : 0;
+  }
+
+  // ★ fetchRemoteVersion：远端 version.json 的版本号（-1=拉取失败）
+  async fetchRemoteVersion(): Promise<number> {
     const data = await this.fetchPath('version.json', 8);
     if (!data || data.byteLength < 2) return -1;
     try {
       const text = new util.TextDecoder('utf-8').decode(new Uint8Array(data));
       const raw = JSON.parse(text) as DbVersionRaw;
       if (!raw || typeof raw.version !== 'number') return -1;
-      return raw.version > this.localVersion ? 1 : 0;
+      return raw.version;
     } catch (_) {
       return -1;
     }
@@ -213,8 +220,13 @@ export class CelebDb {
   }
 
   // ★ updateFromGithub：从 GitHub 下载最新明星库 → 写入沙箱 → 重新解密加载。
-  //   返回新库条数（0=失败，调用方提示检查网络/仓库地址）
+  //   返回新库条数（0=失败，-1=远端不比本地新，调用方提示已最新）
   async updateFromGithub(ctx: common.UIAbilityContext): Promise<number> {
+    // ★ 先比版本号：远端不比本地新就不下载，避免 CDN 缓存旧库把本地库降级
+    const rv = await this.fetchRemoteVersion();
+    if (rv > 0 && this.localVersion > 0 && rv <= this.localVersion) {
+      return -1;
+    }
     // ★ 3 轮重试（每轮内部还会依次尝试 4 个镜像），全部失败不破坏现有库
     for (let attempt = 1; attempt <= 3; attempt++) {
       const data = await this.fetchPath(DB_NAME, 12);
@@ -254,7 +266,8 @@ export class CelebDb {
       if (!dup) bases.push(b);
     }
     for (let i = 0; i < bases.length; i++) {
-      const data = await CelebDb.httpGet(`${bases[i]}/${path}`, timeoutSec);
+      const fresh = (path === 'version.json' || path === DB_NAME) ? `?v=${Date.now()}` : '';
+      const data = await CelebDb.httpGet(`${bases[i]}/${path}${fresh}`, timeoutSec);
       if (data && data.byteLength > 0) {
         this.activeBase = bases[i];
         return data;

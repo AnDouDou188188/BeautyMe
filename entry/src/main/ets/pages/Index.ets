@@ -1877,8 +1877,7 @@ struct Index {
       const n = await this.celebDb.updateFromGithub(ctx);
       this.starCount = this.celebDb.total();
       this.starReady = this.starCount > 0;
-      if (n > 0) {
-        this.starUpdatePending = false;
+      if (n > 0) {        this.starUpdatePending = false;
         this.starUpdateRetry = 0;
         this.starHasNewDb = false;
         if (this.starUpdateTimer >= 0) {
@@ -1894,6 +1893,12 @@ struct Index {
           this.showToast(`明星库已更新：${n} 位明星`);
         }
         this.starVerCheckAt = Date.now();
+      } else if (n === -1) {
+        this.starHasNewDb = false;
+        this.starUpdatePending = false;
+        this.starUpdateRetry = 0;
+        this.setStarStatus(`已是最新版本（${this.starCount} 位）`, 4000);
+        this.showToast(`已是最新版本（${this.starCount} 位明星）`);
       } else {
         // 3 次都失败：不破坏本地库，标记待重试，稍后自动再试
         this.starUpdatePending = true;

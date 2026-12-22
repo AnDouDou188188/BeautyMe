@@ -9063,5 +9063,26 @@
   "gender": 0,
   "country": 3,
   "era": 0
+ },
+ {
+  "name": "钱嘉欣",
+  "photo": "photos/001295_钱嘉欣.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱欣葆",
+  "photo": "photos/001296_钱欣葆.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱佳楠",
+  "photo": "photos/001297_钱佳楠.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

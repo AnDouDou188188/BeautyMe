@@ -9084,5 +9084,40 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "钱国伟",
+  "photo": "photos/001298_钱国伟.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱志熙",
+  "photo": "photos/001299_钱志熙.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱冬莉",
+  "photo": "photos/001300_钱冬莉.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱冬旎",
+  "photo": "photos/001301_钱冬旎.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钱浩梁",
+  "photo": "photos/001302_钱浩梁.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 1
  }
 ]

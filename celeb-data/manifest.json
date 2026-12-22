@@ -8930,5 +8930,26 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "司马炎",
+  "photo": "photos/001276_司马炎.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "欧阳娣娣",
+  "photo": "photos/001277_欧阳娣娣.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "欧阳靖",
+  "photo": "photos/001278_欧阳靖.jpg",
+  "gender": 1,
+  "country": 2,
+  "era": 0
  }
 ]

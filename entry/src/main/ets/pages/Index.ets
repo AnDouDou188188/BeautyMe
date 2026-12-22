@@ -2797,8 +2797,7 @@ struct Index {
     Column()
       .width('100%')
       .height('100%')
-      .backgroundColor('rgba(0,0,0,0.94)')
-      .opacity(this.starBgOpacity)
+      .backgroundColor('#000000')
       .hitTestBehavior(HitTestMode.Block)
 
     Column({ space: 10 }) {
@@ -4085,7 +4084,7 @@ struct Index {
 
       // ③.4 拍摄建议条：常驻显示"建议距离 45–70cm + 光线/完整性"明确提示，
       //     满足条件变绿，否则琥珀色提醒（按主体脸实时计算）
-      if (!this.resultVisible && !this.processing && !this.camDenied) {
+      if (!this.resultVisible && !this.starResultVisible && !this.processing && !this.camDenied) {
         // 无背景：图标 + 文案 + 与文字同宽的彩色细线
         Column({ space: 4 }) {
           Row({ space: 7 }) {
@@ -4121,7 +4120,7 @@ struct Index {
 
       // ③.5 美颜信息条：美颜模式下顶部常驻显示当前三项强度——
       //     收起滑条面板后仍能看到"美颜已开启、强度多少"，实时效果可对照
-      if (this.mode === 1 && !this.resultVisible && !this.processing) {
+      if (this.mode === 1 && !this.resultVisible && !this.starResultVisible && !this.processing) {
         Row({ space: 6 }) {
           SymbolGlyph($r('sys.symbol.camera_beautify_fill'))
             .fontSize(13)
@@ -4432,6 +4431,7 @@ struct Index {
     .backgroundColor('#000000')
   }
 }
+
 
 
 

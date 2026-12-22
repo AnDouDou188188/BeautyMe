@@ -252,6 +252,9 @@ struct Index {
   @State starTabGlow: boolean = false;
   @State starLineX: number = 0;          // 明星库状态条的滑动光点位置
   private starLineTimer: number = -1;
+  @State shutterPulse: number = 0.96;    // 快门中心放射脉冲
+  @State shutterPulseOpacity: number = 0.50;
+  private shutterPulseTimer: number = -1;
   @State starFaceSel: number = 0;
   // 最近一次比对输入（更新明星库后原地重算，不返回详情页）
   private starQBuf: ArrayBuffer | null = null;
@@ -331,6 +334,20 @@ struct Index {
     this.privacyConsentDone = true;
     this.initAiModels(ctx);
     this.startStarLineLoop();
+    this.startShutterPulseLoop();
+  }
+
+  // ★ 快门中心放射脉冲：从白色圆形按钮中心持续扩散的圆环
+  private startShutterPulseLoop(): void {
+    if (this.shutterPulseTimer >= 0) return;
+    this.shutterPulseTimer = setInterval(() => {
+      this.shutterPulse = 0.96;
+      this.shutterPulseOpacity = 0.50;
+      this.getUIContext().animateTo({ duration: 1500, curve: Curve.EaseOut }, () => {
+        this.shutterPulse = 1.34;
+        this.shutterPulseOpacity = 0;
+      });
+    }, 1650);
   }
 
   // ★ 明星库状态条：粉色光点在线条上循环滑动（类似下载进度光点）
@@ -455,6 +472,10 @@ struct Index {
     if (this.starLineTimer >= 0) {
       clearInterval(this.starLineTimer);
       this.starLineTimer = -1;
+    }
+    if (this.shutterPulseTimer >= 0) {
+      clearInterval(this.shutterPulseTimer);
+      this.shutterPulseTimer = -1;
     }
     if (this.starUpdateTimer >= 0) {
       clearTimeout(this.starUpdateTimer);
@@ -4205,6 +4226,24 @@ struct Index {
               }
             }
             .alignItems(VerticalAlign.Center)
+            // ★ 无背景框：纯浅灰细线 + 粉色光点循环滑动（下载进度光点感）
+            Stack({ alignContent: Alignment.Start }) {
+              Column()
+                .width(120)
+                .height(2)
+                .borderRadius(1)
+                .backgroundColor('rgba(255,255,255,0.22)')
+              Column()
+                .width(6)
+                .height(6)
+                .borderRadius(3)
+                .backgroundColor('#FF6B8A')
+                .shadow({ radius: 6, color: 'rgba(255,107,138,0.90)' })
+                .translate({ x: this.starLineX, y: -2 })
+            }
+            .width(120)
+            .height(6)
+            .margin({ top: 1, bottom: 1 })
             if (this.starUpdateStatus !== '') {
               Text(this.starUpdateStatus)
                 .fontSize(12)
@@ -4213,11 +4252,6 @@ struct Index {
             }
           }
           .alignItems(HorizontalAlign.Start)
-          .padding({ left: 12, right: 6, top: 5, bottom: 5 })
-          .borderRadius(18)
-          .backgroundColor('rgba(15,15,15,0.42)')
-          .backdropBlur(12)
-          .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
         }
 
         // 模式条（相似明星 / 颜值 / 美颜 / 颜值挑战）——默认相似明星排第一
@@ -4280,6 +4314,14 @@ struct Index {
 
           // 大快门：渐变光圈（参考 AppVideoDown 圆形图标）+ 按压/弹起双色
           Stack() {
+            // 中心放射脉冲：从圆形快门中心持续向外扩散的细环
+            Column()
+              .width(78).height(78)
+              .borderRadius(39)
+              .border({ width: 1.5, color: 'rgba(255,143,177,0.55)' })
+              .scale({ x: this.shutterPulse, y: this.shutterPulse })
+              .opacity(this.shutterPulseOpacity)
+              .hitTestBehavior(HitTestMode.None)
             // 松开时的扩散波纹
             Column()
               .width(86).height(86)
@@ -4553,6 +4595,8 @@ struct Index {
     .backgroundColor('#000000')
   }
 }
+
+
 
 
 

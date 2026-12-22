@@ -8531,5 +8531,12 @@
   "gender": 1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "曹颖",
+  "photo": "photos/001219_曹颖.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

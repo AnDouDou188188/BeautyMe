@@ -250,6 +250,8 @@ struct Index {
   @State starFaceHits: StarHit[] = [];
   @State starStyleSel: number = 0;
   @State starTabGlow: boolean = false;
+  @State starLineX: number = 0;          // 明星库状态条的滑动光点位置
+  private starLineTimer: number = -1;
   @State starFaceSel: number = 0;
   // 最近一次比对输入（更新明星库后原地重算，不返回详情页）
   private starQBuf: ArrayBuffer | null = null;
@@ -328,6 +330,18 @@ struct Index {
     }
     this.privacyConsentDone = true;
     this.initAiModels(ctx);
+    this.startStarLineLoop();
+  }
+
+  // ★ 明星库状态条：粉色光点在线条上循环滑动（类似下载进度光点）
+  private startStarLineLoop(): void {
+    if (this.starLineTimer >= 0) return;
+    this.starLineTimer = setInterval(() => {
+      this.starLineX = 0;
+      this.getUIContext().animateTo({ duration: 1100, curve: Curve.Linear }, () => {
+        this.starLineX = 104;
+      });
+    }, 1280);
   }
 
   // ★ 同意后初始化：人脸三模型加载（异步；就绪前实时评分/拍照评分返回未就绪，不阻塞相机）
@@ -438,6 +452,10 @@ struct Index {
   aboutToDisappear(): void {
     this.stopFacePolling();
     this.stopDetailLoop();
+    if (this.starLineTimer >= 0) {
+      clearInterval(this.starLineTimer);
+      this.starLineTimer = -1;
+    }
     if (this.starUpdateTimer >= 0) {
       clearTimeout(this.starUpdateTimer);
       this.starUpdateTimer = -1;
@@ -4535,6 +4553,7 @@ struct Index {
     .backgroundColor('#000000')
   }
 }
+
 
 
 

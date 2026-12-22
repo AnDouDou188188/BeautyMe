@@ -115,6 +115,37 @@ int Dim() {
     return gDim;
 }
 
+int Sanity() {
+    std::lock_guard<std::mutex> lock(gMutex);
+    if (gRecords.size() < 8 || gDim <= 0) return -1;
+    const size_t want = std::min<size_t>(200, gRecords.size());
+    const size_t step = std::max<size_t>(1, gRecords.size() / want);
+    std::vector<const float *> vecs;
+    vecs.reserve(want);
+    for (size_t i = 0; i < gRecords.size() && vecs.size() < want; i += step) {
+        const Record &r = gRecords[i];
+        if (!r.samples.empty() && r.samples[0].feat.size() == (size_t) gDim) {
+            vecs.push_back(r.samples[0].feat.data());
+        }
+    }
+    if (vecs.size() < 8) return -1;
+    double sumMax = 0.0;
+    int cnt = 0;
+    for (size_t i = 0; i < vecs.size(); ++i) {
+        double best = -2.0;
+        for (size_t j = 0; j < vecs.size(); ++j) {
+            if (i == j) continue;
+            double dot = 0.0;
+            for (int k = 0; k < gDim; ++k) dot += (double) vecs[i][k] * vecs[j][k];
+            if (dot > best) best = dot;
+        }
+        sumMax += best;
+        ++cnt;
+    }
+    if (cnt == 0) return -1;
+    return (sumMax / cnt) < 0.85 ? 1 : 0;
+}
+
 int Load(const uint8_t *enc, size_t len) {
     if (!enc || len < 20) return 0;
     std::vector<uint8_t> plain(len);
@@ -354,12 +385,14 @@ std::string MatchEx(const float *emb, int embDim, const float *geo, int geoDim,
                 sampleCos.push_back(dot);
                 double score = dot;
                 if (mode == 0) {
+                    // ★ 造型模式：保留旧版口径 —— 以 106 点几何（脸型/比例）为主，
+                    //   SFace 只作极小 tie-break。这样"当前造型"与"人脸相似"是两套
+                    //   不同结果，不会因为 SFace 修好而变成同一份榜单。
                     const double gw = geoWeighted(sample.geo);
                     if (gw > -1.0) {
-                        // 几何相似度高度集中（~0.99），归一化后作为 10% 的稳定修正项
                         double gnorm = (gw - 0.95) / 0.05;
                         gnorm = std::max(0.0, std::min(1.2, gnorm));
-                        score = 0.90 * dot + 0.10 * gnorm;
+                        score = 0.90 + 0.10 * gnorm + 0.002 * dot;
                     }
                 }
                 if (score > bestScore) {
@@ -434,10 +467,9 @@ std::string MatchEx(const float *emb, int embDim, const float *geo, int geoDim,
             const Record &r = gRecords[(size_t) hits[i].idx];
             const std::vector<float> &rg = r.samples[(size_t) hits[i].sample].geo;
             const float cos = std::max(-1.0f, std::min(1.0f, hits[i].cos));
-            // 校准：网格 SFace 余弦同人约 0.45~0.65、异人 0.15~0.40；
-            //   造型模式叠加了几何项，中心更高一些
-            const double center = (mode == 1) ? 0.40 : 0.46;
-            const double scale = (mode == 1) ? 0.045 : 0.050;
+            // 校准：人脸相似用身份余弦；造型模式分数在 0.90~1.02（几何为主）
+            const double center = (mode == 1) ? 0.40 : 0.955;
+            const double scale = (mode == 1) ? 0.045 : 0.012;
             double sim = 100.0 / (1.0 + std::exp(-((double) cos - center) / scale));
             sim = std::max(5.0, std::min(99.5, sim));
             if (i > 0) json += ",";

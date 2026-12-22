@@ -1414,6 +1414,11 @@ static napi_value CelebCount(napi_env env, napi_callback_info) {
     napi_value r; napi_create_int32(env, celeb_db::Count(), &r); return r;
 }
 
+// ★ CelebSanity：特征健康度（1 正常 / 0 异常 / -1 未加载）
+static napi_value CelebSanity(napi_env env, napi_callback_info) {
+    napi_value r; napi_create_int32(env, celeb_db::Sanity(), &r); return r;
+}
+
 // ★ CelebMatchPoints（celebMatchPoints）：106 点关键点扁平数组 →
 //   特征计算 + TopK 检索，返回 JSON（celeb_db::Match 输出结构）
 static napi_value CelebMatchPoints(napi_env env, napi_callback_info info) {
@@ -1526,6 +1531,7 @@ static napi_value Init(napi_env env, napi_value exports) {
         {"celebLoadDb",         nullptr, CelebLoadDb,         nullptr, nullptr, nullptr, napi_default, nullptr},
         {"celebUnload",         nullptr, CelebUnload,         nullptr, nullptr, nullptr, napi_default, nullptr},
         {"celebCount",          nullptr, CelebCount,          nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"celebSanity",         nullptr, CelebSanity,         nullptr, nullptr, nullptr, napi_default, nullptr},
         {"celebMatchPoints",    nullptr, CelebMatchPoints,    nullptr, nullptr, nullptr, napi_default, nullptr},
         {"celebMatchFrame",     nullptr, CelebMatchFrame,     nullptr, nullptr, nullptr, napi_default, nullptr},
     };
@@ -1545,4 +1551,5 @@ static napi_module entryModule = {
 };
 
 extern "C" __attribute__((constructor)) void RegisterEntryModule() { napi_module_register(&entryModule); }
+
 

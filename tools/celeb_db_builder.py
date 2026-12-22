@@ -823,6 +823,28 @@ def _unpack_db_v3(plain: bytes):
     return out
 
 
+def feature_sanity(records, limit=120):
+    """抽样不同明星之间的“最大余弦”均值：正常约 0.3~0.45；>0.85 说明特征损坏
+    （例如旧进程仍在用错误预处理）。返回 float 或 None。"""
+    vecs = []
+    step = max(1, len(records) // limit)
+    for r in records[::step][:limit]:
+        s = (r.get("samples") or [])
+        if not s:
+            continue
+        v = np.asarray(s[0]["feat"], dtype=np.float32).reshape(-1)
+        n = float(np.linalg.norm(v))
+        if v.size != EMB_DIM or n <= 1e-6:
+            continue
+        vecs.append(v / n)
+    if len(vecs) < 8:
+        return None
+    F = np.stack(vecs)
+    S = F @ F.T
+    np.fill_diagonal(S, -2.0)
+    return float(S.max(axis=1).mean())
+
+
 def safe_file(s: str) -> str:
     return re.sub(r"[^\w\u4e00-\u9fa5-]+", "_", s)[:40]
 
@@ -1537,6 +1559,12 @@ class Builder:
             return
         db = pack_db(records)
         (repo_dir / "celebs.db").write_bytes(db)
+        avg = feature_sanity(records)
+        if avg is not None:
+            self.log(f"[特征自检] 不同明星平均最大余弦 {avg:.3f}（正常 0.3~0.5）")
+            if avg > 0.85:
+                self.log("[特征自检] ⚠ 特征异常：疑似旧进程仍在用错误预处理，"
+                         "请关闭所有旧脚本实例后重新启动脚本并重算特征！")
         manifest = [{"name": r["name"], "photo": r["photo"], "gender": r["gender"],
                      "country": r["country"], "era": r["era"]} for r in records]
         (repo_dir / "manifest.json").write_text(

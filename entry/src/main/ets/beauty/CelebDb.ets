@@ -105,6 +105,16 @@ export class CelebDb {
     return this.count;
   }
 
+  // ★ sanity：特征健康度（1 正常 / 0 异常 / -1 未加载），用于自动丢弃旧坏库
+  sanity(): number {
+    try {
+      const v = entry.celebSanity();
+      return typeof v === 'number' ? v : -1;
+    } catch (_) {
+      return -1;
+    }
+  }
+
   // ★ readSandboxVersion：沙箱里已更新库的版本号（0=没有）
   private static readSandboxVersion(ctx: common.UIAbilityContext): number {
     try {
@@ -160,8 +170,16 @@ export class CelebDb {
           if (buf && buf.byteLength > 0) {
             const n = CelebDb.loadBytes(buf);
             if (n > 0) {
-              this.count = n;
-              return n;
+              // ★ 自动修复：旧版 SFace 预处理错误会让所有特征高度相似，
+              //   自检异常则丢弃沙箱库，回退到本次安装内置的新库
+              if (this.sanity() === 0) {
+                try { fs.unlinkSync(dest); } catch (_) {}
+                try { fs.unlinkSync(`${ctx.filesDir}/${DB_DIR}/version.txt`); } catch (_) {}
+                console.warn('[CelebDb] sandbox db features invalid -> dropped, fallback to rawfile');
+              } else {
+                this.count = n;
+                return n;
+              }
             }
           }
         }
@@ -303,8 +321,11 @@ export class CelebDb {
         // 先在内存中校验能解密（避免把坏文件写进沙箱、下次启动加载失败）
         const n = CelebDb.loadBytes(data);
         if (n > 0) {
-          // ★ 条数与远端声明不符 → 下到的是缓存旧库，重试（避免版本号已更新、库还是旧的）
-          if (this.remoteCount > 0 && n !== this.remoteCount && attempt < 3) {
+          // ★ 特征自检：旧版错误特征（全员高度相似）直接拒收，避免把坏库写入沙箱
+          if (this.sanity() === 0) {
+            console.warn('[CelebDb] remote db features invalid, reject');
+            this.activeBase = '';
+          } else if (this.remoteCount > 0 && n !== this.remoteCount && attempt < 3) {
             console.warn(`[CelebDb] stale db ${n}/${this.remoteCount}, retry`);
             this.activeBase = '';
           } else {

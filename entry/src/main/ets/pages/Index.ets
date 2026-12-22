@@ -24,6 +24,9 @@ import { LoadingOverlay } from '../components/LoadingOverlay';
 import { BeautyProgressEffect } from '../components/BeautyProgressEffect';
 import { BeautyScore, COMP_LABELS, FACE_PALETTE, FaceHudRaw, LiveFace, PhotoFaceInfo, emptyBeautyScore } from '../common/Types';
 
+// ★ 相似分项配色（脸型/眼睛/眉毛/鼻子/嘴型各一根不同颜色的线）
+const STAR_PART_COLORS: string[] = ['#5AD1FF', '#FFB86B', '#B48DFF', '#5AE6B0', '#FF8FB1'];
+
 // ★ 相机传感器默认旋转角（相机档位 init 后按 CameraDevice.cameraOrientation 校正）
 const SENSOR_ROTATION = 90;
 
@@ -45,6 +48,12 @@ interface CapturedFrame {
   buf: ArrayBuffer;
   w: number;
   h: number;
+}
+
+// ★ 双结果：当前造型 + 人脸相似
+interface StarBoth {
+  style: StarHit[];
+  face: StarHit[];
 }
 
 // ★ 滑条面板行参数（@Builder 按引用传递）
@@ -115,7 +124,7 @@ struct Index {
   private zoomMax: number = 1.0;   // 硬/数字变焦上限（按会话能力刷新）
 
   // ───────── 模式与实时人脸 ─────────
-  @State mode: number = 0;             // 0=颜值 1=美颜 2=颜值挑战
+  @State mode: number = 3;             // 0=颜值 1=美颜 2=颜值挑战 3=相似明星（默认）
   @State liveFaces: LiveFace[] = [];   // 实时人脸（屏幕空间，含年龄/颜值/分项）
   @State selectedTid: number = -1;     // 点击展开分项评分卡的人脸 trackId
   // ★ 详情跟踪：选中某人后仅详情页持续裁切该脸特写，主画面不变焦
@@ -240,6 +249,7 @@ struct Index {
   @State starStyleHits: StarHit[] = [];
   @State starFaceHits: StarHit[] = [];
   @State starStyleSel: number = 0;
+  @State starTabGlow: boolean = false;
   @State starFaceSel: number = 0;
   // 最近一次比对输入（更新明星库后原地重算，不返回详情页）
   private starQBuf: ArrayBuffer | null = null;
@@ -1479,10 +1489,7 @@ struct Index {
     });
   }
 
-  // ★ 前后摄像头主题色：前置薄荷绿、后置天蓝，用于切换按钮
-  private cameraAccent(): string {
-    return this.cameraPosition === 1 ? '#00EBB2' : '#50AAFF';
-  }
+
 
   private onShutter(): void {
     if (this.processing || this.resultVisible || this.starResultVisible ||
@@ -1701,33 +1708,15 @@ struct Index {
         ptsFrame.push(f.points[pi] * sw);
         ptsFrame.push(f.points[pi + 1] * sh);
       }
-      let hits: StarHit[] = this.celebDb.matchFrame(cap.buf, cap.w, cap.h,
-        ptsFrame, f.gender, 10);
-      if (hits.length === 0) {
-        // 模型未就绪/特征失败时兜底：几何特征检索
-        hits = this.celebDb.match(f.points, 10);
-      }
+      const both = this.matchBoth(cap.buf, cap.w, cap.h, ptsFrame, f.gender, f.points);
       this.starQBuf = cap.buf;
       this.starQW = cap.w;
       this.starQH = cap.h;
       this.starQPts = ptsFrame;
       this.starQGender = f.gender;
-      this.starHits = hits;
-      this.starSelIdx = 0;
-      this.starPhotoPm = null;
-      if (hits.length > 0) {
-        const top = hits[0];
-        this.starTopName = top.name;
-        this.starTopSim = top.sim;
-        this.starTopMeta = this.starMetaText(top);
-      } else {
-        this.starTopName = '';
-        this.starTopSim = -1;
-        this.starTopMeta = '';
-      }
+      this.applyStarResults(both.style, both.face);
       // ★ 先立刻展示结果与过渡动画，明星照片异步加载（不再等网络/解码）
       this.playStarFx();
-      if (hits.length > 0) this.loadStarPhotoFor(0);
       this.starFromPhoto = false;
     } finally {
       this.processing = false;
@@ -1782,32 +1771,15 @@ struct Index {
       }
       // 相册路径：photoSelPm 已是详情卡那张特写，直接使用
       this.starFacePm = facePm;
-      let hits: StarHit[] = this.celebDb.matchFrame(buf, this.photoW, this.photoH,
-        ptsFrame, f.gender, 10);
-      if (hits.length === 0) {
-        hits = this.celebDb.match(f.points, 10);
-      }
+      const both = this.matchBoth(buf, this.photoW, this.photoH, ptsFrame, f.gender, f.points);
       this.starQBuf = buf;
       this.starQW = this.photoW;
       this.starQH = this.photoH;
       this.starQPts = ptsFrame;
       this.starQGender = f.gender;
-      this.starHits = hits;
-      this.starSelIdx = 0;
-      this.starPhotoPm = null;
-      if (hits.length > 0) {
-        const top = hits[0];
-        this.starTopName = top.name;
-        this.starTopSim = top.sim;
-        this.starTopMeta = this.starMetaText(top);
-      } else {
-        this.starTopName = '';
-        this.starTopSim = -1;
-        this.starTopMeta = '';
-      }
+      this.applyStarResults(both.style, both.face);
       this.starFromPhoto = true;
       this.playStarFx();
-      if (hits.length > 0) this.loadStarPhotoFor(0);
     } finally {
       this.processing = false;
       this.processDetail = '';
@@ -1860,6 +1832,8 @@ struct Index {
     if (idx < 0 || idx >= this.starHits.length) return;
     if (idx === this.starSelIdx && this.starPhotoPm !== null) return;
     this.starSelIdx = idx;
+    if (this.starTab === 0) this.starStyleSel = idx;
+    else this.starFaceSel = idx;
     const hit = this.starHits[idx];
     this.starTopName = hit.name;
     this.starTopSim = hit.sim;
@@ -1898,6 +1872,21 @@ struct Index {
       return this.starHits[this.starSelIdx].parts;
     }
     return [];
+  }
+
+  // ★ 分项线颜色 / 是否属于相似度最高的 3 项（文字高亮）
+  private starPartColor(idx: number): string {
+    return STAR_PART_COLORS[idx % STAR_PART_COLORS.length];
+  }
+
+  private starPartIsTop3(p: StarPart): boolean {
+    if (p.sim < 0) return false;
+    const parts = this.starSelectedParts();
+    let better = 0;
+    for (let i = 0; i < parts.length; i++) {
+      if (parts[i].sim > p.sim) better++;
+    }
+    return better < 3;
   }
 
   private starSelectedCos(): number {
@@ -2006,28 +1995,83 @@ struct Index {
   // ★ rerunStarMatch：用最近一次的人脸输入在原地重新比对（更新库后刷新结果）
   private rerunStarMatch(): void {
     if (!this.starQBuf || this.starQPts.length < 212) return;
-    let hits: StarHit[] = this.celebDb.matchFrame(this.starQBuf, this.starQW,
-      this.starQH, this.starQPts, this.starQGender, 10);
-    if (hits.length === 0) hits = this.celebDb.match(this.starQPts, 10);
-    this.starHits = hits;
-    this.starSelIdx = 0;
-    this.starPhotoPm = null;
-    if (hits.length > 0) {
-      this.starTopName = hits[0].name;
-      this.starTopSim = hits[0].sim;
-      this.starTopMeta = this.starMetaText(hits[0]);
-      this.loadStarPhotoFor(0);
-    } else {
-      this.starTopName = '';
-      this.starTopSim = -1;
-      this.starTopMeta = '';
-    }
+    const both = this.matchBoth(this.starQBuf, this.starQW, this.starQH,
+      this.starQPts, this.starQGender, this.starQPts);
+    this.applyStarResults(both.style, both.face);
     this.starCardScale = 0.94;
     setTimeout(() => {
       this.getUIContext().animateTo({ duration: 220, curve: Curve.EaseOut }, () => {
         this.starCardScale = 1;
       });
     }, 0);
+  }
+
+  // ★ matchBoth：一次输入同时算两种结果 —— 当前造型（mode 0）/ 人脸相似（mode 1）
+  private matchBoth(buf: ArrayBuffer, w: number, h: number, pts: number[],
+    gender: number, fallbackPts: number[]): StarBoth {
+    let style = this.celebDb.matchFrame(buf, w, h, pts, gender, 10, 0);
+    let face = this.celebDb.matchFrame(buf, w, h, pts, gender, 10, 1);
+    if (style.length === 0) style = this.celebDb.match(fallbackPts, 10, 0);
+    if (face.length === 0) face = this.celebDb.match(fallbackPts, 10, 1);
+    const both: StarBoth = { style: style, face: face };
+    return both;
+  }
+
+  // ★ applyStarResults：保存两套结果，默认展示"人脸相似"页
+  private applyStarResults(style: StarHit[], face: StarHit[]): void {
+    this.starStyleHits = style;
+    this.starFaceHits = face.length > 0 ? face : style;
+    this.starStyleSel = 0;
+    this.starFaceSel = 0;
+    this.starTab = 1;
+    this.selectStarList(this.starFaceHits, 0);
+  }
+
+  // ★ selectStarList：把某套榜单切换为当前展示（Top 信息 + 明星照片）
+  private selectStarList(list: StarHit[], sel: number): void {
+    this.starHits = list;
+    this.starPhotoPm = null;
+    if (list.length === 0) {
+      this.starSelIdx = -1;
+      this.starTopName = '';
+      this.starTopSim = -1;
+      this.starTopMeta = '';
+      return;
+    }
+    const idx = Math.max(0, Math.min(sel, list.length - 1));
+    this.starSelIdx = idx;
+    this.starTopName = list[idx].name;
+    this.starTopSim = list[idx].sim;
+    this.starTopMeta = this.starMetaText(list[idx]);
+    this.loadStarPhotoFor(idx);
+  }
+
+  // ★ switchStarTab：滑动/点按切换两种结果，带方向感滑动淡入动画
+  private switchStarTab(tab: number): void {
+    const next = tab < 0 ? 0 : (tab > 1 ? 1 : tab);
+    if (next === this.starTab || this.starUpdating) return;
+    const dir = next > this.starTab ? 1 : -1;
+    if (this.starTab === 0) this.starStyleSel = this.starSelIdx;
+    else this.starFaceSel = this.starSelIdx;
+    this.starTab = next;
+    this.starTabGlow = true;   // 切换时指示线亮起，滑动结束后回落
+    this.getUIContext().animateTo({ duration: 120, curve: Curve.EaseIn }, () => {
+      this.starPageDx = -34 * dir;
+      this.starPageOpacity = 0.2;
+    });
+    setTimeout(() => {
+      const list = next === 0 ? this.starStyleHits : this.starFaceHits;
+      const sel = next === 0 ? this.starStyleSel : this.starFaceSel;
+      this.selectStarList(list, sel);
+      this.starPageDx = 34 * dir;
+      this.getUIContext().animateTo({ duration: 200, curve: Curve.Friction }, () => {
+        this.starPageDx = 0;
+        this.starPageOpacity = 1;
+      });
+    }, 120);
+    setTimeout(() => {
+      this.starTabGlow = false;
+    }, 300);
   }
 
   // ★ 失败后自动重试：每 2 分钟一次，最多 3 轮；仍失败则等下次进入相似明星再试
@@ -2059,6 +2103,12 @@ struct Index {
     this.starFacePm = null;
     this.starPhotoPm = null;
     this.starHits = [];
+    this.starStyleHits = [];
+    this.starFaceHits = [];
+    this.starStyleSel = 0;
+    this.starFaceSel = 0;
+    this.starPageDx = 0;
+    this.starPageOpacity = 1;
     this.starTopName = '';
     this.starTopSim = -1;
     this.starTopMeta = '';
@@ -2673,12 +2723,55 @@ struct Index {
         .fontSize(17)
         .fontWeight(FontWeight.Bold)
         .fontColor('#FFFFFF')
-      Text('基于 106 点五官几何特征 · 综合相似度与分项详情（娱乐参考）')
-        .fontSize(12)
-        .fontColor('rgba(255,255,255,0.78)')
 
-      Scroll() {
-        Column({ space: 12 }) {
+      // ★ 双结果切换：无边框文字 + 底部滑动指示线（点按/左右滑动内容均可）
+      Column({ space: 5 }) {
+        Row() {
+          Text('当前造型')
+            .fontSize(14)
+            .fontWeight(this.starTab === 0 ? FontWeight.Bold : FontWeight.Medium)
+            .fontColor(this.starTab === 0 ? '#FF8FB1' : 'rgba(255,255,255,0.62)')
+            .layoutWeight(1)
+            .height(30)
+            .textAlign(TextAlign.Center)
+            .animation({ duration: 220, curve: Curve.EaseOut })
+            .onClick(() => { this.switchStarTab(0); })
+          Text('人脸相似')
+            .fontSize(14)
+            .fontWeight(this.starTab === 1 ? FontWeight.Bold : FontWeight.Medium)
+            .fontColor(this.starTab === 1 ? '#FF8FB1' : 'rgba(255,255,255,0.62)')
+            .layoutWeight(1)
+            .height(30)
+            .textAlign(TextAlign.Center)
+            .animation({ duration: 220, curve: Curve.EaseOut })
+            .onClick(() => { this.switchStarTab(1); })
+        }
+        .width('100%')
+
+        Stack({ alignContent: Alignment.Start }) {
+          Row() {
+            Column()
+              .width(26)
+              .height(2)
+              .borderRadius(1)
+              .backgroundColor('#FF6B8A')
+              .shadow({
+                radius: this.starTabGlow ? 12 : 4,
+                color: this.starTabGlow ? 'rgba(255,140,175,0.95)' : 'rgba(255,107,138,0.45)'
+              })
+          }
+          .width('50%')
+          .justifyContent(FlexAlign.Center)
+          .translate({ x: this.starTab === 0 ? '0%' : '100%' })
+          .animation({ duration: 240, curve: Curve.Friction })
+        }
+        .width('100%')
+        .height(2)
+      }
+      .width('100%')
+
+      // ★ 固定区：两张对比图 + 总分，不随下方内容滚动
+      Column({ space: 12 }) {
           // 双图对比：我 vs 当前选中的明星
           Row({ space: 12 }) {
             Column({ space: 7 }) {
@@ -2783,12 +2876,18 @@ struct Index {
             .width('100%')
             .alignItems(VerticalAlign.Bottom)
           }
+      }
+      .width('100%')
+
+      // ★ 滚动区：分项详情 + 排行榜（上方两张照片保持不动）
+      Scroll() {
+        Column({ space: 12 }) {
 
           // 相似数据详情：分项进度条 + 余弦
           if (this.starHits.length > 0) {
             Column({ space: 6 }) {
               Row() {
-                Text('相似数据详情')
+                Text(this.starTab === 1 ? '五官相似度（辅助参考）' : '造型相似数据')
                   .fontSize(12)
                   .fontWeight(FontWeight.Medium)
                   .fontColor('#FFFFFF')
@@ -2803,16 +2902,19 @@ struct Index {
                 Row({ space: 8 }) {
                   Text(p.label)
                     .fontSize(12)
-                    .fontColor('rgba(255,255,255,0.78)')
+                    .fontWeight(this.starPartIsTop3(p) ? FontWeight.Bold : FontWeight.Regular)
+                    .fontColor(this.starPartIsTop3(p) ? this.starPartColor(idx) :
+                      'rgba(255,255,255,0.78)')
                     .width(34)
                   Progress({ value: p.sim >= 0 ? p.sim : 0, total: 100,
                     type: ProgressType.Linear })
                     .layoutWeight(1)
-                    .color('#5AD1FF')
+                    .color(this.starPartColor(idx))
                     .backgroundColor('rgba(255,255,255,0.10)')
                   Text(p.sim >= 0 ? `${p.sim}` : '-')
                     .fontSize(12)
-                    .fontColor('#FFFFFF')
+                    .fontWeight(this.starPartIsTop3(p) ? FontWeight.Bold : FontWeight.Regular)
+                    .fontColor(this.starPartIsTop3(p) ? this.starPartColor(idx) : '#FFFFFF')
                     .width(24)
                     .textAlign(TextAlign.End)
                 }
@@ -2879,6 +2981,15 @@ struct Index {
       .layoutWeight(1)
       .scrollBar(BarState.Off)
       .edgeEffect(EdgeEffect.Spring)
+      .translate({ x: this.starPageDx })
+      .opacity(this.starPageOpacity)
+      .gesture(
+        PanGesture({ direction: PanDirection.Horizontal, distance: 18 })
+          .onActionEnd((e: GestureEvent) => {
+            if (e.offsetX < -40) this.switchStarTab(this.starTab + 1);
+            else if (e.offsetX > 40) this.switchStarTab(this.starTab - 1);
+          })
+      )
 
       if (this.starUpdateStatus !== '') {
         Text(this.starUpdateStatus)
@@ -2891,7 +3002,7 @@ struct Index {
 
       Row({ space: 10 }) {
         // 相册路径：返回照片详情页（不重开图库）；相机路径：关闭结果回到取景
-        Text(this.starFromPhoto ? '返回照片' : '重拍')
+        Text(this.starFromPhoto ? '返回照片' : '返回相机')
           .fontSize(15)
           .fontWeight(FontWeight.Medium)
           .fontColor('#FFFFFF')
@@ -2920,7 +3031,7 @@ struct Index {
           .backgroundColor('rgba(0,0,0,0)')
           .border({ width: 1, color: 'rgba(255,143,177,0.85)' })
         } else {
-          Text('更新明星库')
+          Text('更新明星')
             .fontSize(15)
             .fontWeight(FontWeight.Medium)
             .fontColor('#FF8FB1')
@@ -4063,8 +4174,7 @@ struct Index {
                 }
                 .padding({ left: 12, right: 12, top: 6, bottom: 6 })
                 .borderRadius(14)
-                .backgroundColor('rgba(0,0,0,0)')
-                .border({ width: 1, color: 'rgba(255,143,177,0.85)' })
+                .backgroundColor('rgba(255,107,138,0.12)')
               } else {
                 Text('更新明星数据库')
                   .fontSize(12)
@@ -4072,8 +4182,7 @@ struct Index {
                   .fontColor('#FF8FB1')
                   .padding({ left: 14, right: 14, top: 6, bottom: 6 })
                   .borderRadius(14)
-                  .backgroundColor('rgba(0,0,0,0)')
-                  .border({ width: 1, color: 'rgba(255,143,177,0.85)' })
+                  .backgroundColor('rgba(255,107,138,0.12)')
                   .onClick(() => { this.updateStarDb(); })
               }
             }
@@ -4093,11 +4202,16 @@ struct Index {
           .border({ width: 1, color: 'rgba(255,255,255,0.20)' })
         }
 
-        // 模式条（颜值 / 美颜 / 颜值挑战 / 相似明星）——统一走 switchMode：
-        //   进出美颜模式同步开启/关闭实时美颜
-        //   选中态：白底胶囊 + 玫瑰粉粗体字（比纯深色字更贴合颜值应用气质）；
-        //   未选中：白色 82% 文字 + 10% 白底（对比清晰又不抢画面）
+        // 模式条（相似明星 / 颜值 / 美颜 / 颜值挑战）——默认相似明星排第一
         Row({ space: 6 }) {
+          Text('相似明星')
+            .fontSize(13)
+            .fontWeight(this.mode === 3 ? FontWeight.Bold : FontWeight.Medium)
+            .fontColor(this.mode === 3 ? '#F0417B' : 'rgba(255,255,255,0.82)')
+            .padding({ left: 11, right: 11, top: 8, bottom: 8 })
+            .borderRadius(20)
+            .backgroundColor(this.mode === 3 ? '#FFFFFF' : 'rgba(255,255,255,0.10)')
+            .onClick(() => { this.switchMode(3); })
           Text('颜值')
             .fontSize(13)
             .fontWeight(this.mode === 0 ? FontWeight.Bold : FontWeight.Medium)
@@ -4122,14 +4236,6 @@ struct Index {
             .borderRadius(20)
             .backgroundColor(this.mode === 2 ? '#FFFFFF' : 'rgba(255,255,255,0.10)')
             .onClick(() => { this.switchMode(2); })
-          Text('相似明星')
-            .fontSize(13)
-            .fontWeight(this.mode === 3 ? FontWeight.Bold : FontWeight.Medium)
-            .fontColor(this.mode === 3 ? '#F0417B' : 'rgba(255,255,255,0.82)')
-            .padding({ left: 11, right: 11, top: 8, bottom: 8 })
-            .borderRadius(20)
-            .backgroundColor(this.mode === 3 ? '#FFFFFF' : 'rgba(255,255,255,0.10)')
-            .onClick(() => { this.switchMode(3); })
         }
 
         // 快门排：图库缩略 | 大快门 | 翻转摄像头
@@ -4140,16 +4246,18 @@ struct Index {
               Image(this.thumbPm)
                 .width('100%').height('100%')
                 .objectFit(ImageFit.Cover)
-                .borderRadius(12)
+                .borderRadius(26)
             } else {
               SymbolGlyph($r('sys.symbol.picture'))
                 .fontSize(22)
-                .fontColor(['rgba(255,255,255,0.78)'])
+                .fontColor(['#FF8FB1'])
             }
           }
-          .width(50).height(50)
-          .borderRadius(12)
-          .backgroundColor('rgba(255,255,255,0.10)')
+          .width(52).height(52)
+          .borderRadius(26)
+          .backgroundColor('rgba(15,15,15,0.35)')
+          .backdropBlur(10)
+          .border({ width: 1.5, color: 'rgba(255,107,138,0.65)' })
           .onClick(() => { this.openLastPhoto(); })
 
           // 大快门：渐变光圈（参考 AppVideoDown 圆形图标）+ 按压/弹起双色
@@ -4158,41 +4266,55 @@ struct Index {
             Column()
               .width(86).height(86)
               .borderRadius(43)
-              .border({ width: 2, color: '#FFB86B' })
+              .border({ width: 2, color: '#FF8FB1' })
               .scale({ x: this.shutterRingScale, y: this.shutterRingScale })
               .opacity(this.shutterRingOpacity)
               .hitTestBehavior(HitTestMode.None)
-            // 常态光圈：蓝 → 紫 → 玫粉
+            // 常态光圈：粉 → 玫粉 → 紫（统一粉色风格）
             Column()
               .width(86).height(86)
               .borderRadius(43)
               .linearGradient({ angle: 135,
-                colors: [['#4D7CFE', 0.0], ['#9B6BFF', 0.5], ['#FF6B8A', 1.0]] })
+                colors: [['#FFB3C9', 0.0], ['#FF6B8A', 0.55], ['#B48DFF', 1.0]] })
               .opacity(this.shutterPressed ? 0 : 1)
               .shadow({ radius: 16, color: 'rgba(155,107,255,0.55)', offsetY: 2 })
-            // 按压光圈：玫粉 → 琥珀
+            // 按压光圈：深玫粉 → 浅粉（与常态区分）
             Column()
               .width(86).height(86)
               .borderRadius(43)
               .linearGradient({ angle: 135,
-                colors: [['#FF6B8A', 0.0], ['#FFB86B', 1.0]] })
+                colors: [['#FF3F79', 0.0], ['#FF9DBB', 1.0]] })
               .opacity(this.shutterPressed ? 1 : 0)
               .shadow({ radius: 20, color: 'rgba(255,107,138,0.65)', offsetY: 2 })
-            // 内芯：玻璃白 / 按压浅粉
+            // 内芯：iOS 风格扁平白 + 顶部反射过渡色（按压转为浅粉）
             Column()
               .width(68).height(68)
               .borderRadius(34)
-              .backgroundColor(this.processing || this.resultVisible ?
-                'rgba(255,255,255,0.22)' :
-                (this.shutterPressed ? '#FFE3EC' : '#FFFFFF'))
-              .border({ width: 1, color: 'rgba(0,0,0,0.06)' })
-            // 顶部高光，增加玻璃质感
+              .linearGradient({
+                angle: 160,
+                colors: this.processing || this.resultVisible ?
+                  [['rgba(255,255,255,0.30)', 0.0], ['rgba(255,255,255,0.14)', 1.0]] :
+                  (this.shutterPressed ?
+                    [['#FFF3F8', 0.0], ['#FFD3E2', 0.55], ['#FFB8CD', 1.0]] :
+                    [['#FFFFFF', 0.0], ['#F7F9FC', 0.55], ['#E7ECF4', 1.0]])
+              })
+              .border({ width: 0.5, color: 'rgba(255,255,255,0.85)' })
+              .shadow({ radius: 6, color: 'rgba(0,0,0,0.10)', offsetY: 1 })
+            // 顶部高光，增加玻璃反射质感
             Column()
-              .width(40).height(18)
-              .borderRadius(9)
+              .width(42).height(16)
+              .borderRadius(8)
               .linearGradient({ angle: 180,
-                colors: [['rgba(255,255,255,0.55)', 0.0], ['rgba(255,255,255,0)', 1.0]] })
-              .translate({ y: -14 })
+                colors: [['rgba(255,255,255,0.75)', 0.0], ['rgba(255,255,255,0)', 1.0]] })
+              .translate({ y: -15 })
+              .hitTestBehavior(HitTestMode.None)
+            // 下方柔和反光，让中间有"过渡色"层次
+            Column()
+              .width(34).height(10)
+              .borderRadius(5)
+              .linearGradient({ angle: 0,
+                colors: [['rgba(255,143,177,0)', 0.0], ['rgba(255,143,177,0.20)', 1.0]] })
+              .translate({ y: 18 })
               .hitTestBehavior(HitTestMode.None)
           }
           .scale({ x: this.shutterScale, y: this.shutterScale })
@@ -4218,22 +4340,21 @@ struct Index {
             }
           })
 
-          // 翻转摄像头：玻璃圆钮 + 前后置专属色/文字标记
+          // 翻转摄像头：圆形玻璃钮，统一主界面粉色风格（前后置用文案区分）
           Column({ space: 2 }) {
             SymbolGlyph($r('sys.symbol.switch_camera'))
               .fontSize(22)
-              .fontColor([this.cameraAccent()])
+              .fontColor(['#FF8FB1'])
             Text(this.cameraPosition === 1 ? '前置' : '后置')
               .fontSize(12)
-              .fontColor(this.cameraAccent())
+              .fontColor('#FF8FB1')
           }
-          .width(58).height(58)
-          .borderRadius(29)
+          .width(52).height(52)
+          .borderRadius(26)
           .justifyContent(FlexAlign.Center)
-          .backgroundColor('rgba(255,255,255,0.10)')
+          .backgroundColor('rgba(15,15,15,0.35)')
           .backdropBlur(10)
-          .border({ width: 1, color: this.cameraPosition === 1 ?
-            'rgba(0,235,178,0.55)' : 'rgba(80,170,255,0.55)' })
+          .border({ width: 1.5, color: 'rgba(255,107,138,0.65)' })
           .onClick(() => {
             this.selectCamera(this.cameraPosition === 0 ? 1 : 0);
           })
@@ -4407,6 +4528,12 @@ struct Index {
     .backgroundColor('#000000')
   }
 }
+
+
+
+
+
+
 
 
 

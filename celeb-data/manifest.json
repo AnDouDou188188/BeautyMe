@@ -8461,5 +8461,33 @@
   "gender": 255,
   "country": 0,
   "era": 1
+ },
+ {
+  "name": "邓稼先",
+  "photo": "photos/001209_邓稼先.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "华罗庚",
+  "photo": "photos/001210_华罗庚.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "孙千",
+  "photo": "photos/001211_孙千.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "王楚然",
+  "photo": "photos/001212_王楚然.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

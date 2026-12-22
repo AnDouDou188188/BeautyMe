@@ -79,10 +79,13 @@ export const challengeBeauty: (buf: ArrayBuffer, w: number, h: number, bgra: boo
 export const celebLoadDb: (buf: ArrayBuffer) => number;
 export const celebUnload: () => void;
 export const celebCount: () => number;
+// 特征健康度：1 正常 / 0 异常（旧版错误特征）/ -1 未加载
+export const celebSanity: () => number;
 // 106 点关键点扁平数组 [x0,y0,...] + TopK → JSON：
 // {"ok":1,"count":N,"results":[{"name","gender","country","era","photo","sim","cos"}]}
 export const celebMatchPoints: (points: number[], topK: number, mode?: number) => string;
 // SFace 明星相似度：帧 + 106 点 + 性别 → 同性别优先的 TopK JSON
 export const celebMatchFrame: (buf: ArrayBuffer, w: number, h: number, points: number[], gender: number, topK: number, mode?: number) => string;
+
 
 

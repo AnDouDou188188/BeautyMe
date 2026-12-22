@@ -54,6 +54,10 @@ int Count();
 // ★ Dim：特征维度（未加载返回 0）
 int Dim();
 
+// ★ Sanity：特征健康度自检（抽样计算"不同明星之间的最大余弦"）。
+//   1=正常（平均最大余弦 < 0.85），0=异常（疑似旧版错误特征），-1=未加载
+int Sanity();
+
 // ★ ComputeFeature：106 关键点（212 个 float，x0,y0,...）→ 尺度/旋转/镜像
 //   归一化后的单位特征向量。点缺失/非法返回 false。
 bool ComputeFeature(const float *landmarks, int pointCount, std::vector<float> &out);

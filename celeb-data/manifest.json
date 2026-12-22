@@ -8489,5 +8489,19 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "王一博",
+  "photo": "photos/001213_王一博.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "蒋欣",
+  "photo": "photos/001214_蒋欣.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

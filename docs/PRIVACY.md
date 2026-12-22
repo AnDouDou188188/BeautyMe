@@ -45,7 +45,7 @@
 | 相似明星比对结果 | 在设备本地计算您的人脸特征与内置明星样本的相似度 | 比对全程在设备本地完成；**您的人脸图像与特征不会上传**，仅显示匹配到的明星信息 |
 | 明星库与明星照片 | 供「相似明星」功能离线比对与展示 | 从公开仓库下载后缓存在应用沙箱；内容为已公开的公众人物资料，不含您的个人信息 |
 | AI 结果图片 | 在您按下快门或发起颜值挑战时生成 | 仅在应用内展示，**不保存到相册、不导出** |
-| 相册选择的照片 | 您主动从系统图库选择照片做颜值评分或相似明星比对 | 仅在设备本地读取与分析，不上传、不保存、不修改原图 |
+| 相册选择的照片 | 您主动从系统图库选择照片做颜值评分或相似明星比对 | 仅在设备本地读取与分析，不上传、不修改原图；为下次快速打开，最近一张会复制到应用沙箱（重新选择时覆盖，卸载即删除） |
 | 应用设置 | 记住美颜滑杆、模式、隐私同意状态等偏好 | 保存在设备本地应用沙箱，卸载即清除 |
 
 特别说明：
@@ -126,7 +126,7 @@ Notes:
 | Celebrity matching result | Compare your on-device face features with built-in celebrity samples | Comparison happens entirely on-device; **your face image and features are never uploaded**, only the matched celebrity info is displayed |
 | Celebrity database and photos | Offline matching and display | Downloaded from a public repository and cached in the app sandbox; contains publicly available information about public figures, not your personal data |
 | AI result images | Created when you press the shutter or start a challenge | Displayed in the app only; **not saved to the gallery and not exported** |
-| Photos picked from gallery | Chosen by you for scoring or celebrity matching | Read and analyzed locally only; never uploaded, saved or modified |
+| Photos picked from gallery | Chosen by you for scoring or celebrity matching | Read and analyzed locally only; never uploaded or modified. The most recent photo is copied into the app sandbox for quick re-opening (overwritten on next pick, removed on uninstall) |
 | App settings | Remember slider, mode and privacy-consent preferences | Stored locally in the app sandbox; cleared on uninstall |
 
 Important:
@@ -164,3 +164,4 @@ Material changes will be announced in the app release notes and on this page. Co
 
 - Phone: 18881810008
 - GitHub: https://github.com/AnDouDou188188/BeautyMe
+

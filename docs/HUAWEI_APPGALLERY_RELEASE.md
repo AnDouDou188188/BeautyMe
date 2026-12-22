@@ -171,3 +171,4 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 - [x] 首启隐私政策同意弹窗已实现（`Index.ets` 隐私同意门 + `beauty_privacy` 持久化；拒绝退出应用）
 - [x] 相似明星与多样本明星库已实现（C++ 端 RC4 解密 + SFace 多样本匹配，含离线内置库与在线更新）
 
+

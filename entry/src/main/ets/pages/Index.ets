@@ -2682,7 +2682,7 @@ struct Index {
                 if (this.starFacePm) {
                   Image(this.starFacePm)
                     .width('100%').height('100%')
-                    .objectFit(ImageFit.Cover)
+                    .objectFit(ImageFit.Contain)
                     .borderRadius(16)
                     .syncLoad(true)
                     .draggable(false)

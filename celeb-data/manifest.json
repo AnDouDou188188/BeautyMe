@@ -8839,5 +8839,26 @@
   "gender": 1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "束星北",
+  "photo": "photos/001263_束星北.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "詹雯婷",
+  "photo": "photos/001264_詹雯婷.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "黎明",
+  "photo": "photos/001265_黎明.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
  }
 ]

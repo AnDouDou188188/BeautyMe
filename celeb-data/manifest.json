@@ -9420,5 +9420,19 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "李浩民",
+  "photo": "photos/001346_李浩民.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "李海鹰",
+  "photo": "photos/001347_李海鹰.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
  }
 ]

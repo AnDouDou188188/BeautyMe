@@ -8727,5 +8727,26 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "虞书欣",
+  "photo": "photos/001247_虞书欣.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "柯吉欣",
+  "photo": "photos/001248_柯吉欣.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "卢洋洋",
+  "photo": "photos/001249_卢洋洋.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

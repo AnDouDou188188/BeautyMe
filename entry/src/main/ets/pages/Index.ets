@@ -3034,6 +3034,15 @@ struct Index {
           .maxLines(2)
       }
 
+      // ★ 数据来源与免责声明（审核关注：公众人物照片仅作趣味比对）
+      Text('明星照片来自公开资料，仅作娱乐参考，不代表本人')
+        .fontSize(11)
+        .fontColor('rgba(255,255,255,0.52)')
+        .width('100%')
+        .textAlign(TextAlign.Center)
+        .maxLines(1)
+        .margin({ top: 2 })
+
       Row({ space: 10 }) {
         // 相册路径：返回照片详情页（不重开图库）；相机路径：关闭结果回到取景
         Text(this.starFromPhoto ? '返回照片' : '返回相机')

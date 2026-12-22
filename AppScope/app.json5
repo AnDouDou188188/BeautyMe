@@ -2,12 +2,13 @@
   "app": {
     "bundleName": "com.beauty.ayf",
     "vendor": "ayf",
-    "versionCode": 3000000,
-    "versionName": "3.0.0",
+    "versionCode": 3000100,
+    "versionName": "3.1.0",
     "buildVersion": "1",
     "icon": "$media:layered_image",
     "label": "$string:app_name"
   }
 }
+
 
 

@@ -8594,5 +8594,19 @@
   "gender": 0,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "汪曾祺",
+  "photo": "photos/001228_汪曾祺.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "姚广孝",
+  "photo": "photos/001229_姚广孝.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 2
  }
 ]

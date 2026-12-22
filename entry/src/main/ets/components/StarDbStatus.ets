@@ -32,46 +32,47 @@ export struct StarDbStatus {
     }
   }
 
-  // 小幅度波浪 + 逐渐消失的尾部光点
+  // 小幅度波浪尾迹：只留滑动经过的曲线，不画整条底线
   private draw(): void {
     const w = this.ctx.width;
     const h = this.ctx.height;
     if (w <= 0 || h <= 0) return;
     this.ctx.clearRect(0, 0, w, h);
     const cy = h * 0.55;
-    // 浅灰底线
-    this.ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-    this.ctx.lineWidth = 1.5;
-    this.ctx.beginPath();
-    this.ctx.moveTo(0, cy);
-    this.ctx.lineTo(w, cy);
-    this.ctx.stroke();
-
-    const t = (this.frame * 0.011) % 1;      // 头部 0→1 循环
+    const t = (this.frame * 0.011) % 1;
     const hx = t * w;
-    const wave = (x: number): number => cy - Math.sin(x / w * Math.PI * 4) * 1.6;
-    // 尾巴（长度约 26px，逐段变淡）
-    for (let k = 1; k <= 10; k++) {
-      const x = hx - k * 2.6;
-      if (x < 0) continue;
-      const a = 0.42 * (1 - k / 11);
-      this.ctx.fillStyle = `rgba(255,143,177,${a.toFixed(3)})`;
+    const phase = this.frame * 0.12;
+    const wave = (x: number): number => cy - Math.sin(x / w * Math.PI * 3 + phase) * 1.4;
+
+    // 头部后方 34px 的波浪曲线，越靠后越淡
+    const seg = 22;
+    const step = 1.6;
+    for (let k = 0; k < seg; k++) {
+      const x1 = hx - (k + 1) * step;
+      const x2 = hx - k * step;
+      if (x1 < 0) break;
+      const a = 0.45 * (1 - k / seg);
+      this.ctx.strokeStyle = `rgba(255,143,177,${a.toFixed(3)})`;
+      this.ctx.lineWidth = 1.1;
+      this.ctx.lineCap = 'round';
       this.ctx.beginPath();
-      this.ctx.arc(x, wave(x), 1.8 - k * 0.08, 0, Math.PI * 2);
-      this.ctx.fill();
+      this.ctx.moveTo(x1, wave(x1));
+      this.ctx.lineTo(x2, wave(x2));
+      this.ctx.stroke();
     }
+
     // 头部光点
-    const g = this.ctx.createRadialGradient(hx, wave(hx), 0, hx, wave(hx), 7);
+    const g = this.ctx.createRadialGradient(hx, wave(hx), 0, hx, wave(hx), 6);
     g.addColorStop(0, 'rgba(255,255,255,0.95)');
     g.addColorStop(0.45, 'rgba(255,143,177,0.90)');
     g.addColorStop(1, 'rgba(255,107,138,0)');
     this.ctx.fillStyle = g;
     this.ctx.beginPath();
-    this.ctx.arc(hx, wave(hx), 7, 0, Math.PI * 2);
+    this.ctx.arc(hx, wave(hx), 6, 0, Math.PI * 2);
     this.ctx.fill();
     this.ctx.fillStyle = '#FFFFFF';
     this.ctx.beginPath();
-    this.ctx.arc(hx, wave(hx), 1.4, 0, Math.PI * 2);
+    this.ctx.arc(hx, wave(hx), 1.2, 0, Math.PI * 2);
     this.ctx.fill();
   }
 

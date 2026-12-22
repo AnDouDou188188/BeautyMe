@@ -9028,5 +9028,19 @@
   "gender": -1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "赵宇昕",
+  "photo": "photos/001290_赵宇昕.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "赵宇亮",
+  "photo": "photos/001291_赵宇亮.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
  }
 ]

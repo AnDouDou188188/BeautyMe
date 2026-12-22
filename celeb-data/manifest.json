@@ -9147,5 +9147,19 @@
   "gender": 1,
   "country": 0,
   "era": 0
+ },
+ {
+  "name": "钱中文",
+  "photo": "photos/001307_钱中文.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "孙天勤",
+  "photo": "photos/001308_孙天勤.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
  }
 ]

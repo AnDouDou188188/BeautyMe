@@ -18464,5 +18464,355 @@
   "gender": -1,
   "country": 3,
   "era": 0
+ },
+ {
+  "name": "张杰",
+  "photo": "photos/002638_张杰.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "毛阿敏",
+  "photo": "photos/002639_毛阿敏.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "刘欢",
+  "photo": "photos/002640_刘欢.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "腾格尔",
+  "photo": "photos/002641_腾格尔.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "全智贤",
+  "photo": "photos/002642_全智贤.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "宋仲基",
+  "photo": "photos/002643_宋仲基.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "李敏镐",
+  "photo": "photos/002644_李敏镐.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "金秀贤",
+  "photo": "photos/002645_金秀贤.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "金泰亨",
+  "photo": "photos/002646_金泰亨.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "田柾国",
+  "photo": "photos/002647_田柾国.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "朴宝剑",
+  "photo": "photos/002648_朴宝剑.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "李知恩",
+  "photo": "photos/002649_李知恩.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "韩孝周",
+  "photo": "photos/002650_韩孝周.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "孙艺珍",
+  "photo": "photos/002651_孙艺珍.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "玄彬",
+  "photo": "photos/002652_玄彬.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "李栋旭",
+  "photo": "photos/002653_李栋旭.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "朴信惠",
+  "photo": "photos/002654_朴信惠.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "金高银",
+  "photo": "photos/002655_金高银.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "权志龙",
+  "photo": "photos/002656_权志龙.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "李孝利",
+  "photo": "photos/002657_李孝利.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "新垣结衣",
+  "photo": "photos/002658_新垣结衣.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "长泽雅美",
+  "photo": "photos/002659_长泽雅美.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "桥本环奈",
+  "photo": "photos/002660_桥本环奈.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "滨边美波",
+  "photo": "photos/002661_滨边美波.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "绫濑遥",
+  "photo": "photos/002662_绫濑遥.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "木村拓哉",
+  "photo": "photos/002663_木村拓哉.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "菅田将晖",
+  "photo": "photos/002664_菅田将晖.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "山崎贤人",
+  "photo": "photos/002665_山崎贤人.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "佐藤健",
+  "photo": "photos/002666_佐藤健.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "广末凉子",
+  "photo": "photos/002667_广末凉子.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "苍井优",
+  "photo": "photos/002668_苍井优.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "新海诚",
+  "photo": "photos/002669_新海诚.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "莱昂纳多·迪卡普里奥",
+  "photo": "photos/002670_莱昂纳多_迪卡普里奥.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "汤姆·克鲁斯",
+  "photo": "photos/002671_汤姆_克鲁斯.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "布拉德·皮特",
+  "photo": "photos/002672_布拉德_皮特.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "安吉丽娜·朱莉",
+  "photo": "photos/002673_安吉丽娜_朱莉.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "斯嘉丽·约翰逊",
+  "photo": "photos/002674_斯嘉丽_约翰逊.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "小罗伯特·唐尼",
+  "photo": "photos/002675_小罗伯特_唐尼.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "克里斯·埃文斯",
+  "photo": "photos/002676_克里斯_埃文斯.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "克里斯·海姆斯沃斯",
+  "photo": "photos/002677_克里斯_海姆斯沃斯.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "艾玛·沃特森",
+  "photo": "photos/002678_艾玛_沃特森.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "詹妮弗·劳伦斯",
+  "photo": "photos/002679_詹妮弗_劳伦斯.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "汤姆·汉克斯",
+  "photo": "photos/002680_汤姆_汉克斯.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "威尔·史密斯",
+  "photo": "photos/002681_威尔_史密斯.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "基努·里维斯",
+  "photo": "photos/002682_基努_里维斯.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "娜塔莉·波特曼",
+  "photo": "photos/002683_娜塔莉_波特曼.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "安妮·海瑟薇",
+  "photo": "photos/002684_安妮_海瑟薇.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "艾玛·斯通",
+  "photo": "photos/002685_艾玛_斯通.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "赞达亚",
+  "photo": "photos/002686_赞达亚.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "提莫西·查拉梅",
+  "photo": "photos/002687_提莫西_查拉梅.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
  }
 ]

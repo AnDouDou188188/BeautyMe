@@ -29,7 +29,7 @@
 | ![对比](docs/store/screenshots/07_challenge_compare.jpg) |
 
 > 截图为真机 1080 × 2440 截图，已裁除顶部状态栏与底部手势条，主体等比居中为 **1080 × 1920（9:16，满足 AGC 最低尺寸与宽高比要求）**，输出到 `docs/store/screenshots/`（7 张，JPG，单张 199~317 KB <5 MB）。
-> 介绍视频：`docs/store/video/app_demo_real.mp4`（1080 × 1920，9:16，MP4/H.264，约 53 秒，约 11 MB）。
+> 介绍视频：`docs/store/video/app_demo_real.mp4`（1080 × 1920，9:16，MP4/H.264，约 38 秒，约 10.2 MB）。
 
 
 
@@ -166,7 +166,7 @@ All inference runs **on-device**: no network, no cloud, and no face data ever le
 | ![Compare](docs/store/screenshots/07_challenge_compare.jpg) |
 
 > Captured on a real device at 1080 × 2440, status bar and gesture bar cropped, then centered to **1080 × 1920 (9:16)** in `docs/store/screenshots/` (7 JPGs, 199–317 KB each), ready for app-store submission.
-> Demo video: `docs/store/video/app_demo_real.mp4` (1080 × 1920, 9:16, MP4/H.264, ~53 s, ~11 MB).
+> Demo video: `docs/store/video/app_demo_real.mp4` (1080 × 1920, 9:16, MP4/H.264, ~38 s, ~10.2 MB).
 
 
 

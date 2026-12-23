@@ -1,17 +1,16 @@
 {
- "updated": "2026-12-23 15:35:49",
+ "updated": "2026-12-23 16:04:22",
  "category_counts": {
-  "entertainment": 1767
+  "entertainment": 2490
  },
  "tasks": {
   "target_size": 3000,
-  "total": 1767,
-  "gap": 1233,
-  "entertainment": 1767,
-  "entertainment_ratio": 1.0,
+  "total": 1817,
+  "gap": 1183,
+  "entertainment": 2490,
+  "entertainment_ratio": 1.3704,
   "target_entertainment_ratio": 1.0,
-  "entertainment_gap": 1233
+  "entertainment_gap": 510
  },
- "purged": {},
- "purged_total": 0
+ "purged": {}
 }

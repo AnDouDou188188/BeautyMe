@@ -119,7 +119,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 10、保留 v2.x 能力：实时颜值评分、7 分项、AI 气质/心情、自然级美颜、颜值挑战前后对比、相册导入评分、眼镜提示与首启隐私同意弹窗。
 ```
 
-> 商店截图与介绍视频已按 **v3.1.0** 完成：6 张截图 + 1 段介绍视频，均为 1080×1920（9:16），输出到 `docs/store/screenshots/` 与 `docs/store/video/`。
+> 商店截图与介绍视频已按 **v3.1.0** 完成：7 张截图 + 1 段介绍视频，均为 1080×1920（9:16），输出到 `docs/store/screenshots/` 与 `docs/store/video/`。
 
 ### 3.4 应用图标（正式图标，单独文件供上传）
 
@@ -140,7 +140,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 | 年龄分级 | 12+（含人脸颜值评分，不含身份识别；无不良内容） |
 | 隐私政策 URL | `https://andoudou188188.github.io/BeautyMe/privacy.html` |
 | 应用图标 | `docs/store/icon_216.png`（216×216 PNG，单独文件供上传） |
-| 应用截图 | `docs/store/screenshots/` 下 6 张 **1080×1920（9:16，满足 AGC 最低尺寸与宽高比要求）** JPG（顶部状态栏与底部手势条已裁除、主体等比居中，单张 218~341 KB <5MB）：`01_live_scan` 实时取景·相似明星、`02_score_result` 颜值评分、`03_similarity_result` 人脸相似、`04_detail_7dim` 7 维评分、`05_detail_mood` AI 心情、`06_challenge_compare` 颜值挑战前后对比 |
+| 应用截图 | `docs/store/screenshots/` 下 7 张 **1080×1920（9:16，满足 AGC 最低尺寸与宽高比要求）** JPG（顶部状态栏与底部手势条已裁除、主体等比居中，单张 199~317 KB <5MB）：`01_live_scan` 实时取景·相似明星、`02_score_7dim` 7 维评分、`03_score_vibe` AI 气质、`04_similarity_result` 人脸相似、`05_similarity_ranking` 相似排行榜、`06_beauty_panel` 美颜面板、`07_challenge_compare` 挑战前后对比 |
 | 介绍视频 | `docs/store/video/app_demo_real.mp4`（**1080×1920（9:16），真机录屏处理版（顶部状态栏与底部手势条已裁除、主体等比居中），MP4/H.264，约 53 秒，11.0MB**；同一文件可作审核录屏） |
 
 ### 3.6 相似明星数据库内容规则（审核关注点，建议在说明中引用）
@@ -173,7 +173,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
    - **应用审核信息 → 备注栏（限 300 字，原文见 `docs/AGC提审材料.md` 3.9 节，267 字）**：本地处理不联网不上传、仅相机权限、无 AI 文本生成、明星库仅收录正面公众人物已排除劣迹/被查/敏感/政治军事人物。
 6. 上传素材：
    - 应用图标 216×216 PNG：`docs/store/icon_216.png`；
-   - 应用截图 3~10 张（本应用 6 张，1080×1920，9:16，状态栏与手势条已裁除）：按 `01_live_scan` → `06_challenge_compare` 顺序上传 `docs/store/screenshots/`；
+   - 应用截图 3~10 张（本应用 7 张，1080×1920，9:16，状态栏与手势条已裁除）：按 `01_live_scan` → `07_challenge_compare` 顺序上传 `docs/store/screenshots/`；
    - 介绍视频：`docs/store/video/app_demo_real.mp4`（1080×1920，9:16，约 53 秒，11.0MB）。
 7. 提交审核。审核常见关注点：
    - 权限描述与实际用途一致（仅相机，见第五节）；
@@ -197,7 +197,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 - [x] 隐私政策文件 `docs/PRIVACY.md`（中英双语）+ `docs/privacy.html` + `docs/index.html` 已更新联网权限与明星库说明
 - [x] 应用图标：`docs/store/icon_216.png`（216×216）与 `docs/store/icon_1024.png`（1024×1024）单独出图，品牌字标 FaceAiTest；桌面分层图标前景 1024 高清重绘，与商店图标视觉统一
 - [x] 明星照片合规：应用内固定展示「明星照片来自公开资料，仅作娱乐参考，不代表本人」；提审材料含素材来源与权利人下架通道说明
-- [x] 商店截图：已按 v3.1.0 生成 6 张 1080×1920（9:16，状态栏与手势条已裁除），位于 `docs/store/screenshots/`
+- [x] 商店截图：已按 v3.1.0 生成 7 张 1080×1920（9:16，状态栏与手势条已裁除，覆盖取景 / 7 维 / AI 气质 / 相似明星 / 排行榜 / 美颜 / 挑战前后对比），位于 `docs/store/screenshots/`
 - [x] 介绍视频：已生成 `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，MP4/H.264，约 53 秒，11.0MB）
 - [x] AI 生成合成内容标识：结果页图片左下角显示「AI生成」显式标识；应用不导出 AI 图片，无需隐式元数据与说明函
 - [x] 应用内显式标识截图已生成 docs/store/aigc_explicit_label.jpg，上传至「开发者管理 → 分发 → 版本信息 → 版权信息」

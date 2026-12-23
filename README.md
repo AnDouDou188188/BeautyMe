@@ -16,16 +16,21 @@
 
 ### 截图（1080 × 1920，9:16，已裁除状态栏）
 
-| 实时取景 · 相似明星 | 颜值评分 | 相似明星 · 人脸相似 |
+| 实时取景 · 相似明星 | 颜值评分 · 7 维 | AI 气质 |
 |---|---|---|
-| ![取景](docs/store/screenshots/01_live_scan.jpg) | ![评分](docs/store/screenshots/02_score_result.jpg) | ![相似](docs/store/screenshots/03_similarity_result.jpg) |
+| ![取景](docs/store/screenshots/01_live_scan.jpg) | ![7维](docs/store/screenshots/02_score_7dim.jpg) | ![气质](docs/store/screenshots/03_score_vibe.jpg) |
 
-| 详情卡 · 7 维评分 | 详情卡 · AI 心情 | 颜值挑战 · 前后对比 |
+| 相似明星 · 人脸相似 | 相似排行榜 | 美颜面板 |
 |---|---|---|
-| ![7维](docs/store/screenshots/04_detail_7dim.jpg) | ![心情](docs/store/screenshots/05_detail_mood.jpg) | ![对比](docs/store/screenshots/06_challenge_compare.jpg) |
+| ![相似](docs/store/screenshots/04_similarity_result.jpg) | ![排行](docs/store/screenshots/05_similarity_ranking.jpg) | ![美颜](docs/store/screenshots/06_beauty_panel.jpg) |
 
-> 截图为真机 1080 × 2440 截图，已裁除顶部状态栏与底部手势条，主体等比居中为 **1080 × 1920（9:16，满足 AGC 最低尺寸与宽高比要求）**，输出到 `docs/store/screenshots/`（6 张，JPG，单张 <5 MB）。
+| 颜值挑战 · 前后对比 |
+|---|
+| ![对比](docs/store/screenshots/07_challenge_compare.jpg) |
+
+> 截图为真机 1080 × 2440 截图，已裁除顶部状态栏与底部手势条，主体等比居中为 **1080 × 1920（9:16，满足 AGC 最低尺寸与宽高比要求）**，输出到 `docs/store/screenshots/`（7 张，JPG，单张 199~317 KB <5 MB）。
 > 介绍视频：`docs/store/video/app_demo_real.mp4`（1080 × 1920，9:16，MP4/H.264，约 53 秒，约 11 MB）。
+
 
 
 ### 核心功能
@@ -134,7 +139,7 @@ entry/src/main/
 ### 应用市场材料
 
 - 提审清单与文案：`docs/AGC提审材料.md`
-- 商店素材：`docs/store/`（图标 216 / 1024、6 张 1080×1920 截图、1080×1920 介绍视频）
+- 商店素材：`docs/store/`（图标 216 / 1024、7 张 1080×1920 截图、1080×1920 介绍视频）
 - 发布说明：`docs/HUAWEI_APPGALLERY_RELEASE.md`
 
 
@@ -148,16 +153,21 @@ All inference runs **on-device**: no network, no cloud, and no face data ever le
 
 ### Screenshots (1080 × 1920, 9:16, status bar cropped)
 
-| Live scan · similar celebrity | Face score | Similarity result |
+| Live scan · similar celebrity | Face score · 7 sub-scores | AI vibe |
 |---|---|---|
-| ![Scan](docs/store/screenshots/01_live_scan.jpg) | ![Score](docs/store/screenshots/02_score_result.jpg) | ![Similar](docs/store/screenshots/03_similarity_result.jpg) |
+| ![Scan](docs/store/screenshots/01_live_scan.jpg) | ![7dim](docs/store/screenshots/02_score_7dim.jpg) | ![Vibe](docs/store/screenshots/03_score_vibe.jpg) |
 
-| Detail card · 7 sub-scores | Detail card · AI mood | Challenge · before/after |
+| Similarity result | Similarity ranking | Beauty panel |
 |---|---|---|
-| ![7dim](docs/store/screenshots/04_detail_7dim.jpg) | ![Mood](docs/store/screenshots/05_detail_mood.jpg) | ![Compare](docs/store/screenshots/06_challenge_compare.jpg) |
+| ![Similar](docs/store/screenshots/04_similarity_result.jpg) | ![Rank](docs/store/screenshots/05_similarity_ranking.jpg) | ![Beauty](docs/store/screenshots/06_beauty_panel.jpg) |
 
-> Captured on a real device at 1080 × 2440, status bar and gesture bar cropped, then centered to **1080 × 1920 (9:16)** in `docs/store/screenshots/` (6 JPGs, <5 MB each), ready for app-store submission.
+| Challenge · before/after |
+|---|
+| ![Compare](docs/store/screenshots/07_challenge_compare.jpg) |
+
+> Captured on a real device at 1080 × 2440, status bar and gesture bar cropped, then centered to **1080 × 1920 (9:16)** in `docs/store/screenshots/` (7 JPGs, 199–317 KB each), ready for app-store submission.
 > Demo video: `docs/store/video/app_demo_real.mp4` (1080 × 1920, 9:16, MP4/H.264, ~53 s, ~11 MB).
+
 
 
 ### Features

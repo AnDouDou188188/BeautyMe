@@ -141,7 +141,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 | 隐私政策 URL | `https://andoudou188188.github.io/BeautyMe/privacy.html` |
 | 应用图标 | `docs/store/icon_216.png`（216×216 PNG，单独文件供上传） |
 | 应用截图 | `docs/store/screenshots/` 下 7 张 **1080×1920（9:16，满足 AGC 最低尺寸与宽高比要求）** JPG（顶部状态栏与底部手势条已裁除、主体等比居中，单张 199~317 KB <5MB）：`01_live_scan` 实时取景·相似明星、`02_score_7dim` 7 维评分、`03_score_vibe` AI 气质、`04_similarity_result` 人脸相似、`05_similarity_ranking` 相似排行榜、`06_beauty_panel` 美颜面板、`07_challenge_compare` 挑战前后对比 |
-| 介绍视频 | `docs/store/video/app_demo_real.mp4`（**1080×1920（9:16），真机录屏处理版（顶部状态栏与底部手势条已裁除、主体等比居中），MP4/H.264，约 38 秒，10.2MB**；同一文件可作审核录屏） |
+| 介绍视频 | `docs/store/video/app_demo_real.mp4`（**1080×1920（9:16），真机录屏处理版（顶部状态栏与底部手势条已裁除、主体等比居中），MP4/H.264，约 57 秒，15.8MB**；同一文件可作审核录屏） |
 
 ### 3.6 相似明星数据库内容规则（审核关注点，建议在说明中引用）
 
@@ -174,7 +174,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 6. 上传素材：
    - 应用图标 216×216 PNG：`docs/store/icon_216.png`；
    - 应用截图 3~10 张（本应用 7 张，1080×1920，9:16，状态栏与手势条已裁除）：按 `01_live_scan` → `07_challenge_compare` 顺序上传 `docs/store/screenshots/`；
-   - 介绍视频：`docs/store/video/app_demo_real.mp4`（1080×1920，9:16，约 38 秒，10.2MB）。
+   - 介绍视频：`docs/store/video/app_demo_real.mp4`（1080×1920，9:16，约 57 秒，15.8MB）。
 7. 提交审核。审核常见关注点：
    - 权限描述与实际用途一致（仅相机，见第五节）；
    - 隐私政策首屏可及，且应用内有人脸数据处理说明；
@@ -198,7 +198,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 - [x] 应用图标：`docs/store/icon_216.png`（216×216）与 `docs/store/icon_1024.png`（1024×1024）单独出图，品牌字标 FaceAiTest；桌面分层图标前景 1024 高清重绘，与商店图标视觉统一
 - [x] 明星照片合规：应用内固定展示「明星照片来自公开资料，仅作娱乐参考，不代表本人」；提审材料含素材来源与权利人下架通道说明
 - [x] 商店截图：已按 v3.1.0 生成 7 张 1080×1920（9:16，状态栏与手势条已裁除，覆盖取景 / 7 维 / AI 气质 / 相似明星 / 排行榜 / 美颜 / 挑战前后对比），位于 `docs/store/screenshots/`
-- [x] 介绍视频：已生成 `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，MP4/H.264，约 38 秒，10.2MB）
+- [x] 介绍视频：已生成 `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，MP4/H.264，约 57 秒，15.8MB）
 - [x] AI 生成合成内容标识：结果页图片左下角显示「AI生成」显式标识；应用不导出 AI 图片，无需隐式元数据与说明函
 - [x] 应用内显式标识截图已生成 docs/store/aigc_explicit_label.jpg，上传至「开发者管理 → 分发 → 版本信息 → 版权信息」
 - [x] 发布包 `.app` 已构建：`build/outputs/default/BeautyMe-default-signed.app`（release 签名，`com.beauty.ayf` / 3.1.0 / 3000100，约 91.4 MB，2026-12-23 15:41，含仅娱乐圈明星库（1767 位））

@@ -17,7 +17,7 @@
 | 应用截图（7 张，要求 3~10 张） | `docs/store/screenshots/01_live_scan.jpg`<br>`02_score_7dim.jpg`<br>`03_score_vibe.jpg`<br>`04_similarity_result.jpg`<br>`05_similarity_ranking.jpg`<br>`06_beauty_panel.jpg`<br>`07_challenge_compare.jpg` | **1080×1920 px（9:16，满足 AGC 最低尺寸与宽高比要求）**，JPG，顶部状态栏与底部手势条已裁除、主体等比居中，单张 199~317 KB（<5 MB） | ✅ 已就绪 |
 | 隐私政策（公网 URL） | `docs/privacy.html`、`docs/index.html`、`docs/PRIVACY.md` | GitHub Pages：`https://andoudou188188.github.io/BeautyMe/privacy.html` | ⏳ 已更新联网与明星库说明，待推送后核验 |
 | 上架安装包（发布签名） | `build/outputs/default/BeautyMe-default-signed.app` | 应用安装包（.app），**releaseKey 签名，包名 `com.beauty.ayf`，版本 3.1.0/3000100** | ✅ 已构建（2026-12-23 08:44） |
-| 介绍视频 | `docs/store/video/app_demo_real.mp4` | **1080×1920 px（9:16，与截图比例一致）**，MP4（H.264），约 38 秒、10.2 MB（15 秒~2 分钟、<500 MB） | ✅ 已就绪 |
+| 介绍视频 | `docs/store/video/app_demo_real.mp4` | **1080×1920 px（9:16，与截图比例一致）**，MP4（H.264），约 57 秒、15.8 MB（15 秒~2 分钟、<500 MB） | ✅ 已就绪 |
 | 应用内显式标识截图 | docs/store/aigc_explicit_label.jpg | 1080×1920 结果页截图，图片左下角含「AI生成」标识；应用不保存/导出 AI 图片，不涉及文件元数据 | ✅ 已就绪 |
 
 > 说明：`docs/store/` 为应用市场私有材料目录；v3.1.0 的截图与介绍视频已按新版界面（相似明星默认首项 + 新版快门）生成完毕，可直接上传。
@@ -36,9 +36,9 @@
 
 > 截图中的人像为**演示用样例**（拍摄自屏幕画面 / 演示场景），非真实用户数据，仅用于展示评分与美颜效果。
 
-### 介绍视频内容说明（约 38 秒，真机录屏）
+### 介绍视频内容说明（约 57 秒，真机录屏）
 
-- 文件：`docs/store/video/app_demo_real.mp4`（**1080×1920（9:16），真机录屏处理版（顶部状态栏与底部手势栏已裁除、主体等比居中），MP4 / H.264，约 38 秒，10.2 MB**）
+- 文件：`docs/store/video/app_demo_real.mp4`（**1080×1920（9:16），真机录屏处理版（顶部状态栏与底部手势栏已裁除、主体等比居中），MP4 / H.264，约 57 秒，15.8 MB**）
 - 内容：真机连续录屏，完整演示「实时取景评分 → 相似明星（人脸相似 / 当前造型）→ 人脸详情卡（7 维评分 / AI 心情）→ 美颜滑杆调节 → 颜值挑战前后对比」核心流程，画面与商店截图方向一致。
 - 用途：AGC「应用介绍视频」；同一文件也可作为「审核录屏」上传。
 
@@ -95,7 +95,7 @@ https://andoudou188188.github.io/BeautyMe/privacy.html
 | 隐私政策 URL | `https://andoudou188188.github.io/BeautyMe/privacy.html` |
 | 应用图标 | `docs/store/icon_216.png`（216×216 PNG） |
 | 应用截图 | `docs/store/screenshots/` 7 张，1080×1920（9:16），JPG，顶部状态栏与手势条已裁除、主体等比居中，单张 199~317KB |
-| 介绍视频 | `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，MP4/H.264，约 38 秒，10.2MB） |
+| 介绍视频 | `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，MP4/H.264，约 57 秒，15.8MB） |
 | 支持设备 | 手机 |
 | CPU 架构 | arm64-v8a |
 
@@ -265,7 +265,7 @@ https://andoudou188188.github.io/BeautyMe/privacy.html
 - [x] **release 发布 Profile `.p7b` 已安装**（`D:\beautyRelease.p7b` → `..._release=.p7b`，`bundle-name` 为 `com.beauty.ayf`，构建验证通过）
 - [ ] 应用图标 `docs/store/icon_216.png`（216×216 PNG）已上传
 - [ ] 应用截图按 v3.1.0 上传：`docs/store/screenshots/` 7 张（1080×1920，9:16，状态栏与手势条已裁除：实时取景 · 7 维 · AI 气质 · 人脸相似 · 相似排行榜 · 美颜面板 · 挑战前后对比）
-- [ ] 介绍视频 `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，状态栏与手势条已裁除，MP4/H.264，约 38 秒，10.2 MB）已上传（可同时用作审核录屏）
+- [ ] 介绍视频 `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，状态栏与手势条已裁除，MP4/H.264，约 57 秒，15.8 MB）已上传（可同时用作审核录屏）
 - [ ] 一句话简介已填 ≤25 字版本：`端侧 AI 颜值评分，自然美颜相机`
 - [x] 应用内显式标识截图已生成：docs/store/aigc_explicit_label.jpg（1080×1920，含左下角「AI生成」）；上传至「版权信息」（无导出，无需说明函）
 - [ ] 隐私政策 URL 可访问且内容为 v3.1.0（已加入联网/明星库/相册副本说明；需推送仓库并核验 HTTP 200）
@@ -291,7 +291,7 @@ docs/store/
 │   ├── 06_beauty_panel.jpg         # 美颜面板（光滑/大眼/瘦脸）
 │   └── 07_challenge_compare.jpg    # 颜值挑战 · 前后对比
 └── video/
-    └── app_demo_real.mp4       # 介绍视频（1080×1920，9:16，约 38s，10.2MB）
+    └── app_demo_real.mp4       # 介绍视频（1080×1920，9:16，约 57s，15.8MB）
 ```
 
 

@@ -21,7 +21,7 @@ export struct GalleryButton {
     }
     .width(52).height(52)
     .borderRadius(26)     // 这里是圆形按钮，保留圆形
-    .backgroundColor('rgba(15,15,15,0.35)')
+    .backgroundColor('rgba(18,16,20,0.72)')
     .backdropBlur(10)
     .border({ width: 1.5, color: 'rgba(255,107,138,0.65)' })
     .onClick(() => { this.onTap(); })
@@ -43,16 +43,16 @@ export struct CameraSwitchButton {
       } else {
         SymbolGlyph($r('sys.symbol.camera_fill'))
           .fontSize(22)
-          .fontColor(['#50AAFF'])
+          .fontColor(['#A8D4FF'])
       }
       Text(this.camPos === 1 ? '前置' : '后置')
         .fontSize(12)
-        .fontColor(this.camPos === 1 ? '#00EBB2' : '#50AAFF')
+        .fontColor(this.camPos === 1 ? '#00EBB2' : '#A8D4FF')
     }
     .width(52).height(52)
     .borderRadius(26)     // 圆形按钮
     .justifyContent(FlexAlign.Center)
-    .backgroundColor('rgba(15,15,15,0.35)')
+    .backgroundColor('rgba(18,16,20,0.72)')
     .backdropBlur(10)
     .border({ width: 1.5, color: this.camPos === 1 ?
       'rgba(0,235,178,0.65)' : 'rgba(80,170,255,0.65)' })

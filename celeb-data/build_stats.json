@@ -1,14 +1,17 @@
 {
- "updated": "2026-12-23 14:07:04",
- "category_counts": {},
+ "updated": "2026-12-23 15:35:49",
+ "category_counts": {
+  "entertainment": 1767
+ },
  "tasks": {
   "target_size": 3000,
-  "total": 2772,
-  "gap": 228,
-  "entertainment": 0,
-  "entertainment_ratio": 0.0,
-  "target_entertainment_ratio": 0.8,
-  "entertainment_gap": 2400
+  "total": 1767,
+  "gap": 1233,
+  "entertainment": 1767,
+  "entertainment_ratio": 1.0,
+  "target_entertainment_ratio": 1.0,
+  "entertainment_gap": 1233
  },
- "purged": {}
+ "purged": {},
+ "purged_total": 0
 }

@@ -91,7 +91,7 @@ export struct StarDbStatus {
       Row({ space: 8 }) {
         Text(this.ready ? `明星库 ${this.count} 位` : '明星库未就绪')
           .fontSize(12)
-          .fontColor(this.ready ? 'rgba(255,255,255,0.78)' : '#FFC857')
+          .fontColor(this.ready ? '#FFFFFF' : '#FFC857')
         if (this.hasNew) {
           Text('有新版本')
             .fontSize(12)
@@ -105,16 +105,16 @@ export struct StarDbStatus {
             LoadingProgress()
               .width(14)
               .height(14)
-              .color('#FF8FB1')
+              .color('#FFB3C9')
             Text('更新中…')
               .fontSize(12)
-              .fontColor('#FF8FB1')
+              .fontColor('#FFB3C9')
           }
         } else {
           Text('更新明星数据库')
             .fontSize(12)
             .fontWeight(FontWeight.Medium)
-            .fontColor('#FF8FB1')
+            .fontColor('#FFB3C9')
             .onClick(() => { this.onUpdate(); })
         }
       }
@@ -134,7 +134,7 @@ export struct StarDbStatus {
       if (this.status !== '') {
         Text(this.status)
           .fontSize(12)
-          .fontColor(this.pending ? '#FFC857' : 'rgba(255,255,255,0.78)')
+          .fontColor(this.pending ? '#FFC857' : '#FFFFFF')
           .maxLines(2)
           .textAlign(TextAlign.Center)
           .width(this.rowW)
@@ -142,5 +142,8 @@ export struct StarDbStatus {
       }
     }
     .alignItems(HorizontalAlign.Center)
+    .padding({ left: 12, right: 12, top: 8, bottom: 6 })
+    .borderRadius(10)
+    .backgroundColor('rgba(18,16,20,0.72)')
   }
 }

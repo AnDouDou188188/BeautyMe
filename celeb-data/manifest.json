@@ -14264,5 +14264,355 @@
   "gender": 0,
   "country": 0,
   "era": 1
+ },
+ {
+  "name": "李美静",
+  "photo": "photos/002038_李美静.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "周正荣",
+  "photo": "photos/002039_周正荣.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "周梅森",
+  "photo": "photos/002040_周梅森.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴小杰",
+  "photo": "photos/002041_吴小杰.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴雨婵",
+  "photo": "photos/002042_吴雨婵.jpg",
+  "gender": 0,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "吴心缇",
+  "photo": "photos/002043_吴心缇.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴心平",
+  "photo": "photos/002044_吴心平.jpg",
+  "gender": 1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "吴心越",
+  "photo": "photos/002045_吴心越.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴佳薇",
+  "photo": "photos/002046_吴佳薇.jpg",
+  "gender": 0,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "吴雅文",
+  "photo": "photos/002047_吴雅文.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "吴雅雯",
+  "photo": "photos/002048_吴雅雯.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴志良",
+  "photo": "photos/002049_吴志良.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴建常",
+  "photo": "photos/002050_吴建常.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "吴文东",
+  "photo": "photos/002051_吴文东.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴国辉",
+  "photo": "photos/002052_吴国辉.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴美慧",
+  "photo": "photos/002053_吴美慧.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴永忠",
+  "photo": "photos/002054_吴永忠.jpg",
+  "gender": 1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "吴云松",
+  "photo": "photos/002055_吴云松.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴云东",
+  "photo": "photos/002056_吴云东.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴云峰",
+  "photo": "photos/002057_吴云峰.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "吴秋雨",
+  "photo": "photos/002058_吴秋雨.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴杰强",
+  "photo": "photos/002059_吴杰强.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴俊全",
+  "photo": "photos/002060_吴俊全.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴秀章",
+  "photo": "photos/002061_吴秀章.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴宝玲",
+  "photo": "photos/002062_吴宝玲.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴宝国",
+  "photo": "photos/002063_吴宝国.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "吴世璠",
+  "photo": "photos/002064_吴世璠.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 1
+ },
+ {
+  "name": "吴世飞",
+  "photo": "photos/002065_吴世飞.jpg",
+  "gender": 1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "吴平",
+  "photo": "photos/002066_吴平.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "吴平生",
+  "photo": "photos/002067_吴平生.jpg",
+  "gender": 1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "吴清高",
+  "photo": "photos/002068_吴清高.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴兰梅",
+  "photo": "photos/002069_吴兰梅.jpg",
+  "gender": 0,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "吴紫云",
+  "photo": "photos/002070_吴紫云.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "吴紫萱",
+  "photo": "photos/002071_吴紫萱.jpg",
+  "gender": 0,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "吴紫怡",
+  "photo": "photos/002072_吴紫怡.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴紫妍",
+  "photo": "photos/002073_吴紫妍.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴梅生",
+  "photo": "photos/002074_吴梅生.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "吴竹筠",
+  "photo": "photos/002075_吴竹筠.jpg",
+  "gender": 1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "吴竹青",
+  "photo": "photos/002076_吴竹青.jpg",
+  "gender": 0,
+  "country": 2,
+  "era": 0
+ },
+ {
+  "name": "郑一泓",
+  "photo": "photos/002077_郑一泓.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "郑天挺",
+  "photo": "photos/002078_郑天挺.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 1
+ },
+ {
+  "name": "郑天寿",
+  "photo": "photos/002079_郑天寿.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "郑佳君",
+  "photo": "photos/002080_郑佳君.jpg",
+  "gender": -1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "郑嘉怡",
+  "photo": "photos/002081_郑嘉怡.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "郑嘉瑜",
+  "photo": "photos/002082_郑嘉瑜.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "郑美思",
+  "photo": "photos/002083_郑美思.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "郑丽娜",
+  "photo": "photos/002084_郑丽娜.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "郑建辉",
+  "photo": "photos/002085_郑建辉.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "郑华娟",
+  "photo": "photos/002086_郑华娟.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "郑雪健",
+  "photo": "photos/002087_郑雪健.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
  }
 ]

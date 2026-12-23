@@ -16,7 +16,7 @@
 | 应用图标（高清备份） | `docs/store/icon_1024.png` | 1024×1024 PNG，供官网 / 其他渠道使用 | ✅ 已就绪 |
 | 应用截图（6 张，要求 3~10 张） | `docs/store/screenshots/01_live_scan.jpg`<br>`02_score_result.jpg`<br>`03_similarity_result.jpg`<br>`04_detail_7dim.jpg`<br>`05_detail_mood.jpg`<br>`06_challenge_compare.jpg` | **1080×1920 px（9:16，满足 AGC 最低尺寸与宽高比要求）**，JPG，顶部状态栏与底部手势条已裁除、主体等比居中，单张 218~341 KB（<5 MB） | ✅ 已就绪 |
 | 隐私政策（公网 URL） | `docs/privacy.html`、`docs/index.html`、`docs/PRIVACY.md` | GitHub Pages：`https://andoudou188188.github.io/BeautyMe/privacy.html` | ⏳ 已更新联网与明星库说明，待推送后核验 |
-| 上架安装包（发布签名） | `build/outputs/default/BeautyMe-default-signed.app` | 应用安装包（.app），**releaseKey 签名，包名 `com.beauty.ayf`，版本 3.1.0/3000100** | ⏳ 待按 3.1.0 重新构建 |
+| 上架安装包（发布签名） | `build/outputs/default/BeautyMe-default-signed.app` | 应用安装包（.app），**releaseKey 签名，包名 `com.beauty.ayf`，版本 3.1.0/3000100** | ✅ 已构建（2026-12-23 08:44） |
 | 介绍视频 | `docs/store/video/app_demo_real.mp4` | **1080×1920 px（9:16，与截图比例一致）**，MP4（H.264），约 53 秒、11.0 MB（15 秒~2 分钟、<500 MB） | ✅ 已就绪 |
 | 应用内显式标识截图 | docs/store/aigc_explicit_label.jpg | 1080×1920 结果页截图，图片左下角含「AI生成」标识；应用不保存/导出 AI 图片，不涉及文件元数据 | ✅ 已就绪 |
 
@@ -196,11 +196,13 @@ https://andoudou188188.github.io/BeautyMe/privacy.html
 
 **整改一：图库入口（已完成）**——点图库图标拉起系统图库选择器选中照片，端侧识别全部人脸并绘制 106 点连线框，默认选中主脸、点任意人脸切换三页签详情，可一键「返回相机」。
 
-**整改二/三：资质备注（提交时粘贴到「版本信息 → 应用审核信息 → 备注栏」，≤300 字）**：
+**应用审核信息 · 备注栏（限 300 字，可直接粘贴，实测 267 字）**：
 
 ```
-1.已修复图库入口：点图库图标可拉起系统相册选照片，本地完成评分并展示结果，可一键返回相机。2.本应用无AI文本生成模块：无大模型、无文本生成服务、无信息发布与即时通讯；「AI生成」标识仅针对本地处理的人脸评分与美颜图（仅本机展示，不保存不导出），建议文案为本地固定规则模板，不涉及《安全评估报告》。3.应用无账号体系（无注册登录）、无发布与即时通讯，结果仅本机展示不传播，不涉及真实身份认证。全部处理本地完成、不联网。
+1、全部人脸检测、评分、美颜与明星比对均在设备本地完成，不上传、不保存用户人脸图像与特征，无账号、无广告、无第三方统计SDK。2、仅申请相机权限与联网下载公开明星库，不申请麦克风/位置/存储权限，首启须同意隐私政策。3、本应用无AI文本生成：无大模型、无信息发布与即时通讯，「AI生成」标识仅针对本机展示的人脸评分与美颜图，不保存不导出，不涉及《安全评估报告》。4、相似明星库仅收录正面公众人物（以演艺圈为主），已排除劣迹艺人、被调查人物、敏感人物、政治军事人物及非人物词条，应用内标注「娱乐参考，不代表本人」，并保留权利人下架通道。
 ```
+
+> 说明：本版本已修复图库入口（点图库图标可拉起系统相册选图，本地评分并展示，可一键返回相机），且应用无账号体系、无发布与即时通讯，结果仅本机展示不传播，不涉及真实身份认证。
 
 ### 3.8 人工智能生成合成内容标识说明（版权信息上传）
 
@@ -241,7 +243,7 @@ https://andoudou188188.github.io/BeautyMe/privacy.html
 
 ## 四、提审前自查清单
 
-- [x] `BeautyMe-default-signed.app` 已构建（release 签名，`build/outputs/default/`，约 86 MB，2026-12-22 21:18）；待上传 AGC
+- [x] `BeautyMe-default-signed.app` 已构建（release 签名，`build/outputs/default/`，约 94.5 MB，2026-12-23 08:44，含清理后明星库）；待上传 AGC
 - [x] **release 发布 Profile `.p7b` 已安装**（`D:\beautyRelease.p7b` → `..._release=.p7b`，`bundle-name` 为 `com.beauty.ayf`，构建验证通过）
 - [ ] 应用图标 `docs/store/icon_216.png`（216×216 PNG）已上传
 - [ ] 应用截图按 v3.1.0 上传：`docs/store/screenshots/` 6 张（1080×1920，9:16，状态栏与手势条已裁除，实时取景 · 颜值评分 · 人脸相似 · 7 维 · AI 心情 · 挑战前后对比）

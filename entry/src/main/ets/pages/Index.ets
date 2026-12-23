@@ -3092,13 +3092,13 @@ struct Index {
           .maxLines(2)
       }
 
-      // ★ 数据来源与免责声明（审核关注：公众人物照片仅作趣味比对）
-      Text('明星照片来自公开资料，仅作娱乐参考，不代表本人')
+      // ★ 数据来源与免责声明（审核关注：公众人物照片仅作趣味比对 + 库内容规则）
+      Text('明星照片来自公开资料，仅作娱乐参考，不代表本人；明星库仅收录正面公众人物')
         .fontSize(11)
         .fontColor('rgba(255,255,255,0.52)')
         .width('100%')
         .textAlign(TextAlign.Center)
-        .maxLines(1)
+        .maxLines(2)
         .margin({ top: 2 })
 
       Row({ space: 10 }) {

@@ -14,21 +14,19 @@
 
 所有推理均在**设备本地**完成，无网络、无云端，人脸数据不出手机。
 
-### 截图
+### 截图（1080 × 1920，9:16，已裁除状态栏）
 
-| 实时评分 | 详情卡 · 7 维评分 | 详情卡 · AI 气质 |
+| 实时取景 · 相似明星 | 颜值评分 | 相似明星 · 人脸相似 |
 |---|---|---|
-| ![评分](docs/store/screenshots/01_live_score.jpg) | ![7维](docs/store/screenshots/02_detail_7dim.jpg) | ![气质](docs/store/screenshots/03_detail_temperament.jpg) |
+| ![取景](docs/store/screenshots/01_live_scan.jpg) | ![评分](docs/store/screenshots/02_score_result.jpg) | ![相似](docs/store/screenshots/03_similarity_result.jpg) |
 
-| 详情卡 · AI 心情 | 美颜面板 | 相册照片评分 |
+| 详情卡 · 7 维评分 | 详情卡 · AI 心情 | 颜值挑战 · 前后对比 |
 |---|---|---|
-| ![心情](docs/store/screenshots/04_detail_mood.jpg) | ![美颜](docs/store/screenshots/05_beauty_panel.jpg) | ![相册](docs/store/screenshots/06_photo_import.jpg) |
+| ![7维](docs/store/screenshots/04_detail_7dim.jpg) | ![心情](docs/store/screenshots/05_detail_mood.jpg) | ![对比](docs/store/screenshots/06_challenge_compare.jpg) |
 
-| 挑战结果（前后对比） | 挑战处理中 |
-|---|---|
-| ![结果](docs/store/screenshots/07_challenge_result.jpg) | ![处理中](docs/store/screenshots/08_challenge_processing.jpg) |
+> 截图为真机 1080 × 2440 截图，已裁除顶部状态栏与底部手势条，主体等比居中为 **1080 × 1920（9:16，满足 AGC 最低尺寸与宽高比要求）**，输出到 `docs/store/screenshots/`（6 张，JPG，单张 <5 MB）。
+> 介绍视频：`docs/store/video/app_demo_real.mp4`（1080 × 1920，9:16，MP4/H.264，约 53 秒，约 11 MB）。
 
-> 截图为真机 1080 × 2440 截图，已裁除顶部状态栏并等比居中 + 两侧模糊背景填充为 **1080 × 1920（9:16，满足 AGC 最低尺寸与宽高比要求）**，输出到 `docs/store/screenshots/`，可直接用于应用市场上架。
 
 ### 核心功能
 
@@ -118,11 +116,25 @@ entry/src/main/
 - 所有人脸分析与美颜处理均在**设备本地**完成，不上传、不远程存储、不共享任何人脸数据、照片或评分。
 - 结果页图片左下角显示「AI生成」显式标识；应用不提供保存 / 导出，不写入文件元数据。
 
+### 相似明星数据库规则
+
+「相似明星」内置库由 `tools/celeb_db_builder.py` 生成，内容规则集中在 `tools/celeb_policy.py`：
+
+- **只收录正面公众人物**：以娱乐圈 / 演艺圈（演员、歌手、导演、模特、主持人、偶像）为主，
+  辅以体育、科学、商业、文化艺术领域代表人物，目标占比 **娱乐圈 ≥ 80%**。
+- **永久排除**：劣迹艺人（违法 / 涉毒 / 偷税 / 失德）、被调查或落马人物、敏感人物、
+  政治与军事人物、宗教人物，以及网站 / 赛事 / 定理等非人物词条。
+- **清理与体检**：`python tools/celeb_db_audit.py`（只体检）/ `--apply`（按规则清理 celebs.db、manifest 与照片）。
+- **规模与补差**：目标 3000 位，当前库内 1988 位，构建脚本会持续按规则补足；
+  统计结果写入 `celeb-data/build_stats.json`。
+- 库文件 `celeb-data/celebs.db` 使用 RC4 加密，密钥在 Python / C++ 两侧均以掩码形式存放，仓库中不出现明文。
+
 ### 应用市场材料
 
 - 提审清单与文案：`docs/AGC提审材料.md`
-- 商店素材：`docs/store/`（图标 216 / 1024、8 张 1080×1920 截图、1080×1920 介绍视频）
+- 商店素材：`docs/store/`（图标 216 / 1024、6 张 1080×1920 截图、1080×1920 介绍视频）
 - 发布说明：`docs/HUAWEI_APPGALLERY_RELEASE.md`
+
 
 ---
 
@@ -132,21 +144,19 @@ entry/src/main/
 
 All inference runs **on-device**: no network, no cloud, and no face data ever leaves the phone.
 
-### Screenshots
+### Screenshots (1080 × 1920, 9:16, status bar cropped)
 
-| Live score | Detail card · 7 sub-scores | Detail card · AI vibe |
+| Live scan · similar celebrity | Face score | Similarity result |
 |---|---|---|
-| ![Score](docs/store/screenshots/01_live_score.jpg) | ![7dim](docs/store/screenshots/02_detail_7dim.jpg) | ![Vibe](docs/store/screenshots/03_detail_temperament.jpg) |
+| ![Scan](docs/store/screenshots/01_live_scan.jpg) | ![Score](docs/store/screenshots/02_score_result.jpg) | ![Similar](docs/store/screenshots/03_similarity_result.jpg) |
 
-| Detail card · AI mood | Beauty panel | Photo import |
+| Detail card · 7 sub-scores | Detail card · AI mood | Challenge · before/after |
 |---|---|---|
-| ![Mood](docs/store/screenshots/04_detail_mood.jpg) | ![Beauty](docs/store/screenshots/05_beauty_panel.jpg) | ![Photo](docs/store/screenshots/06_photo_import.jpg) |
+| ![7dim](docs/store/screenshots/04_detail_7dim.jpg) | ![Mood](docs/store/screenshots/05_detail_mood.jpg) | ![Compare](docs/store/screenshots/06_challenge_compare.jpg) |
 
-| Challenge result | Challenge processing |
-|---|---|
-| ![Result](docs/store/screenshots/07_challenge_result.jpg) | ![Processing](docs/store/screenshots/08_challenge_processing.jpg) |
+> Captured on a real device at 1080 × 2440, status bar and gesture bar cropped, then centered to **1080 × 1920 (9:16)** in `docs/store/screenshots/` (6 JPGs, <5 MB each), ready for app-store submission.
+> Demo video: `docs/store/video/app_demo_real.mp4` (1080 × 1920, 9:16, MP4/H.264, ~53 s, ~11 MB).
 
-> Captured on a real device at 1080 × 2440, status bar cropped, then centered and side-padded with a blurred background to **1080 × 1920 (9:16)** in `docs/store/screenshots/`, ready for app-store submission.
 
 ### Features
 

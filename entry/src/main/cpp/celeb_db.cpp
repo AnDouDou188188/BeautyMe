@@ -13,8 +13,21 @@ namespace celeb_db {
 
 namespace {
 
-// ★ 与 tools/celeb_db_builder.py 中 RC4_KEY 完全一致；修改需双方同步
-const char kKey[] = "BeautyMe-Celeb-2026";
+// ★ 口令不明文落盘：掩码字节 + 逐字节异或还原，结果与
+//   tools/celeb_db_builder.py 的 RC4_KEY 完全一致；修改需双方同步
+constexpr uint8_t kKeyMask = 0x5A;
+constexpr uint8_t kKeyMasked[] = {
+    24, 63, 59, 47, 46, 35, 23, 63, 119, 25, 63, 54, 63, 56, 119, 104, 106, 104, 108
+};
+constexpr size_t kKeyLen = sizeof(kKeyMasked);
+
+std::string Key() {
+    std::string k(kKeyLen, '\0');
+    for (size_t i = 0; i < kKeyLen; ++i) {
+        k[i] = static_cast<char>(kKeyMasked[i] ^ kKeyMask);
+    }
+    return k;
+}
 constexpr char kMagicV1[8] = {'B', 'M', 'C', 'E', 'L', 'E', 'B', '1'};
 constexpr char kMagicV2[8] = {'B', 'M', 'C', 'E', 'L', 'E', 'B', '2'};
 constexpr char kMagicV3[8] = {'B', 'M', 'C', 'E', 'L', 'E', 'B', '3'};
@@ -149,7 +162,8 @@ int Sanity() {
 int Load(const uint8_t *enc, size_t len) {
     if (!enc || len < 20) return 0;
     std::vector<uint8_t> plain(len);
-    Rc4(reinterpret_cast<const uint8_t *>(kKey), sizeof(kKey) - 1, enc, len, plain.data());
+    const std::string key = Key();
+    Rc4(reinterpret_cast<const uint8_t *>(key.data()), key.size(), enc, len, plain.data());
 
     const bool v3 = std::memcmp(plain.data(), kMagicV3, 8) == 0;
     const bool v2 = std::memcmp(plain.data(), kMagicV2, 8) == 0;

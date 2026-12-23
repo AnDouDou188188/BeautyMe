@@ -80,6 +80,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 2、结果仅代表模型计算的特征相似程度，不代表、不暗示任何公众人物本人，不构成身份认定或商业代言；
 3、应用内结果页固定展示「明星照片来自公开资料，仅作娱乐参考，不代表本人」；
 4、如相关权利人认为某张照片不宜使用，可通过隐私政策页联系方式联系我们，我们会及时下架或替换。
+5、明星库仅收录正面公众人物（以演艺圈为主），已永久排除劣迹艺人、被调查/落马人物、敏感人物、政治与军事人物及非人物词条，并保留权利人下架通道。
 
 主要功能：
 1、实时颜值评分：前置 / 后置摄像头实时取景，约每 0.5 秒检测并评分画面中的人脸；单行信息胶囊显示「分数 · 性别年龄 · 距离 · 瞳距」，不遮挡取景；
@@ -118,7 +119,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 10、保留 v2.x 能力：实时颜值评分、7 分项、AI 气质/心情、自然级美颜、颜值挑战前后对比、相册导入评分、眼镜提示与首启隐私同意弹窗。
 ```
 
-> 商店截图与介绍视频需按 **v3.1.0** 重新截取，建议覆盖：相似明星·人脸相似结果页、相似明星·当前造型页、Top10 排行榜、明星库更新中、主界面新版快门与模式条、相册跳选上次照片、7 维详情、美颜面板、挑战前后对比。由发布者手工补充到 `docs/store/screenshots/` 与 `docs/store/video/`。
+> 商店截图与介绍视频已按 **v3.1.0** 完成：6 张截图 + 1 段介绍视频，均为 1080×1920（9:16），输出到 `docs/store/screenshots/` 与 `docs/store/video/`。
 
 ### 3.4 应用图标（正式图标，单独文件供上传）
 
@@ -139,8 +140,25 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 | 年龄分级 | 12+（含人脸颜值评分，不含身份识别；无不良内容） |
 | 隐私政策 URL | `https://andoudou188188.github.io/BeautyMe/privacy.html` |
 | 应用图标 | `docs/store/icon_216.png`（216×216 PNG，单独文件供上传） |
-| 应用截图 | **需按 v3.1.0 重新截取**：`docs/store/screenshots/` 下 8 张 **1080×1920（9:16，满足 AGC 最低尺寸与宽高比要求）** JPG（顶部状态栏裁除、主体等比居中 + 两侧模糊填充，单张 <5MB）。建议覆盖：实时评分、相似明星结果页、Top10 排行榜、明星库更新、详情卡、美颜面板、相册导入、挑战前后对比 |
-| 介绍视频 | `docs/store/video/app_demo_real.mp4`（**1080×1920（9:16），真机录屏处理版（顶部状态栏已裁除、主体等比居中 + 两侧高斯模糊填充），MP4/H.264，约 39 秒，19.5MB**；同一文件可作审核录屏） |
+| 应用截图 | `docs/store/screenshots/` 下 6 张 **1080×1920（9:16，满足 AGC 最低尺寸与宽高比要求）** JPG（顶部状态栏与底部手势条已裁除、主体等比居中，单张 218~341 KB <5MB）：`01_live_scan` 实时取景·相似明星、`02_score_result` 颜值评分、`03_similarity_result` 人脸相似、`04_detail_7dim` 7 维评分、`05_detail_mood` AI 心情、`06_challenge_compare` 颜值挑战前后对比 |
+| 介绍视频 | `docs/store/video/app_demo_real.mp4`（**1080×1920（9:16），真机录屏处理版（顶部状态栏与底部手势条已裁除、主体等比居中），MP4/H.264，约 53 秒，11.0MB**；同一文件可作审核录屏） |
+
+### 3.6 相似明星数据库内容规则（审核关注点，建议在说明中引用）
+
+「相似明星」仅做**人脸特征的趣味相似度比对**，为降低内容风险，数据库在生成端即执行固定规则（`tools/celeb_policy.py`）：
+
+| 规则 | 说明 |
+|---|---|
+| 只收录正面公众人物 | 以娱乐圈 / 演艺圈为主（演员、歌手、导演、模特、主持人、偶像），辅以体育、科学、商业、文化艺术代表人物；娱乐圈目标占比 ≥80% |
+| 永久排除负面与敏感人物 | 劣迹艺人（违法 / 涉毒 / 偷税 / 失德被官方点名）、被调查或落马人物、敏感人物、政治与军事人物、宗教人物 |
+| 排除非人物词条 | 网站、赛事、定理、地名、影视作品等噪声词条不入库 |
+| 名单与简介双重校验 | 姓名黑名单 + 百度百科简介关键词分类，构建时与写入前各校验一次 |
+| 可审计、可清理 | `python tools/celeb_db_audit.py` 只体检；`--apply` 按规则剔除 `celebs.db` / `manifest.json` / 照片并同步名单 |
+| 规模与结构 | 目标 3000 位；本轮已剔除 171 位负面/敏感/噪声条目，库内剩余 1988 位，缺口由构建脚本按规则持续补足，统计写入 `celeb-data/build_stats.json` |
+| 数据安全 | `celebs.db` 为 RC4 加密二进制，密钥在 Python / C++ 两侧均以掩码形式存放，仓库不含明文口令 |
+| 应用内声明 | 相似明星页固定展示「明星照片来自公开资料，仅作娱乐参考，不代表本人」「AI 生成 · 娱乐参考 · 非心理测评」 |
+
+> 权利人下架通道：如公众人物本人或权利人提出异议，可通过隐私政策中的联系方式申请移除，我们会在收到通知后删除对应条目与照片。
 
 ## 四、AGC 上架操作清单
 
@@ -154,8 +172,8 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
    - 年龄分级问卷如实勾选「含人脸颜值评分、无身份识别」。
 6. 上传素材：
    - 应用图标 216×216 PNG：`docs/store/icon_216.png`；
-   - 应用截图 3~10 张（本应用 8 张，1080×1920，9:16，状态栏已裁除）：按 01→08 上传 `docs/store/screenshots/`；
-   - 介绍视频：`docs/store/video/app_demo_real.mp4`（1080×1920，9:16，约 39 秒，19.5MB）。
+   - 应用截图 3~10 张（本应用 6 张，1080×1920，9:16，状态栏与手势条已裁除）：按 `01_live_scan` → `06_challenge_compare` 顺序上传 `docs/store/screenshots/`；
+   - 介绍视频：`docs/store/video/app_demo_real.mp4`（1080×1920，9:16，约 53 秒，11.0MB）。
 7. 提交审核。审核常见关注点：
    - 权限描述与实际用途一致（仅相机，见第五节）；
    - 隐私政策首屏可及，且应用内有人脸数据处理说明；
@@ -178,8 +196,8 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 - [x] 隐私政策文件 `docs/PRIVACY.md`（中英双语）+ `docs/privacy.html` + `docs/index.html` 已更新联网权限与明星库说明
 - [x] 应用图标：`docs/store/icon_216.png`（216×216）与 `docs/store/icon_1024.png`（1024×1024）单独出图，品牌字标 FaceAiTest；桌面分层图标前景 1024 高清重绘，与商店图标视觉统一
 - [x] 明星照片合规：应用内固定展示「明星照片来自公开资料，仅作娱乐参考，不代表本人」；提审材料含素材来源与权利人下架通道说明
-- [ ] 商店截图：需按 v3.1.0 重新截取（新增「相似明星」结果页 / Top10 排行榜 / 明星库更新 / 新版渐变快门），8 张 1080×1920（9:16），替换 `docs/store/screenshots/`
-- [ ] 介绍视频：按 v3.1.0 重录或补录「相似明星」流程（1080×1920，9:16，MP4/H.264），替换 `docs/store/video/app_demo_real.mp4`
+- [x] 商店截图：已按 v3.1.0 生成 6 张 1080×1920（9:16，状态栏与手势条已裁除），位于 `docs/store/screenshots/`
+- [x] 介绍视频：已生成 `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，MP4/H.264，约 53 秒，11.0MB）
 - [x] AI 生成合成内容标识：结果页图片左下角显示「AI生成」显式标识；应用不导出 AI 图片，无需隐式元数据与说明函
 - [x] 应用内显式标识截图已生成 docs/store/aigc_explicit_label.jpg，上传至「开发者管理 → 分发 → 版本信息 → 版权信息」
 - [x] 发布包 `.app` 已构建：`build/outputs/default/BeautyMe-default-signed.app`（release 签名，`com.beauty.ayf` / 3.1.0 / 3000100，约 86 MB，2026-12-22 21:18）

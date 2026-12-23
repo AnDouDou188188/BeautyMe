@@ -1,0 +1,23 @@
+{
+ "updated": "2026-12-23 08:32:43",
+ "category_counts": {},
+ "tasks": {
+  "target_size": 3000,
+  "total": 1988,
+  "gap": 1012,
+  "entertainment": 0,
+  "entertainment_ratio": 0.0,
+  "target_entertainment_ratio": 0.8,
+  "entertainment_gap": 2400
+ },
+ "purged": {
+  "政治": 83,
+  "劣迹": 16,
+  "敏感": 9,
+  "军事": 37,
+  "噪音": 21,
+  "负面": 2,
+  "被查": 3
+ },
+ "purged_total": 171
+}

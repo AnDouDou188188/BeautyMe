@@ -20,6 +20,7 @@ BeautyMe 明星人脸库构建工具（图形化）
 """
 
 import argparse
+import base64
 import hashlib
 import json
 import math
@@ -46,7 +47,11 @@ except Exception:  # pragma: no cover
 # ============================================================
 # ★ 与 C++ / ArkTS 完全一致的常量
 # ============================================================
-RC4_KEY = b"BeautyMe-Celeb-2026"
+# ★ 口令不明文入库：Base64(掩码后的密钥) + 逐字节异或还原。
+#   与 entry/src/main/cpp/celeb_db.cpp 的 kKeyMasked 完全等价，改动必须两端同步。
+_KEY_MASK = 0x5A
+_KEY_B64 = "GD87Ly4jFz93GT82Pzh3aGpobA=="
+RC4_KEY = bytes(b ^ _KEY_MASK for b in base64.b64decode(_KEY_B64))
 DB_MAGIC = b"BMCELEB2"
 DB_MAGIC_V3 = b"BMCELEB3"
 DB_MAGIC_V1 = b"BMCELEB1"
@@ -72,6 +77,25 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
 HTTP_HEADERS = {"User-Agent": UA, "Accept-Language": "zh-CN,zh;q=0.9"}
 
 COUNTRIES = {"中国": 0, "亚洲": 1, "欧美": 2, "其他": 3}
+
+# ★ 内容合规策略：劣迹 / 被查 / 政治军事 / 敏感人物 + 非人物噪音，统一在 celeb_policy.py 维护
+try:
+    from celeb_policy import (ALLOWED_CATEGORIES, CATEGORY_LABEL, NOISE,
+                              TARGET_ENTERTAINMENT_RATIO, TARGET_SIZE,
+                              blocked_category, check as policy_check, classify_desc,
+                              report_tasks)
+except Exception:  # pragma: no cover - 以包方式导入时
+    from tools.celeb_policy import (ALLOWED_CATEGORIES, CATEGORY_LABEL, NOISE,
+                                    TARGET_ENTERTAINMENT_RATIO, TARGET_SIZE,
+                                    blocked_category, policy_check, classify_desc,
+                                    report_tasks)
+
+# 本轮构建的人物分类计数（写入 build_stats.json，用于计算娱乐圈占比）
+CATEGORY_COUNTS = {}
+
+
+def record_category(cat: str):
+    CATEGORY_COUNTS[cat] = CATEGORY_COUNTS.get(cat, 0) + 1
 
 # 常见姓氏（百家姓 + 高频姓），用于百度下拉词扩充
 SURNAMES = (
@@ -476,6 +500,13 @@ def judge_person(name: str, desc: str):
     if not desc:
         return None
     lead = desc.strip()
+    # ★ 合规策略优先：名单黑名单 / 非人物噪音 / 政治军事宗教涉案一律排除
+    cat_hit = blocked_category(name)
+    if cat_hit:
+        return None
+    keep, category, _reason = policy_check(name, lead[:400])
+    if not keep:
+        return None
     # 词条必须就是这个人本身（排除《作品》、姓氏、物品等词条）
     if not lead.startswith(name):
         return None
@@ -515,6 +546,7 @@ def judge_person(name: str, desc: str):
         era = 2 if not born or int(born.group(1)) < 1912 else 1
     elif born and int(born.group(1)) < 1949:
         era = 1
+    record_category(category)
     return (gender, country, era)
 
 
@@ -522,13 +554,20 @@ def load_names(path: Path):
     names, seen = [], set()
     if not path.exists():
         return names
+    skipped = 0
     for line in path.read_text(encoding="utf-8-sig").splitlines():
         n = line.strip()
         if not n or n.startswith("#") or n in seen:
             continue
+        if blocked_category(n):
+            skipped += 1
+            continue
         seen.add(n)
         names.append(n)
+    if skipped:
+        print(f"[名单] 已按合规策略跳过 {skipped} 个负面/敏感姓名（celeb_policy.py）")
     return names
+
 
 
 class NameExpander:
@@ -1543,6 +1582,18 @@ class Builder:
                 "gender": g, "country": c, "era": e, "used": len(feats)}
 
     def _save(self, records, repo_dir, cfg):
+        # ★ 合规兜底：历史库里若残留负面/敏感/非人物条目，写入前一律剔除
+        kept, purged = [], {}
+        for r in records:
+            cat = blocked_category(r["name"])
+            if cat:
+                purged[cat] = purged.get(cat, 0) + 1
+                continue
+            kept.append(r)
+        if purged:
+            self.log("[合规] 剔除负面/敏感/噪音条目：" +
+                     "、".join(f"{k} {v}" for k, v in purged.items()))
+        records = kept
         # ★ 入库前剔除"没有照片文件"的记录：库里的每一条都必须有经典照
         valid, dropped = [], 0
         for r in records:
@@ -1569,6 +1620,21 @@ class Builder:
                      "country": r["country"], "era": r["era"]} for r in records]
         (repo_dir / "manifest.json").write_text(
             json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+        # ★ 结构统计：娱乐圈占比 + 补差任务（供 docs / 审核材料引用）
+        try:
+            ent = CATEGORY_COUNTS.get("entertainment", 0)
+            stats = {
+                "updated": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "category_counts": dict(CATEGORY_COUNTS),
+                "tasks": report_tasks(len(records), ent),
+                "purged": purged,
+            }
+            (repo_dir / "build_stats.json").write_text(
+                json.dumps(stats, ensure_ascii=False, indent=1), encoding="utf-8")
+            self.log(f"[结构] 娱乐圈 {ent} 位 / 共 {len(records)} 位，"
+                     f"距目标 {stats['tasks']['gap']} 位")
+        except Exception as e:
+            self.log(f"[结构] 统计写入失败：{e}")
         self.log(f"[写入] celebs.db {len(db) / 1024:.1f} KB / {len(records)} 位明星（均有照片）")
         # ★ 版本号：App 用它判断"是否有新版数据库"（毫秒时间戳，单调递增）
         ver = {

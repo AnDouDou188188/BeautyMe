@@ -131,6 +131,14 @@ def print_report(total, hits, photos, stats):
     print("=" * 62)
 
 
+def prune_missing_photos(records, data_dir: Path):
+    """剔除没有最终照片的条目（缺字段 / 文件不存在 / 过小 / 解码失败 / 与他人重复图）。"""
+    before = len(records)
+    kept = db.prune_invalid_photo(records, data_dir, print)
+    dropped = before - len(kept)
+    return kept, dropped
+
+
 def apply_cleanup(data_dir: Path, names_file: Path, rawfile: Path,
                   category_map=None):
     db_path = data_dir / "celebs.db"
@@ -139,7 +147,10 @@ def apply_cleanup(data_dir: Path, names_file: Path, rawfile: Path,
         print(f"[跳过] 没有可读取的数据库：{db_path}")
         return 0
 
+    records, no_photo_count = prune_missing_photos(records, data_dir)
     kept, removed = [], {}
+    if no_photo_count:
+        removed.setdefault("无照片/重复图", []).append(f"{no_photo_count} 位")
     for r in records:
         cat = policy.blocked_category(r["name"])
         if not cat and category_map is not None:

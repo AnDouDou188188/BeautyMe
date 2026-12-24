@@ -154,7 +154,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 | 排除非人物词条 | 网站、赛事、定理、地名、影视作品等噪声词条不入库 |
 | 名单与简介双重校验 | 姓名黑名单 + 百度百科简介分类（只接受娱乐圈），构建时与写入前各校验一次 |
 | 可审计、可清理 | `python tools/celeb_db_audit.py` 只体检；`--apply` 按黑名单清理；`--apply --classify` 按百科简介只保留娱乐圈明星 |
-| 规模与结构 | 目标 3000 位；累计剔除 1176 位（黑名单 171 + 非娱乐圈 1005），当前 1767 位且全部为娱乐圈明星，缺口由构建脚本按规则持续补足，统计写入 `celeb-data/build_stats.json` |
+| 规模与结构 | 目标 3000 位；累计剔除 1296 位（黑名单 171 + 非娱乐圈 1005 + 无照片/重复图 120），当前 2294 位且全部为娱乐圈明星，缺口由构建脚本按规则持续补足，统计写入 `celeb-data/build_stats.json` |
 | 数据安全 | `celebs.db` 为 RC4 加密二进制，密钥在 Python / C++ 两侧均以掩码形式存放，仓库不含明文口令 |
 | 应用内声明 | 相似明星页固定展示「明星照片来自公开资料，仅作娱乐参考，不代表本人；明星库仅收录正面公众人物」「AI 生成 · 娱乐参考 · 非心理测评」 |
 
@@ -170,7 +170,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
    - 应用名称 / 一句话简介 / 应用介绍 / 新版本特性 / 分类 / 标签；
    - 隐私政策 URL（必须可公网访问，内容需覆盖相机权限用途、人脸数据处理方式、无网络无第三方 SDK 说明）。**完整隐私政策已备好：`docs/PRIVACY.md`（中英双语）与 `docs/privacy.html`（在线版）**；
    - 年龄分级问卷如实勾选「含人脸颜值评分、无身份识别」；
-   - **应用审核信息 → 备注栏（限 300 字，原文见 `docs/AGC提审材料.md` 3.9 节，267 字）**：本地处理不联网不上传、仅相机权限、无 AI 文本生成、明星库仅收录正面公众人物已排除劣迹/被查/敏感/政治军事人物。
+   - **应用审核信息 → 备注栏（限 300 字，原文见 `docs/AGC提审材料.md` 3.9 节，285 字）**：无账号/无发布 → 不涉及真实身份认证；无 AI 文本生成 → 无需《安全评估报告》；本地处理不上传；明星库仅收录娱乐圈明星。
 6. 上传素材：
    - 应用图标 216×216 PNG：`docs/store/icon_216.png`；
    - 应用截图 3~10 张（本应用 7 张，1080×1920，9:16，状态栏与手势条已裁除）：按 `01_live_scan` → `07_challenge_compare` 顺序上传 `docs/store/screenshots/`；
@@ -201,7 +201,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 - [x] 介绍视频：已生成 `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，MP4/H.264，约 57 秒，15.8MB）
 - [x] AI 生成合成内容标识：结果页图片左下角显示「AI生成」显式标识；应用不导出 AI 图片，无需隐式元数据与说明函
 - [x] 应用内显式标识截图已生成 docs/store/aigc_explicit_label.jpg，上传至「开发者管理 → 分发 → 版本信息 → 版权信息」
-- [x] 发布包 `.app` 已构建：`build/outputs/default/BeautyMe-default-signed.app`（release 签名，`com.beauty.ayf` / 3.1.0 / 3000100，约 91.4 MB，2026-12-23 15:41，含仅娱乐圈明星库（1767 位））
+- [x] 发布包 `.app` 已构建：`build/outputs/default/BeautyMe-default-signed.app`（release 签名，`com.beauty.ayf` / 3.1.0 / 3000100，约 99.6 MB，2026-12-24 17:59，含仅娱乐圈明星库（2294 位））
 - [ ] 发布包 `.app` 已上传 AGC
 - [ ] 隐私政策已推送 GitHub 并开启 Pages，提审前核验 URL 可访问（HTTP 200）
 - [ ] 真机验证：首启隐私弹窗（同意前无权限/无相机）→ 同意 → 允许相机 → 实时评分 → 详情卡 → 相似明星 → 美颜滑杆 → 颜值挑战 → 明星库更新

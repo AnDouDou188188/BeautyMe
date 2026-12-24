@@ -1,16 +1,17 @@
 {
- "updated": "2026-12-23 20:21:30",
- "category_counts": {
-  "entertainment": 2490
- },
+ "updated": "2026-12-24 17:57:25",
+ "category_counts": {},
  "tasks": {
   "target_size": 3000,
-  "total": 2417,
-  "gap": 583,
-  "entertainment": 2490,
-  "entertainment_ratio": 1.0302,
+  "total": 2294,
+  "gap": 706,
+  "entertainment": 0,
+  "entertainment_ratio": 0.0,
   "target_entertainment_ratio": 1.0,
-  "entertainment_gap": 510
+  "entertainment_gap": 3000
  },
- "purged": {}
+ "purged": {
+  "无照片/重复图": 1
+ },
+ "purged_total": 1
 }

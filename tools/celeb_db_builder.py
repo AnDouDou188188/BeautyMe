@@ -893,10 +893,69 @@ def feature_sanity(records, limit=120):
     return float(S.max(axis=1).mean())
 
 
+def prune_invalid_photo(records, repo_dir, log=print):
+    """剔除"没有最终照片"的明星：
+    1. photo 字段为空 / 文件不存在 / 文件过小 / 无法解码；
+    2. 多个人物共用同一张照片（重复图，说明其中一条并非本人最终照）。
+       同图时保留"文件名包含本人姓名且样本最多"的那条。
+    返回保留后的 records。"""
+    repo_dir = Path(repo_dir)
+    good, bad = [], []
+    for r in records:
+        rel = r.get("photo") or ""
+        p = repo_dir / rel if rel else None
+        ok = bool(rel) and p is not None and p.exists() and p.stat().st_size > 1024
+        if ok:
+            img = cv2.imdecode(np.fromfile(str(p), dtype=np.uint8), cv2.IMREAD_COLOR)
+            ok = img is not None
+        (good if ok else bad).append(r)
+
+    total_bad = len(bad)
+    if bad:
+        log(f"[清理] 删除 {len(bad)} 位无照片/损坏照片的明星："
+            + "、".join((r.get('name') or '?') for r in bad[:10])
+            + ("…" if len(bad) > 10 else ""))
+
+    # 同图去重
+    by_hash = {}
+    import hashlib
+    for r in good:
+        p = repo_dir / r["photo"]
+        try:
+            digest = hashlib.md5(p.read_bytes()).hexdigest()
+        except OSError:
+            bad.append(r)
+            total_bad += 1
+            continue
+        by_hash.setdefault(digest, []).append(r)
+
+    kept, dup_dropped = [], 0
+    for group in by_hash.values():
+        if len(group) == 1:
+            kept.append(group[0])
+            continue
+
+        def rank(rec):
+            name = rec.get("name") or ""
+            own = 1 if name and name in Path(rec["photo"]).name else 0
+            return (own, len(rec.get("samples") or []), rec.get("used") or 0)
+
+        group_sorted = sorted(group, key=rank, reverse=True)
+        kept.append(group_sorted[0])
+        for r in group_sorted[1:]:
+            bad.append(r)
+            dup_dropped += 1
+    if dup_dropped:
+        log(f"[清理] 删除 {dup_dropped} 位与他人共用同一张照片的明星（重复图）")
+        log("       示例：" + "、".join((r.get('name') or '?') for r in bad[-dup_dropped:][:10]))
+    return kept
+
+
 def safe_file(s: str) -> str:
     return re.sub(r"[^\w\u4e00-\u9fa5-]+", "_", s)[:40]
 
 
+# ---------------- 重建：清空照片/数据库，保留明星名单 ----------------
 # ---------------- 重建：清空照片/数据库，保留明星名单 ----------------
 def clear_build_outputs(repo_dir, rawfile_models=None, log=print):
     repo_dir = Path(repo_dir)
@@ -1052,6 +1111,7 @@ class Builder:
         photos_dir.mkdir(parents=True, exist_ok=True)
 
         self.log(f"[初始化] 模型目录：{models}")
+        CATEGORY_COUNTS.clear()
         self.kit = FaceKit(models)
         self.log("[初始化] 模型加载完成（det_500m + 2d106det" +
                  (" + sface" if self.kit.sface is not None else "，缺少 sface！") + "）")
@@ -1068,6 +1128,9 @@ class Builder:
         records = unpack_db(db_path) if cfg.get("resume", True) else []
         if records:
             self.log(f"[增量] 已有 {len(records)} 位明星，自动跳过")
+            # ★ 构建开始即剔除"没有最终照片"的明星：库里每条都必须有可用经典照，
+            #   否则 App 相似明星页会出现空图/占位图。缺图/缺字段/损坏的一律删除。
+            records = self._prune_missing_photo(records, repo_dir)
         existing = {r["name"] for r in records}
 
         seeds = load_names(Path(cfg["names_file"]))
@@ -1590,6 +1653,37 @@ class Builder:
                 "samples": samples,
                 "gender": g, "country": c, "era": e, "used": len(feats)}
 
+    def _prune_missing_photo(self, records, repo_dir):
+        """构建开始时先清理"没有最终照片"的明星（缺文件/损坏/与他人重复图），
+        并直接写回 celebs.db + manifest.json + version.json，避免被反复复用。"""
+        kept = prune_invalid_photo(records, repo_dir, self.log)
+        if len(kept) == len(records):
+            return records
+        dropped = len(records) - len(kept)
+        (repo_dir / "celebs.db").write_bytes(pack_db(kept))
+        manifest = [{"name": r["name"], "photo": r["photo"], "gender": r["gender"],
+                     "country": r["country"], "era": r["era"]} for r in kept]
+        (repo_dir / "manifest.json").write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+        ver = {
+            "version": int(time.time() * 1000),
+            "count": len(kept),
+            "updated": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "pruned_no_photo": dropped,
+        }
+        (repo_dir / "version.json").write_text(
+            json.dumps(ver, ensure_ascii=False, indent=1), encoding="utf-8")
+        # 同步内置库（若已存在）
+        try:
+            raw = Path(self.cfg["rawfile_models"]) / "celebs.db"
+            if raw.exists():
+                shutil.copyfile(repo_dir / "celebs.db", raw)
+                shutil.copyfile(repo_dir / "version.json",
+                                Path(self.cfg["rawfile_models"]) / "celeb_version.json")
+        except Exception as e:
+            self.log(f"[清理] 同步内置库失败：{e}")
+        return kept
+
     def _save(self, records, repo_dir, cfg):
         # ★ 合规兜底：历史库里若残留负面/敏感/非人物条目，写入前一律剔除
         kept, purged = [], {}
@@ -1631,7 +1725,7 @@ class Builder:
             json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
         # ★ 结构统计：娱乐圈占比 + 补差任务（供 docs / 审核材料引用）
         try:
-            ent = CATEGORY_COUNTS.get("entertainment", 0)
+            ent = min(CATEGORY_COUNTS.get("entertainment", 0), len(records))
             stats = {
                 "updated": time.strftime("%Y-%m-%d %H:%M:%S"),
                 "category_counts": dict(CATEGORY_COUNTS),

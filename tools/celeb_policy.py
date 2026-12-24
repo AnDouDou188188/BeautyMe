@@ -232,6 +232,7 @@ def check(name: str, desc: str):
 
 def report_tasks(total: int, entertainment: int) -> dict:
     """计算补差任务：还差多少人、娱乐圈占比是否达标。"""
+    entertainment = max(0, min(int(entertainment), int(total)))
     gap = max(0, TARGET_SIZE - total)
     ratio = (entertainment / total) if total else 0.0
     ent_need = int(round(TARGET_ENTERTAINMENT_RATIO * max(total, TARGET_SIZE)))

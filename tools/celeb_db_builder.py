@@ -80,15 +80,15 @@ COUNTRIES = {"中国": 0, "亚洲": 1, "欧美": 2, "其他": 3}
 
 # ★ 内容合规策略：劣迹 / 被查 / 政治军事 / 敏感人物 + 非人物噪音，统一在 celeb_policy.py 维护
 try:
-    from celeb_policy import (ALLOWED_CATEGORIES, CATEGORY_LABEL, NOISE,
-                              TARGET_ENTERTAINMENT_RATIO, TARGET_SIZE,
+    from celeb_policy import (ALLOWED_CATEGORIES, CATEGORY_LABEL, FAMOUS_NAMES,
+                              NOISE, TARGET_ENTERTAINMENT_RATIO, TARGET_SIZE,
                               blocked_category, check as policy_check, classify_desc,
-                              report_tasks)
+                              is_famous, report_tasks)
 except Exception:  # pragma: no cover - 以包方式导入时
-    from tools.celeb_policy import (ALLOWED_CATEGORIES, CATEGORY_LABEL, NOISE,
-                                    TARGET_ENTERTAINMENT_RATIO, TARGET_SIZE,
+    from tools.celeb_policy import (ALLOWED_CATEGORIES, CATEGORY_LABEL, FAMOUS_NAMES,
+                                    NOISE, TARGET_ENTERTAINMENT_RATIO, TARGET_SIZE,
                                     blocked_category, policy_check, classify_desc,
-                                    report_tasks)
+                                    is_famous, report_tasks)
 
 # 本轮构建的人物分类计数（写入 build_stats.json，用于计算娱乐圈占比）
 CATEGORY_COUNTS = {}
@@ -513,6 +513,9 @@ def judge_person(name: str, desc: str):
     cat_hit = blocked_category(name)
     if cat_hit:
         return None
+    # ★ 只收知名明星白名单中的人物，名不见经传的小人物一律排除
+    if not is_famous(name):
+        return None
     keep, category, _reason = policy_check(name, lead[:400])
     if not keep:
         return None
@@ -560,21 +563,27 @@ def judge_person(name: str, desc: str):
 
 
 def load_names(path: Path):
+    """读取名单，并按合规策略 + 知名明星白名单双重过滤。"""
     names, seen = [], set()
-    if not path.exists():
-        return names
     skipped = 0
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
-        n = line.strip()
-        if not n or n.startswith("#") or n in seen:
-            continue
-        if blocked_category(n):
-            skipped += 1
+    if path.exists():
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            n = line.strip()
+            if not n or n.startswith("#") or n in seen:
+                continue
+            if blocked_category(n) or not is_famous(n):
+                skipped += 1
+                continue
+            seen.add(n)
+            names.append(n)
+    if skipped:
+        print(f"[名单] 已跳过 {skipped} 个负面/敏感/非知名姓名（celeb_policy.py）")
+    # ★ 知名明星白名单是唯一准入名册：名单文件里没有的白名单明星也纳入计划
+    for n in FAMOUS_NAMES:
+        if n in seen or blocked_category(n):
             continue
         seen.add(n)
         names.append(n)
-    if skipped:
-        print(f"[名单] 已按合规策略跳过 {skipped} 个负面/敏感姓名（celeb_policy.py）")
     return names
 
 
@@ -607,39 +616,17 @@ class NameExpander:
         return out
 
     def expand(self, seeds, target, stop):
+        """知名明星白名单直出：不再用姓氏下拉词抓取路人姓名。
+        只对白名单内、尚未入库的明星做百科校验并缓存。"""
         t_start = time.time()
-        # 分类种子优先（科学家/企业家/历史/文艺/体育），再拼本地名单
         all_seeds = []
         seed_seen = set()
-        for n in CATEGORY_SEEDS + list(seeds):
-            if n and n not in seed_seen:
+        for n in list(FAMOUS_NAMES) + CATEGORY_SEEDS + list(seeds):
+            if n and n not in seed_seen and not blocked_category(n):
                 seed_seen.add(n)
                 all_seeds.append(n)
-        seeds = all_seeds
-        cand = list(seeds)
-        seen = set(seeds)
-        prefixes = list(SURNAMES) + COMPOUND_SURNAMES
-        self.log(f"[名单] 第一轮：{len(prefixes)} 个姓氏下拉词")
-        for q in self._suggest_all(prefixes, stop):
-            if q not in seen:
-                seen.add(q)
-                cand.append(q)
-        self.log(f"[名单] 候选 {len(cand)}（{time.time() - t_start:.0f}s）")
-        if not stop() and len(cand) < target * 4:
-            top = list(SURNAMES[:60])
-            prefixes2 = [s + g for s in top for g in GIVEN_CHARS]
-            self.log(f"[名单] 第二轮：{len(prefixes2)} 个组合下拉词")
-            for q in self._suggest_all(prefixes2, stop):
-                if q not in seen:
-                    seen.add(q)
-                    cand.append(q)
-            self.log(f"[名单] 候选 {len(cand)}（{time.time() - t_start:.0f}s）")
-        # 候选封顶：校验到目标人数即可，避免无谓请求
-        cap = max(16000, target * 5)
-        if len(cand) > cap:
-            cand = cand[:cap]
-            self.log(f"[名单] 候选封顶为 {cap} 个")
-
+        cand = all_seeds[:max(0, int(target))]
+        self.log(f"[名单] 知名明星白名单候选 {len(cand)} 位（不抓取下拉词路人）")
         self.log(f"[名单] 百科校验 {len(cand)} 个候选…")
         valid, vseen = [], set()
         total = len(cand)
@@ -651,7 +638,7 @@ class NameExpander:
         with ThreadPoolExecutor(max_workers=24) as ex:
             futs = [ex.submit(verify, n) for n in cand]
             for f in as_completed(futs):
-                if stop() or len(valid) >= target:
+                if stop():
                     for x in futs:
                         x.cancel()
                     break
@@ -665,12 +652,10 @@ class NameExpander:
                     valid.append((n, info))
         self.cb(done, total, f"百科校验完成 · 有效人物 {len(valid)}")
         elapsed = time.time() - t_start
-        self.log(f"[名单] 校验完成：{len(valid)} 位人物，耗时 {elapsed:.0f}s")
-        seed_set = set(seeds)
-        seed_order = {n: i for i, n in enumerate(seeds)}
-        seeded = sorted([x for x in valid if x[0] in seed_set],
-                        key=lambda x: seed_order.get(x[0], 1 << 30))
-        return seeded + [x for x in valid if x[0] not in seed_set]
+        self.log(f"[名单] 校验完成：{len(valid)} 位知名明星，耗时 {elapsed:.0f}s")
+        seed_order = {n: i for i, n in enumerate(cand)}
+        valid.sort(key=lambda x: seed_order.get(x[0], 1 << 30))
+        return valid
 
 
 # ============================================================
@@ -1128,14 +1113,19 @@ class Builder:
         records = unpack_db(db_path) if cfg.get("resume", True) else []
         if records:
             self.log(f"[增量] 已有 {len(records)} 位明星，自动跳过")
+            # ★ 构建开始即清理非知名明星：库里只保留 celeb_famous.txt 白名单里的明星，
+            #   名不见经传的小人物（含下拉词扩出来的路人）一律删除，并同步照片/清单/版本。
+            records = self._prune_non_famous(records, repo_dir,
+                                             Path(cfg["names_file"]))
             # ★ 构建开始即剔除"没有最终照片"的明星：库里每条都必须有可用经典照，
             #   否则 App 相似明星页会出现空图/占位图。缺图/缺字段/损坏的一律删除。
             records = self._prune_missing_photo(records, repo_dir)
         existing = {r["name"] for r in records}
 
         seeds = load_names(Path(cfg["names_file"]))
-        self.log(f"[名单] 本地名单 {len(seeds)} 个")
-        target = max(1, int(cfg.get("target", 3000)))
+        self.log(f"[名单] 知名明星白名单 {len(seeds)} 位")
+        target = max(1, min(int(cfg.get("target", TARGET_SIZE)),
+                            len(FAMOUS_NAMES) or TARGET_SIZE))
         cache_path = Path(cfg["names_file"]).parent / "celeb_people_cache.json"
         people = []
         if cfg.get("reuse_names", True) and len(seeds) >= max(50, int(target * 0.8)):
@@ -1653,6 +1643,104 @@ class Builder:
                 "samples": samples,
                 "gender": g, "country": c, "era": e, "used": len(feats)}
 
+    def _prune_non_famous(self, records, repo_dir, names_file=None):
+        """构建开始先清理「非知名明星」：仅保留 celeb_famous.txt 白名单中的人物，
+        删除对应照片并刷新 celebs.db / manifest.json / version.json / build_stats.json
+        与 rawfile 内置库，保证各处数量一致。"""
+        repo_dir = Path(repo_dir)
+        kept, dropped = [], []
+        for r in records:
+            name = r.get("name") or ""
+            if is_famous(name) and not blocked_category(name):
+                kept.append(r)
+            else:
+                dropped.append(r)
+        if not dropped:
+            return records
+        self.log(f"[清理] 构建开始：删除 {len(dropped)} 位非知名/不合规明星，"
+                 f"保留 {len(kept)} 位知名明星")
+        self.log("       示例：" + "、".join(
+            (r.get("name") or "?") for r in dropped[:12]) +
+            ("…" if len(dropped) > 12 else ""))
+        # 删除被清理明星的照片
+        keep_names = {Path(r["photo"]).name for r in kept if r.get("photo")}
+        for r in dropped:
+            rel = r.get("photo") or ""
+            if rel:
+                p = repo_dir / rel
+                try:
+                    if p.exists():
+                        p.unlink()
+                except OSError:
+                    pass
+        # 清理无主照片，确保 photos 数量与库内条目一致
+        photos_dir = repo_dir / "photos"
+        if photos_dir.exists():
+            for f in photos_dir.iterdir():
+                if f.is_file() and f.name not in keep_names:
+                    try:
+                        f.unlink()
+                    except OSError:
+                        pass
+        # 重写数据库与元数据（数量以 kept 为准）
+        db = pack_db(kept)
+        (repo_dir / "celebs.db").write_bytes(db)
+        manifest = [{"name": r["name"], "photo": r["photo"],
+                     "gender": r.get("gender", -1), "country": r.get("country", 3),
+                     "era": r.get("era", 0)} for r in kept]
+        (repo_dir / "manifest.json").write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+        ver = {
+            "version": int(time.time() * 1000),
+            "count": len(kept),
+            "updated": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "pruned_non_famous": len(dropped),
+        }
+        (repo_dir / "version.json").write_text(
+            json.dumps(ver, ensure_ascii=False, indent=1), encoding="utf-8")
+        stats = {
+            "updated": ver["updated"],
+            "category_counts": {"entertainment": len(kept)},
+            "tasks": report_tasks(len(kept), len(kept)),
+            "purged": {"非知名": len(dropped)},
+            "purged_total": len(dropped),
+        }
+        (repo_dir / "build_stats.json").write_text(
+            json.dumps(stats, ensure_ascii=False, indent=1), encoding="utf-8")
+        # 同步内置库（若已存在）
+        try:
+            raw_dir = Path(self.cfg["rawfile_models"])
+            raw_db = raw_dir / "celebs.db"
+            if raw_db.exists():
+                shutil.copyfile(repo_dir / "celebs.db", raw_db)
+                shutil.copyfile(repo_dir / "version.json",
+                                raw_dir / "celeb_version.json")
+                raw_photos = raw_dir / "celeb_photos"
+                if raw_photos.exists():
+                    for f in raw_photos.iterdir():
+                        if f.is_file() and f.name not in keep_names:
+                            try:
+                                f.unlink()
+                            except OSError:
+                                pass
+                self.log(f"[清理] 已同步内置库：{len(kept)} 位 / 照片 {len(keep_names)} 张")
+        except Exception as e:
+            self.log(f"[清理] 同步内置库失败：{e}")
+        # 同步精简名单文件（只留知名明星），避免下次构建把路人抓回来
+        if names_file is not None and Path(names_file).exists():
+            try:
+                lines = Path(names_file).read_text(encoding="utf-8-sig").splitlines()
+                out, seen = [], set()
+                for ln in lines:
+                    n = ln.strip()
+                    if n and is_famous(n) and not blocked_category(n) and n not in seen:
+                        seen.add(n)
+                        out.append(n)
+                Path(names_file).write_text("\n".join(out) + "\n", encoding="utf-8")
+            except Exception as e:
+                self.log(f"[清理] 名单文件精简失败：{e}")
+        return kept
+
     def _prune_missing_photo(self, records, repo_dir):
         """构建开始时先清理"没有最终照片"的明星（缺文件/损坏/与他人重复图），
         并直接写回 celebs.db + manifest.json + version.json，避免被反复复用。"""
@@ -1685,16 +1773,19 @@ class Builder:
         return kept
 
     def _save(self, records, repo_dir, cfg):
-        # ★ 合规兜底：历史库里若残留负面/敏感/非人物条目，写入前一律剔除
+        # ★ 合规兜底：历史库里若残留负面/敏感/非人物/非知名条目，写入前一律剔除
         kept, purged = [], {}
         for r in records:
             cat = blocked_category(r["name"])
             if cat:
                 purged[cat] = purged.get(cat, 0) + 1
                 continue
+            if not is_famous(r["name"]):
+                purged["非知名"] = purged.get("非知名", 0) + 1
+                continue
             kept.append(r)
         if purged:
-            self.log("[合规] 剔除负面/敏感/噪音条目：" +
+            self.log("[合规] 剔除负面/敏感/噪音/非知名条目：" +
                      "、".join(f"{k} {v}" for k, v in purged.items()))
         records = kept
         # ★ 入库前剔除"没有照片文件"的记录：库里的每一条都必须有经典照
@@ -1725,10 +1816,12 @@ class Builder:
             json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
         # ★ 结构统计：娱乐圈占比 + 补差任务（供 docs / 审核材料引用）
         try:
-            ent = min(CATEGORY_COUNTS.get("entertainment", 0), len(records))
+            ent = len(records)
+            counts = dict(CATEGORY_COUNTS) if CATEGORY_COUNTS else {}
+            counts["entertainment"] = ent
             stats = {
                 "updated": time.strftime("%Y-%m-%d %H:%M:%S"),
-                "category_counts": dict(CATEGORY_COUNTS),
+                "category_counts": counts,
                 "tasks": report_tasks(len(records), ent),
                 "purged": purged,
             }
@@ -1942,7 +2035,7 @@ def run_gui():
     v_raw = tk.StringVar(value=str(DEFAULT_PROJECT / "entry/src/main/resources/rawfile/models"))
     v_names = tk.StringVar(value=str(DEFAULT_NAMES))
     v_repo = tk.StringVar(value=str(DEFAULT_DATA_DIR))
-    v_target = tk.IntVar(value=3000)
+    v_target = tk.IntVar(value=TARGET_SIZE)
     v_per = tk.IntVar(value=20)
     v_limit = tk.IntVar(value=0)
     v_pages = tk.IntVar(value=4)
@@ -2080,7 +2173,7 @@ def run_gui():
             "git_push": (not quick) and v_git.get(),
         }
         if quick:
-            cfg["target"] = 10
+            cfg["target"] = min(10, TARGET_SIZE)
             cfg["per_star"] = 3
             cfg["resume"] = False
             cfg["reuse_names"] = False
@@ -2090,7 +2183,7 @@ def run_gui():
             cfg["repo_dir"] = str(Path(v_repo.get()) / "_quicktest")
         if fill_missing:
             # 名单里未入库/缺照片的明星全部重跑补齐（已有的自动跳过）
-            cfg["target"] = 20000
+            cfg["target"] = TARGET_SIZE
             cfg["resume"] = True
             cfg["reuse_names"] = True
             cfg["expand"] = False
@@ -2188,7 +2281,7 @@ def run_cli(argv):
     ap.add_argument("--rawfile", default=str(DEFAULT_PROJECT / "entry/src/main/resources/rawfile/models"))
     ap.add_argument("--names", default=str(DEFAULT_NAMES))
     ap.add_argument("--repo-dir", required=True)
-    ap.add_argument("--target", type=int, default=3000)
+    ap.add_argument("--target", type=int, default=TARGET_SIZE)
     ap.add_argument("--per-star", type=int, default=20)
     ap.add_argument("--pages", type=int, default=4)
     ap.add_argument("--limit", type=int, default=0)

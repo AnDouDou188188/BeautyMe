@@ -13,12 +13,42 @@
 维护方式：直接在 BLOCKED 里加一行 `"姓名": "分类"` 即可；构建与清理都会读取本文件。
 """
 
+from pathlib import Path
 from typing import Optional
 
 import re
 
-# 目标库规模与结构（构建/体检报告按此计算"补差"任务）
-TARGET_SIZE = 3000
+# ============================================================
+# 0. 知名明星白名单（唯一准入名册）
+#    只收娱乐圈/演艺圈中大众普遍认识的明星；不在名册中的一律不入库。
+# ============================================================
+FAMOUS_FILE = Path(__file__).resolve().parent / "celeb_famous.txt"
+
+
+def load_famous(path: Path = FAMOUS_FILE):
+    names, seen = [], set()
+    if not path.exists():
+        return names
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        n = line.strip()
+        if not n or n.startswith("#") or n in seen:
+            continue
+        seen.add(n)
+        names.append(n)
+    return names
+
+
+FAMOUS_NAMES = load_famous()
+FAMOUS_SET = set(FAMOUS_NAMES)
+
+
+def is_famous(name: str) -> bool:
+    """是否属于「知名明星」白名单。构建开始清理与名单准入都以此为准。"""
+    return name in FAMOUS_SET
+
+
+# 目标库规模 = 知名明星名册人数（构建/体检报告按此计算"补差"任务）
+TARGET_SIZE = len(FAMOUS_NAMES) or 3000
 TARGET_ENTERTAINMENT_RATIO = 1.0
 
 # ============================================================
@@ -146,6 +176,7 @@ CULTURE_KW = [
 ALLOWED_CATEGORIES = ("entertainment",)
 
 CATEGORY_LABEL = {
+    "non_famous": "非知名明星",
     "entertainment": "娱乐圈/演艺圈",
     "sport": "体育",
     "science": "科学",
@@ -220,14 +251,19 @@ def classify_desc(desc: str) -> str:
 
 
 def check(name: str, desc: str):
-    """返回 (是否收录, 分类, 原因)。名录黑名单优先级最高。"""
+    """返回 (是否收录, 分类, 原因)。
+    优先级：黑名单/噪音 > 知名明星白名单 > 百科简介娱乐圈分类。"""
     cat = blocked_category(name)
     if cat:
         return False, cat, f"名单排除：{cat}"
-    category = classify_desc(desc)
-    if category not in ALLOWED_CATEGORIES:
-        return False, category, f"分类不符：{CATEGORY_LABEL.get(category, category)}"
-    return True, category, "ok"
+    if not is_famous(name):
+        return False, "non_famous", "非知名明星（不在 celeb_famous.txt 白名单）"
+    if desc:
+        category = classify_desc(desc)
+        if category not in ALLOWED_CATEGORIES:
+            if category in ("crime",):
+                return False, category, f"分类不符：{CATEGORY_LABEL.get(category, category)}"
+    return True, "entertainment", "ok"
 
 
 def report_tasks(total: int, entertainment: int) -> dict:

@@ -49,6 +49,8 @@ def scan(names):
     hits = {}
     for n in names:
         cat = policy.blocked_category(n)
+        if not cat and not policy.is_famous(n):
+            cat = "非知名"
         if cat:
             hits.setdefault(cat, []).append(n)
     return hits
@@ -116,7 +118,9 @@ def print_report(total, hits, photos, stats):
         show = "、".join(names[:12]) + ("…" if len(names) > 12 else "")
         print(f"  - {cat}（{len(names)}）：{show}")
     print(f"清理后条目：{total - removed}")
-    print(f"目标规模 {policy.TARGET_SIZE}，还需补 {max(0, policy.TARGET_SIZE - (total - removed))} 位")
+    print(f"知名明星名册 {policy.TARGET_SIZE} 位，库内已收录 "
+          f"{max(0, total - removed)} 位，还需补 "
+          f"{max(0, policy.TARGET_SIZE - (total - removed))} 位")
     if stats:
         ent = stats.get("category_counts", {}).get("entertainment", 0)
         tasks = policy.report_tasks(total - removed, ent)
@@ -153,11 +157,10 @@ def apply_cleanup(data_dir: Path, names_file: Path, rawfile: Path,
         removed.setdefault("无照片/重复图", []).append(f"{no_photo_count} 位")
     for r in records:
         cat = policy.blocked_category(r["name"])
+        if not cat and not policy.is_famous(r["name"]):
+            cat = "非知名"
         if not cat and category_map is not None:
             kind = category_map.get(r["name"], "unknown")
-            if kind == "unknown":
-                kept.append(r)
-                continue
             if kind != "entertainment":
                 cat = policy.CATEGORY_LABEL.get(kind, kind)
         if cat:
@@ -231,7 +234,7 @@ def apply_cleanup(data_dir: Path, names_file: Path, rawfile: Path,
         new_lines = []
         for ln in lines:
             n = ln.strip()
-            if not n or policy.blocked_category(n):
+            if not n or policy.blocked_category(n) or not policy.is_famous(n):
                 continue
             if category_map is not None:
                 kind = category_map.get(n)

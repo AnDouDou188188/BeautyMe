@@ -3484,5 +3484,355 @@
   "gender": -1,
   "country": 3,
   "era": 0
+ },
+ {
+  "name": "潘长江",
+  "photo": "photos/000498_潘长江.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "蔡明",
+  "photo": "photos/000499_蔡明.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "保剑锋",
+  "photo": "photos/000500_保剑锋.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "佟大为",
+  "photo": "photos/000501_佟大为.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "聂远",
+  "photo": "photos/000502_聂远.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "任重",
+  "photo": "photos/000503_任重.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "王传君",
+  "photo": "photos/000504_王传君.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "肖央",
+  "photo": "photos/000505_肖央.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "大鹏",
+  "photo": "photos/000506_大鹏.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "汪涵",
+  "photo": "photos/000507_汪涵.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "撒贝宁",
+  "photo": "photos/000508_撒贝宁.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "韩红",
+  "photo": "photos/000509_韩红.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "韩磊",
+  "photo": "photos/000510_韩磊.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "刀郎",
+  "photo": "photos/000511_刀郎.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "孙悦",
+  "photo": "photos/000512_孙悦.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "陈楚生",
+  "photo": "photos/000513_陈楚生.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "张远",
+  "photo": "photos/000514_张远.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "苏醒",
+  "photo": "photos/000515_苏醒.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "王铮亮",
+  "photo": "photos/000516_王铮亮.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "刘青云",
+  "photo": "photos/000517_刘青云.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "甄子丹",
+  "photo": "photos/000518_甄子丹.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "郑伊健",
+  "photo": "photos/000519_郑伊健.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "陈百强",
+  "photo": "photos/000520_陈百强.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "黎明",
+  "photo": "photos/000521_黎明.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "王祖贤",
+  "photo": "photos/000522_王祖贤.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钟楚红",
+  "photo": "photos/000523_钟楚红.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "蔡少芬",
+  "photo": "photos/000524_蔡少芬.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "陈慧珊",
+  "photo": "photos/000525_陈慧珊.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "钟嘉欣",
+  "photo": "photos/000526_钟嘉欣.jpg",
+  "gender": 0,
+  "country": 2,
+  "era": 0
+ },
+ {
+  "name": "吴雨霏",
+  "photo": "photos/000527_吴雨霏.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "谢安琪",
+  "photo": "photos/000528_谢安琪.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "周慧敏",
+  "photo": "photos/000529_周慧敏.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "关淑怡",
+  "photo": "photos/000530_关淑怡.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "文颂娴",
+  "photo": "photos/000531_文颂娴.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴君如",
+  "photo": "photos/000532_吴君如.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "毛舜筠",
+  "photo": "photos/000533_毛舜筠.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "林心如",
+  "photo": "photos/000534_林心如.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "隋棠",
+  "photo": "photos/000535_隋棠.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "陈庭妮",
+  "photo": "photos/000536_陈庭妮.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "吴卓羲",
+  "photo": "photos/000537_吴卓羲.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "苗侨伟",
+  "photo": "photos/000538_苗侨伟.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "林家栋",
+  "photo": "photos/000539_林家栋.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "陈豪",
+  "photo": "photos/000540_陈豪.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "黄日华",
+  "photo": "photos/000541_黄日华.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "方中信",
+  "photo": "photos/000542_方中信.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "费玉清",
+  "photo": "photos/000543_费玉清.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "张艾嘉",
+  "photo": "photos/000544_张艾嘉.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "彭佳慧",
+  "photo": "photos/000545_彭佳慧.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "陶喆",
+  "photo": "photos/000546_陶喆.jpg",
+  "gender": 1,
+  "country": 0,
+  "era": 0
+ },
+ {
+  "name": "张惠妹",
+  "photo": "photos/000547_张惠妹.jpg",
+  "gender": 0,
+  "country": 0,
+  "era": 0
  }
 ]

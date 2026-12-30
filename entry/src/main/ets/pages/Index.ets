@@ -71,7 +71,7 @@ interface SliderParam {
 
 // ★ 美颜三项滑条主题色：光滑=青蓝 / 大眼=琥珀 / 瘦脸=玫粉
 //   （取自华为美学配色，深色毛玻璃面板上对比度均 ≥ 4.5:1）
-const SLIDER_COLORS: string[] = ['#4CE7FF', '#FFC53D', '#FF8FB1'];
+const SLIDER_COLORS: string[] = ['#4CE7FF', '#FFC53D', '#FFB3CC'];
 
 // ★ 详情页人脸特写裁切结果（native cropFaceFrame 返回）
 interface FaceCropResult {
@@ -2606,7 +2606,7 @@ struct Index {
           .height('100%')
           .objectFit(ImageFit.Contain)
           .borderRadius(10)
-        Text('AI生成')
+        Text('照片AI生成')
           .fontSize(13)
           .fontColor('#FFFFFF')
           .padding({ left: 8, right: 8, top: 3, bottom: 3 })
@@ -2723,7 +2723,7 @@ struct Index {
               .height('100%')
               .objectFit(ImageFit.Contain)
               .borderRadius(10)
-            Text('AI生成')
+            Text('照片AI生成')
               .fontSize(14)
               .fontColor('#FFFFFF')
               .padding({ left: 9, right: 9, top: 4, bottom: 4 })
@@ -3381,7 +3381,7 @@ struct Index {
             .lineHeight(13)
             .maxLines(2)
             .width('100%')
-          Text('AI 生成 · 娱乐参考 · 非心理测评')
+          Text('AI 评估 · 娱乐参考 · 非心理测评')
             .fontSize(12)
             .fontColor('rgba(255,255,255,0.78)')
             .width('100%')
@@ -3439,7 +3439,7 @@ struct Index {
             .lineHeight(13)
             .maxLines(2)
             .width('100%')
-          Text('AI 生成 · 娱乐参考 · 非心理测评')
+          Text('AI 评估 · 娱乐参考 · 非心理测评')
             .fontSize(12)
             .fontColor('rgba(255,255,255,0.78)')
             .width('100%')
@@ -3902,7 +3902,7 @@ struct Index {
                     .lineHeight(13)
                     .maxLines(2)
                     .width('100%')
-                  Text('AI 生成 · 娱乐参考 · 非心理测评')
+                  Text('AI 评估 · 娱乐参考 · 非心理测评')
                     .fontSize(12)
                     .fontColor('rgba(255,255,255,0.78)')
                     .width('100%')
@@ -3960,7 +3960,7 @@ struct Index {
                     .lineHeight(13)
                     .maxLines(2)
                     .width('100%')
-                  Text('AI 生成 · 娱乐参考 · 非心理测评')
+                  Text('AI 评估 · 娱乐参考 · 非心理测评')
                     .fontSize(12)
                     .fontColor('rgba(255,255,255,0.78)')
                     .width('100%')
@@ -4132,6 +4132,14 @@ struct Index {
           Text(this.beautyInfo())
             .fontSize(12)
             .fontColor('rgba(255,255,255,0.92)')
+          if (this.beautyEnabled) {
+            Text('照片AI生成')
+              .fontSize(11)
+              .fontColor('#FFFFFF')
+              .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+              .borderRadius(6)
+              .backgroundColor('rgba(255,255,255,0.16)')
+          }
         }
         .alignItems(VerticalAlign.Center)
         .padding({ left: 12, right: 12, top: 6, bottom: 6 })
@@ -4181,7 +4189,7 @@ struct Index {
           .width('84%')
           .padding({ left: 22, right: 22, top: 16, bottom: 16 })
           .borderRadius(10)
-          .backgroundColor('rgba(20,20,20,0.30)')
+          .backgroundColor('rgba(18,16,20,0.78)')
           .backdropBlur(24)
         }
 

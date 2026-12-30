@@ -45,12 +45,12 @@
 | 性别 / 年龄 | 本地模型逐脸估计，随分数展示 |
 | 人脸详情卡 | 点击人脸弹出实时特写（随跟踪刷新）+ 总分 + 距离/瞳距/瞳距脸宽；「7 维评分 / AI 气质 / AI 心情」三个页签轻点即切 |
 | AI 气质评估 | 基于笑容、眼神、亲和、自信、温柔 5 个维度综合计算，标注优势 / 均衡 / 待提升，并给出对应培养建议（娱乐参考，非心理测评） |
-| AI 心情评估 | 基于愉悦度、放松度、专注度、精气神、从容感、亲和度 6 个维度综合计算，给出心情预判与调节建议（AI 生成 · 娱乐参考 · 非心理测评） |
+| AI 心情评估 | 基于愉悦度、放松度、专注度、精气神、从容感、亲和度 6 个维度综合计算，给出心情预判与调节建议（AI 评估 · 娱乐参考 · 非心理测评） |
 | AI 美颜引擎 | 光滑 / 大眼 / 瘦脸三项独立滑杆，自然级几何预算，边缘羽化蒙版，观感不下重手 |
 | 颜值挑战 | 点击瞬间冻结画面，从同一原图多方案择优；挑战后展示主体脸前后分数对比与分项明细，**总分与 7 个分项同步提升** |
 | 挑战预检 | 开始前检测人脸不完整 / 闭眼 / 多脸 / 距离异常 / 光线过暗过曝 / 人脸过小过大 / 识别质量差，问题一次性列全并拦截 |
 | 保持亮屏 | 相机预览期间关闭自动锁屏，评分/挑战过程中屏幕不会熄灭 |
-| AI 生成标识 | 结果页图片左下角显示「AI生成」；应用不提供保存 / 导出，仅可在应用内查看 |
+| 照片AI生成标识 | 结果页图片左下角显示「照片AI生成」，美颜实时预览信息条同步显示；应用不提供保存 / 导出，仅可在应用内查看 |
 
 ### 三种模式
 
@@ -119,7 +119,7 @@ entry/src/main/
 - 首次启动全屏弹出《隐私政策与权限说明》：点「同意并继续」前不申请任何权限、不加载模型、不启动相机；点「不同意并退出」立即退出应用；同意标志本地持久化。
 - 隐私政策在线版（GitHub Pages）：**https://andoudou188188.github.io/BeautyMe/privacy.html**
 - 所有人脸分析与美颜处理均在**设备本地**完成，不上传、不远程存储、不共享任何人脸数据、照片或评分。
-- 结果页图片左下角显示「AI生成」显式标识；应用不提供保存 / 导出，不写入文件元数据。
+- 结果页图片左下角显示「照片AI生成」显式标识（美颜实时预览信息条同步显示）；应用不提供保存 / 导出，不写入文件元数据。
 
 ### 相似明星数据库规则
 
@@ -188,7 +188,7 @@ All inference runs **on-device**: no network, no cloud, and no face data ever le
 | Beauty challenge | Freezes the tapped frame and picks the best result from multiple on-device candidates; shows before/after scores and sub-score changes, with **all 7 sub-scores rising together with the total** |
 | Challenge pre-check | Detects incomplete face, closed eyes, multiple faces, bad distance, under/over-exposure, face too small/large or poor detection quality, lists all issues and blocks the start |
 | Keep screen on | Prevents auto-lock during preview, scoring and challenges |
-| AI-generated label | Results show an "AI生成" (AI-generated) label at the lower-left corner; results are view-only in-app — no saving or exporting |
+| AI-generated photo label | Results show a "照片AI生成" (photo AI-generated) label at the lower-left corner, and the live beauty info bar shows the same label; results are view-only in-app — no saving or exporting |
 
 ### Modes
 
@@ -258,7 +258,7 @@ entry/src/main/
 - A full-screen Privacy Policy & Permissions dialog appears on first launch: no permission is requested, no model is loaded and no camera is started until "Agree & Continue" is tapped. "Decline & Exit" closes the app immediately. Consent is stored locally.
 - Online privacy policy (GitHub Pages): **https://andoudou188188.github.io/BeautyMe/privacy.html**
 - All face analysis and beautification run **on-device**; no face data, photos or scores are uploaded, stored remotely or shared.
-- Result images carry an "AI生成" (AI-generated) visible label at the lower-left corner; results are view-only in-app, never written to the gallery or file metadata.
+- Result images carry a "照片AI生成" (photo AI-generated) visible label at the lower-left corner (live beauty preview also shows it in the info bar); results are view-only in-app, never written to the gallery or file metadata.
 
 ---
 

@@ -19,13 +19,13 @@ export interface SaveResult {
 }
 
 export class MediaController {
-  // ★ AIGC 合规：显式标识（图片右下角「AI生成」，字高 ≥ 最短边 5%）
+  // ★ AIGC 合规：显式标识（图片左下角「照片AI生成」，字高 ≥ 最短边 5%）
   private drawAigcLabel(pixelMap: image.PixelMap, w: number, h: number): void {
     const canvas = new drawing.Canvas(pixelMap);
     const fontSize = Math.max(24, Math.floor(Math.min(w, h) * 0.05));
     const font = new drawing.Font();
     font.setSize(fontSize);
-    const blob = drawing.TextBlob.makeFromString('AI生成', font, drawing.TextEncoding.TEXT_ENCODING_UTF8);
+    const blob = drawing.TextBlob.makeFromString('照片AI生成', font, drawing.TextEncoding.TEXT_ENCODING_UTF8);
     const b = blob.bounds();
     const textW = b.right - b.left;
     const textH = b.bottom - b.top;

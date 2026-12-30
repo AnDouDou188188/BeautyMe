@@ -156,7 +156,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 | 可审计、可清理 | `python tools/celeb_db_audit.py` 只体检；`--apply` 按黑名单清理；`--apply --classify` 按百科简介只保留娱乐圈明星 |
 | 规模与结构 | 目标 3000 位；累计剔除 1296 位（黑名单 171 + 非娱乐圈 1005 + 无照片/重复图 120），当前 2294 位且全部为娱乐圈明星，缺口由构建脚本按规则持续补足，统计写入 `celeb-data/build_stats.json` |
 | 数据安全 | `celebs.db` 为 RC4 加密二进制，密钥在 Python / C++ 两侧均以掩码形式存放，仓库不含明文口令 |
-| 应用内声明 | 相似明星页固定展示「明星照片来自公开资料，仅作娱乐参考，不代表本人；明星库仅收录正面公众人物」「AI 生成 · 娱乐参考 · 非心理测评」 |
+| 应用内声明 | 相似明星页固定展示「明星照片来自公开资料，仅作娱乐参考，不代表本人；明星库仅收录正面公众人物」「AI 评估 · 娱乐参考 · 非心理测评」，结果照片标注「照片AI生成」 |
 
 > 权利人下架通道：如公众人物本人或权利人提出异议，可通过隐私政策中的联系方式申请移除，我们会在收到通知后删除对应条目与照片。
 
@@ -199,7 +199,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 - [x] 明星照片合规：应用内固定展示「明星照片来自公开资料，仅作娱乐参考，不代表本人」；提审材料含素材来源与权利人下架通道说明
 - [x] 商店截图：已按 v3.1.0 生成 7 张 1080×1920（9:16，状态栏与手势条已裁除，覆盖取景 / 7 维 / AI 气质 / 相似明星 / 排行榜 / 美颜 / 挑战前后对比），位于 `docs/store/screenshots/`
 - [x] 介绍视频：已生成 `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，MP4/H.264，约 57 秒，15.8MB）
-- [x] AI 生成合成内容标识：结果页图片左下角显示「AI生成」显式标识；应用不导出 AI 图片，无需隐式元数据与说明函
+- [x] AI 生成合成内容标识：结果页图片左下角与美颜实时预览信息条显示「照片AI生成」显式标识；应用不导出 AI 图片，无需隐式元数据与说明函
 - [x] 应用内显式标识截图已生成 docs/store/aigc_explicit_label.jpg，上传至「开发者管理 → 分发 → 版本信息 → 版权信息」
 - [x] 发布包 `.app` 已构建：`build/outputs/default/BeautyMe-default-signed.app`（release 签名，`com.beauty.ayf` / 3.1.0 / 3000100，约 99.6 MB，2026-12-24 17:59，含仅娱乐圈明星库（2294 位））
 - [ ] 发布包 `.app` 已上传 AGC

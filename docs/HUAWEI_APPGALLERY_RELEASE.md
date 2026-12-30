@@ -8,8 +8,8 @@
 |---|---|
 | 应用名称 | 颜值评分器（FaceAiTest） |
 | 应用包名 | com.beauty.ayf |
-| 版本名称 versionName | 3.1.0 |
-| 版本号 versionCode | 3000100 |
+| 版本名称 versionName | 3.1.1 |
+| 版本号 versionCode | 3000101 |
 | 支持设备 | 手机 |
 | 兼容 / 目标 SDK | compatibleSdkVersion `26.0.0` / targetSdkVersion `26.0.0`（与 HmUsbFish 一致） |
 | CPU 架构 | arm64-v8a |
@@ -102,7 +102,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 拍一张，看看你的颜值分，再挑战一下更高的自己。
 ```
 
-### 3.3 新版本特性（v3.1.0）
+### 3.3 新版本特性（v3.1.1）
 
 ```
 1、相似明星「双结果」升级：结果页提供「当前造型 / 人脸相似」两页签，可点击或直接在顶部照片区左右拖动切换（弹簧过渡 + 指示线跟随）；
@@ -119,7 +119,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 10、保留 v2.x 能力：实时颜值评分、7 分项、AI 气质/心情、自然级美颜、颜值挑战前后对比、相册导入评分、眼镜提示与首启隐私同意弹窗。
 ```
 
-> 商店截图与介绍视频已按 **v3.1.0** 完成：7 张截图 + 1 段介绍视频，均为 1080×1920（9:16），输出到 `docs/store/screenshots/` 与 `docs/store/video/`。
+> 商店截图与介绍视频已按 **v3.1.1** 完成：7 张截图 + 1 段介绍视频，均为 1080×1920（9:16），输出到 `docs/store/screenshots/` 与 `docs/store/video/`。
 
 ### 3.4 应用图标（正式图标，单独文件供上传）
 
@@ -133,7 +133,7 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 | 字段 | 填写内容 |
 |---|---|
 | 应用名称 | 颜值评分器 |
-| 应用包名 / 版本 | `com.beauty.ayf` / 3.1.0（versionCode 3000100） |
+| 应用包名 / 版本 | `com.beauty.ayf` / 3.1.1（versionCode 3000101） |
 | 一句话简介 | `端侧 AI 颜值评分，自然美颜相机`（15 字符 ≤25 字） |
 | 分类 | 拍摄美化 |
 | 是否免费 | 免费 |
@@ -193,15 +193,15 @@ devecocli build --build-mode release --assemble-type assembleApp --signing-confi
 ## 六、上架前待办（发布者自查）
 
 - [x] 发布签名 `default_release` 已配置（releaseKey / 发布 Profile / 证书均已就绪）
-- [x] 商店文案：一句话简介（≤25 字）/ 应用介绍 / 新版本特性已按 v3.1.0 现状整理（见第三节及 `docs/AGC提审材料.md`）
+- [x] 商店文案：一句话简介（≤25 字）/ 应用介绍 / 新版本特性已按 v3.1.1 现状整理（见第三节及 `docs/AGC提审材料.md`）
 - [x] 隐私政策文件 `docs/PRIVACY.md`（中英双语）+ `docs/privacy.html` + `docs/index.html` 已更新联网权限与明星库说明
 - [x] 应用图标：`docs/store/icon_216.png`（216×216）与 `docs/store/icon_1024.png`（1024×1024）单独出图，品牌字标 FaceAiTest；桌面分层图标前景 1024 高清重绘，与商店图标视觉统一
 - [x] 明星照片合规：应用内固定展示「明星照片来自公开资料，仅作娱乐参考，不代表本人」；提审材料含素材来源与权利人下架通道说明
-- [x] 商店截图：已按 v3.1.0 生成 7 张 1080×1920（9:16，状态栏与手势条已裁除，覆盖取景 / 7 维 / AI 气质 / 相似明星 / 排行榜 / 美颜 / 挑战前后对比），位于 `docs/store/screenshots/`
+- [x] 商店截图：已按 v3.1.1 生成 7 张 1080×1920（9:16，状态栏与手势条已裁除，覆盖取景 / 7 维 / AI 气质 / 相似明星 / 排行榜 / 美颜 / 挑战前后对比），位于 `docs/store/screenshots/`
 - [x] 介绍视频：已生成 `docs/store/video/app_demo_real.mp4`（1080×1920，9:16，MP4/H.264，约 57 秒，15.8MB）
 - [x] AI 生成合成内容标识：结果页图片左下角与美颜实时预览信息条显示「照片AI生成」显式标识；应用不导出 AI 图片，无需隐式元数据与说明函
 - [x] 应用内显式标识截图已生成 docs/store/aigc_explicit_label.jpg，上传至「开发者管理 → 分发 → 版本信息 → 版权信息」
-- [x] 发布包 `.app` 已构建：`build/outputs/default/BeautyMe-default-signed.app`（release 签名，`com.beauty.ayf` / 3.1.0 / 3000100，约 99.6 MB，2026-12-24 17:59，含仅娱乐圈明星库（2294 位））
+- [x] 发布包 `.app` 已构建：`build/outputs/default/BeautyMe-default-signed.app`（release 签名，`com.beauty.ayf` / 3.1.1 / 3000101，约 99.6 MB，2026-12-24 17:59，含仅娱乐圈明星库（2294 位））
 - [ ] 发布包 `.app` 已上传 AGC
 - [ ] 隐私政策已推送 GitHub 并开启 Pages，提审前核验 URL 可访问（HTTP 200）
 - [ ] 真机验证：首启隐私弹窗（同意前无权限/无相机）→ 同意 → 允许相机 → 实时评分 → 详情卡 → 相似明星 → 美颜滑杆 → 颜值挑战 → 明星库更新

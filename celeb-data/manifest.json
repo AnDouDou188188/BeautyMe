@@ -4191,5 +4191,68 @@
   "gender": 1,
   "country": 2,
   "era": 0
+ },
+ {
+  "name": "宋慧乔",
+  "photo": "photos/000599_宋慧乔.jpg",
+  "gender": 0,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "金秀贤",
+  "photo": "photos/000600_金秀贤.jpg",
+  "gender": 1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "李钟硕",
+  "photo": "photos/000601_李钟硕.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "元彬",
+  "photo": "photos/000602_元彬.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "韩佳人",
+  "photo": "photos/000603_韩佳人.jpg",
+  "gender": 0,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "林智妍",
+  "photo": "photos/000604_林智妍.jpg",
+  "gender": 0,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "宫崎骏",
+  "photo": "photos/000605_宫崎骏.jpg",
+  "gender": -1,
+  "country": 1,
+  "era": 0
+ },
+ {
+  "name": "深田恭子",
+  "photo": "photos/000606_深田恭子.jpg",
+  "gender": -1,
+  "country": 3,
+  "era": 0
+ },
+ {
+  "name": "克里斯·海姆斯沃斯",
+  "photo": "photos/000607_克里斯_海姆斯沃斯.jpg",
+  "gender": 1,
+  "country": 2,
+  "era": 0
  }
 ]

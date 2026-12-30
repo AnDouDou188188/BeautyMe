@@ -2,7 +2,7 @@
 
 **中文** | [English](#english)
 
-![Version](https://img.shields.io/badge/version-3.1.0-blue) ![Platform](https://img.shields.io/badge/platform-mobile-green) ![Offline](https://img.shields.io/badge/inference-on--device-orange)
+![Version](https://img.shields.io/badge/version-3.1.1-blue) ![Platform](https://img.shields.io/badge/platform-mobile-green) ![Offline](https://img.shields.io/badge/inference-on--device-orange)
 
 <img src="docs/store/icon_216.png" width="96" alt="FaceAiTest icon" />
 

@@ -134,8 +134,8 @@ entry/src/main/
   并同步更新 `celebs.db` / `manifest.json` / `version.json` / `build_stats.json` 与内置 rawfile 库，保证各处数量一致。
 - **清理与体检**：`python tools/celeb_db_audit.py`（只体检）/ `--apply`（按黑名单+知名白名单清理）/
   `--apply --classify`（再按百科简介只保留娱乐圈明星）。
-- **规模与补差**：目标规模 = 知名明星白名单人数（当前 609 位），库内现有 512 位（已全部为知名娱乐圈明星），
-  缺口 97 位由构建脚本仅按白名单补足；统计结果写入 `celeb-data/build_stats.json`。
+- **规模与补差**：目标规模 = 知名明星白名单人数（当前 742 位，含欧美、日韩、印度、泰国等国际知名正面明星），库内现有 608 位（已全部为知名娱乐圈明星），
+  缺口 134 位由构建脚本仅按白名单补足；统计结果写入 `celeb-data/build_stats.json`。
 - 库文件 `celeb-data/celebs.db` 使用 RC4 加密，密钥在 Python / C++ 两侧均以掩码形式存放，仓库中不出现明文。
 
 
